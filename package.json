@@ -1,4 +1,9 @@
 {
+  "overrides": {
+  "jwks-rsa": {
+    "jose": "^5.10.0"
+  }
+},
   "name": "swaraj-agrotech",
   "version": "0.7.0",
   "private": true,
