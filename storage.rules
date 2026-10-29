@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// M6.2 CR-1 (plan §2, SI-19): no client reads or writes Storage directly.
+// Product and intro images are written only by the server (Admin SDK, which
+// bypasses these rules) after a magic-byte and size check, and are served
+// through their Firebase download-token URLs.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // M6.2 C6b (plan §2A, SI-19 amended): an intro video is too large for an
+    // app route, so an active superadmin may upload it directly — create only,
+    // only here, only a `{uuid}.mp4|webm` name, only MP4 or WebM, at most 50 MB.
+    // Nothing may read, overwrite or delete it from a client; the server checks
+    // its bytes before it can be used (POST /api/admin/intro/video).
+    // `resource == null` (no object there yet) refuses an overwrite outright —
+    // the Storage emulator evaluates a write onto an existing object under
+    // `create` — and is checked before the Firestore lookup.
+    match /intros/videos/{name} {
+      allow create: if request.auth != null
+        && resource == null
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.roles.hasAny(['superadmin'])
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.status == 'active'
+        && name.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](mp4|webm)$')
+        && request.resource.contentType in ['video/mp4', 'video/webm']
+        && request.resource.size <= 50 * 1024 * 1024;
+    }
+  }
+}

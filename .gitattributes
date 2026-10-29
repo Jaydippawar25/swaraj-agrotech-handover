@@ -1,0 +1,12 @@
+# Normalize text files to LF in the repository and working tree (M5.1c B0, plan §4.5).
+* text=auto eol=lf
+
+# Binary files: never convert.
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.woff binary
+*.woff2 binary

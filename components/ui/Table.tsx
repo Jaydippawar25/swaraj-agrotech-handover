@@ -1,0 +1,78 @@
+import React from "react";
+
+type Align = "left" | "right" | "center";
+
+/*
+ * Alignment classes are literal strings (v0.5.2). Tailwind only generates
+ * classes it finds written out in the source, so a class built at runtime from
+ * `align` was never generated: every cell stayed right-aligned on desktop under
+ * left-aligned headings. Keep these maps literal.
+ */
+const TH_ALIGN: Record<Align, string> = {
+  left: "text-left",
+  right: "text-right",
+  center: "text-center",
+};
+
+const TD_ALIGN: Record<Align, string> = {
+  left: "@sm:text-left",
+  right: "@sm:text-right",
+  center: "@sm:text-center",
+};
+
+export function Table({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`@container border border-border rounded-xl bg-surface overflow-x-auto ${className}`}>
+      <table className="w-full border-collapse text-body">
+        {children}
+      </table>
+    </div>
+  );
+}
+
+export function Thead({ children }: { children: React.ReactNode }) {
+  return <thead className="hidden @sm:table-header-group bg-surface-muted">{children}</thead>;
+}
+
+export function Tbody({ children }: { children: React.ReactNode }) {
+  return <tbody className="block @sm:table-row-group">{children}</tbody>;
+}
+
+export function Tr({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <tr className={`
+      flex flex-col @sm:table-row
+      border-b border-border last:border-0 @sm:border-none
+      p-4 @sm:p-0 gap-1 @sm:gap-0
+      transition-colors duration-fast ease-out
+      hover:bg-surface-muted ${className}
+    `}>
+      {children}
+    </tr>
+  );
+}
+
+export function Th({ children, className = "", align = "left" }: { children: React.ReactNode; className?: string; align?: Align }) {
+  return (
+    <th
+      scope="col"
+      className={`px-5 py-2.75 text-meta font-medium text-text-secondary border-b border-border ${TH_ALIGN[align]} ${className}`}
+    >
+      {children}
+    </th>
+  );
+}
+
+export function Td({ children, className = "", align = "left", label }: { children: React.ReactNode; className?: string; align?: Align; label?: string }) {
+  return (
+    <td className={`
+      flex @sm:table-cell justify-between items-center @sm:items-start @sm:align-middle
+      py-1.5 @sm:py-3.25 px-0 @sm:px-5
+      border-none @sm:border-solid @sm:border-b @sm:border-border
+      text-right ${TD_ALIGN[align]} ${className}
+    `}>
+      {label && <span className="@sm:hidden text-meta font-medium text-text-muted text-left">{label}</span>}
+      <div className="@sm:contents">{children}</div>
+    </td>
+  );
+}

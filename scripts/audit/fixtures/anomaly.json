@@ -1,0 +1,43 @@
+{
+  "_comment": "M5.1a/M5.1b audit fixture: every anomaly A1-A14 planted on purpose. Timestamps use the {\"__timestamp\":\"+7d\"} marker so the fixture never goes stale.",
+  "users": {
+    "sa1":      { "uid": "sa1",      "roles": ["superadmin"], "status": "active",    "sponsorId": null,          "createdBy": "seed", "sponsorInviteToken": "tok_sa1" },
+    "c1":       { "uid": "c1",       "roles": ["client"],     "status": "active",    "sponsorId": null,          "createdBy": "sa1",  "sponsorInviteToken": "tok_c1" },
+
+    "bad_role": { "uid": "bad_role", "roles": ["clietn"],     "status": "active",    "sponsorId": null },
+
+    "evil_sa":  { "uid": "evil_sa",  "roles": ["superadmin"], "status": "active",    "sponsorId": null,          "createdBy": "a1",   "sponsorInviteToken": "tok_evil" },
+
+    "no_status":{ "uid": "no_status","roles": ["client"],                            "sponsorId": null },
+
+    "dangling": { "uid": "dangling", "roles": ["client"],     "status": "active",    "sponsorId": "ghost" },
+
+    "selfie":   { "uid": "selfie",   "roles": ["client"],     "status": "active",    "sponsorId": "selfie" },
+
+    "a1":       { "uid": "a1",       "roles": ["admin"],      "status": "active",    "sponsorId": null },
+    "kid":      { "uid": "kid",      "roles": ["client"],     "status": "active",    "sponsorId": "a1" },
+
+    "cyc_a":    { "uid": "cyc_a",    "roles": ["client"],     "status": "active",    "sponsorId": "cyc_b" },
+    "cyc_b":    { "uid": "cyc_b",    "roles": ["client"],     "status": "active",    "sponsorId": "cyc_a" },
+
+    "edited":   { "uid": "edited",   "roles": ["client"],     "status": "active",    "sponsorId": "c1",          "createdBy": "sa1",  "sponsorInviteToken": "tok_edited", "updatedAt": 1750000000000 }
+  },
+  "invites": {
+    "tok_sa1":    { "token": "tok_sa1",    "role": "client",     "status": "consumed", "createdBy": "seed", "sponsorId": null,  "expiresAt": { "__timestamp": "+7d" } },
+    "tok_c1":     { "token": "tok_c1",     "role": "client",     "status": "consumed", "createdBy": "sa1",  "sponsorId": null,  "expiresAt": { "__timestamp": "+7d" } },
+    "tok_evil":   { "token": "tok_evil",   "role": "superadmin", "status": "consumed", "createdBy": "a1",   "sponsorId": null,  "expiresAt": { "__timestamp": "+7d" } },
+    "tok_live":   { "token": "tok_live",   "role": "superadmin", "status": "pending",  "createdBy": "a1",   "sponsorId": null,  "expiresAt": { "__timestamp": "+7d" } },
+    "tok_edited": { "token": "tok_edited", "role": "client",     "status": "consumed", "createdBy": "sa1",  "sponsorId": "sa1", "expiresAt": { "__timestamp": "+7d" } }
+  },
+  "orders": {
+    "o_short": { "status": "paid", "amountPaise": 100000, "sellerId": "cyc_a", "commissionSnapshot": {} },
+    "o_naked": { "status": "paid", "amountPaise": 50000,  "sellerId": "c1" }
+  },
+  "commissions": {
+    "comm_o_short_cyc_a": { "orderId": "o_short", "recipientId": "cyc_a", "amountPaise": 6000, "commissionPoolPaise": 10000, "status": "pending" }
+  },
+  "productListings": {
+    "p1_a1": { "sellerId": "a1", "active": true, "productId": "p1" }
+  },
+  "settings": {}
+}

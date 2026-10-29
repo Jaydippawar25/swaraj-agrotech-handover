@@ -1,0 +1,337 @@
+@import "tailwindcss";
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESIGN TOKENS — Swaraj Agrotech
+   ───────────────────────────────────────────────────────────────────────────
+   Light theme (:root) + Dark theme (.dark class on <html>)
+   Tailwind v4 CSS-native @theme config — no tailwind.config.ts needed.
+   All styling MUST reference these tokens. No hardcoded values.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Light Theme (default) ─────────────────────────────────────────────── */
+:root, .theme-light {
+  /* Native UI (scrollbars, form-control internals, autofill, pickers) follows
+     the active theme. Without this the browser paints light chrome in dark
+     mode — the white rail scrollbar the owner found (M5.1c §4.15, Q10). */
+  color-scheme: light;
+
+  --bg: #F6F7F4;
+  --surface: #FFFFFF;
+  --surface-muted: #EEF1EC;
+  --border: rgba(20, 50, 35, 0.10);
+  --text: #14201A;
+  --text-secondary: #566A5F;
+  --text-muted: #8A978F;
+  --primary: #0E8A5F;
+  --primary-hover: #0B7350;
+  --primary-fg: #FFFFFF;
+  --primary-soft: #DFF3EA;
+  --gold: #9C7A22;
+  --gold-soft: #F6ECD6;
+  --success: #0E8A5F;
+  --warning: #C98A1A;
+  --danger: #C0392B;
+  --danger-fg: #FFFFFF;
+  --danger-hover: color-mix(in oklab, var(--danger) 86%, black);
+  --scrim: rgba(8, 20, 14, 0.44);
+  --glow: rgba(14, 138, 95, 0.13);
+  --glow-soft: rgba(14, 138, 95, 0.06);
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(20, 50, 35, 0.12);
+  --glass-shadow: 0 12px 44px rgba(20, 50, 35, 0.10);
+  --glass-bg-fallback: rgba(255, 255, 255, 0.95);
+  --glass-blur: 18px;
+
+  /* Scrollbar, from the text palette. Contrast against --surface (#FFFFFF):
+     thumb 3.04:1, hover 5.80:1 — both clear WCAG 1.4.11's 3:1 for UI. */
+  --scrollbar-thumb: var(--text-muted);
+  --scrollbar-thumb-hover: var(--text-secondary);
+
+  /* Chart marks (M6.1 B3, UX spec §3). Validated with the dataviz palette
+     checker; contrast vs --surface: --chart-1 4.36:1, --chart-compare 3.04:1
+     (graphics need 3:1), --chart-axis 5.80:1 (text needs 4.5:1). Charts sit on
+     --surface only: --chart-compare is 2.67:1 on --surface-muted. */
+  --chart-1: #0E8A5F;
+  --chart-compare: var(--text-muted);
+  --chart-grid: var(--border);
+  --chart-axis: var(--text-secondary);
+  --chart-crosshair: var(--text-muted);
+}
+
+/* ── Dark Theme ────────────────────────────────────────────────────────── */
+.dark, .theme-dark {
+  color-scheme: dark;
+
+  --bg: #0C1310;
+  --surface: #121A16;
+  --surface-muted: #16211B;
+  --border: rgba(180, 220, 200, 0.11);
+  --text: #EAF2EC;
+  --text-secondary: #9FB0A6;
+  --text-muted: #6E7E74;
+  --primary: #1CA97A;
+  --primary-hover: #17A074;
+  --primary-fg: #04140D;
+  --primary-soft: rgba(28, 169, 122, 0.14);
+  --gold: #D9B45A;
+  --gold-soft: rgba(217, 180, 90, 0.14);
+  --success: #1CA97A;
+  --warning: #D6A23A;
+  --danger: #E5675A;
+  --danger-fg: #FFFFFF;
+  --danger-hover: color-mix(in oklab, var(--danger) 86%, black);
+  --scrim: rgba(8, 20, 14, 0.44);
+  --glow: rgba(28, 169, 122, 0.22);
+  --glow-soft: rgba(28, 169, 122, 0.10);
+  --glass-bg: rgba(18, 26, 22, 0.55);
+  --glass-border: rgba(180, 220, 200, 0.16);
+  --glass-shadow: 0 12px 44px rgba(0, 0, 0, 0.45);
+  --glass-bg-fallback: rgba(18, 26, 22, 0.95);
+  --glass-blur: 18px;
+
+  /* Contrast against --surface (#121A16): thumb 4.13:1, hover 7.79:1. */
+  --scrollbar-thumb: var(--text-muted);
+  --scrollbar-thumb-hover: var(--text-secondary);
+
+  /* Chart marks (M6.1 B3). Contrast vs --surface (#121A16): --chart-1 5.91:1,
+     --chart-compare 4.13:1, --chart-axis 7.79:1. */
+  --chart-1: #1CA97A;
+  --chart-compare: var(--text-muted);
+  --chart-grid: var(--border);
+  --chart-axis: var(--text-secondary);
+  --chart-crosshair: var(--text-muted);
+}
+
+/* ── Theme-aware tokens (dynamic, resolved at runtime) ─────────────────── */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-hover: var(--danger-hover);
+  --color-scrim: var(--scrim);
+  --color-chart-1: var(--chart-1);
+  --color-chart-compare: var(--chart-compare);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
+  --color-chart-crosshair: var(--chart-crosshair);
+
+  /* Font families (reference next/font CSS vars injected at runtime) */
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+}
+
+/* ── Static design tokens ──────────────────────────────────────────────── */
+@theme {
+  /* Spacing: 4 px base (Tailwind default grid)
+     p-1=4  p-2=8  p-3=12  p-4=16  p-6=24  p-8=32  p-12=48  p-16=64 */
+  --spacing: 0.25rem;
+
+  /* Mono font (code snippets) */
+  --font-mono: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+
+  /* Type scale */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+
+  /* Semantic type scale (M5.1b). Pair with `font-display` for display/money,
+     and `tabular-nums` for money. Display shrinks to 28px below md. */
+  --text-display: clamp(1.75rem, 1.5rem + 1.2vw, 2rem);   /* 28 -> 32px */
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 600;
+
+  --text-money: 1.875rem;                                  /* 30px */
+  --text-money--line-height: 1;
+  --text-money--letter-spacing: -0.02em;
+  --text-money--font-weight: 500;
+
+  --text-title: 0.9375rem;                                 /* 15px */
+  --text-title--line-height: 1.4;
+  --text-title--font-weight: 600;
+
+  --text-body: 0.875rem;                                   /* 14px */
+  --text-body--line-height: 1.6;
+
+  --text-label: 0.8125rem;                                 /* 13px */
+  --text-label--line-height: 1.4;
+  --text-label--font-weight: 500;
+
+  --text-meta: 0.75rem;                                    /* 12px */
+  --text-meta--line-height: 1.4;
+
+  /* Border radius */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  /* Box shadow — minimal, menus / modals only. Cards use borders. */
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.03);
+
+  /* Focus rings (M5.1c B5a). Value-identical to the arbitrary shadow utilities
+     they replace, so swapping them in changes nothing visually.
+     -focus         primary, offset from the surface (solid-filled controls)
+     -focus-ring    primary, no offset (transparent controls, nav items, links)
+     -focus-soft    primary tint, no offset (inputs and outline controls)
+     -focus-danger  danger, offset from the surface (destructive controls)
+     -focus-ring-danger  danger, no offset (transparent destructive controls) */
+  --shadow-focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
+  --shadow-focus-ring: 0 0 0 2px var(--primary);
+  --shadow-focus-soft: 0 0 0 3px var(--primary-soft);
+  --shadow-focus-danger: 0 0 0 2px var(--surface), 0 0 0 4px var(--danger);
+  --shadow-focus-ring-danger: 0 0 0 2px var(--danger);
+
+  /* Transition duration */
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-slow: 320ms;
+
+  /* Easing */
+  --ease-out: cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+
+/* ── Base layer ────────────────────────────────────────────────────────── */
+body {
+  font-family: var(--font-sans);
+}
+
+/* The only animations that exist: sw-spin, sw-shimmer, sw-toast-in, sw-fade-in,
+   sw-dialog-in. `animate-[sw-NAME_...]` with any other name silently does nothing,
+   so tests/m51c.css-keyframes.test.ts fails the build if one is used. Use the
+   Skeleton component for loading placeholders rather than adding a pulse. */
+@keyframes sw-spin { to { transform: rotate(360deg); } }
+@keyframes sw-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@keyframes sw-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes sw-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sw-dialog-in { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+@layer components {
+  /* Thin, themed scrollbar for the containers that actually scroll: the desktop
+     rail, the mobile "More" sheet and the modal bodies that overflow. Standard
+     properties only, no vendor pseudo-element. A browser without
+     `scrollbar-color` still gets the right one from `color-scheme`. */
+  .sw-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+  .sw-scroll:hover {
+    scrollbar-color: var(--scrollbar-thumb-hover) transparent;
+  }
+
+  .glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root, .theme-light { --glass-bg: var(--glass-bg-fallback); }
+  .dark, .theme-dark { --glass-bg: var(--glass-bg-fallback); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, .theme-light { --glass-bg: var(--glass-bg-fallback); }
+  .dark, .theme-dark { --glass-bg: var(--glass-bg-fallback); }
+  @layer components {
+    .glass {
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
+  }
+}
+
+
+/* ── Reports print (M6.1 B3, UX spec §7) ───────────────────────────────────
+   Scoped to pages that render [data-report-page]: the browser's "Save as PDF"
+   prints the report alone, in the light theme, one column, with each section
+   kept whole and every chart shown with its table. */
+@media print {
+  /* Light tokens whatever the theme: a dark-theme PDF would be a black page. */
+  html.dark:has([data-report-page]),
+  html.theme-dark:has([data-report-page]),
+  html:has([data-report-page]) .dark,
+  html:has([data-report-page]) .theme-dark {
+    color-scheme: light;
+    --bg: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-muted: #EEF1EC;
+    --border: rgba(20, 50, 35, 0.10);
+    --text: #14201A;
+    --text-secondary: #566A5F;
+    --text-muted: #8A978F;
+    --primary: #0E8A5F;
+    --primary-soft: #DFF3EA;
+    --gold: #9C7A22;
+    --gold-soft: #F6ECD6;
+    --success: #0E8A5F;
+    --warning: #C98A1A;
+    --danger: #C0392B;
+    --chart-1: #0E8A5F;
+  }
+
+  /* The shell (rail, top bars, tab bar) is not part of the report. */
+  body:has([data-report-page]) :is(nav, header, aside):not([data-report-page] *) {
+    display: none !important;
+  }
+  body:has([data-report-page]) main {
+    max-width: none;
+    padding: 0;
+  }
+  [data-report-page] .sw-report-section {
+    break-inside: avoid;
+  }
+  [data-report-page] thead {
+    display: table-header-group;
+  }
+}
+
+/* ── Reports in forced colours (M6.1 B3, UX spec §6) ───────────────────────
+   Chart marks are drawn with token colours as SVG attributes; in a forced-
+   colours (high-contrast) mode they fall back to the system text colour so
+   they stay visible. The previous-period line keeps its dash, so it is still
+   told apart from the current period. */
+@media (forced-colors: active) {
+  [data-report-page] svg [stroke="var(--chart-1)"],
+  [data-report-page] svg [stroke="var(--chart-compare)"],
+  [data-report-page] svg [stroke="var(--chart-crosshair)"] {
+    stroke: CanvasText;
+  }
+  [data-report-page] svg [fill="var(--chart-1)"],
+  [data-report-page] svg [fill="var(--chart-compare)"],
+  [data-report-page] svg text {
+    fill: CanvasText;
+  }
+}

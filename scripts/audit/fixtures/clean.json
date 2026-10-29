@@ -1,0 +1,39 @@
+{
+  "_comment": "M5.1a/M5.1b audit fixture: a valid dataset with zero anomalies. A2 still reports 1 because it lists every superadmin informationally, which is not a finding.",
+  "users": {
+    "sa1": { "uid": "sa1", "roles": ["superadmin"], "status": "active",    "sponsorId": null, "createdBy": "seed", "sponsorInviteToken": "tok_sa1" },
+    "c1":  { "uid": "c1",  "roles": ["client"],     "status": "active",    "sponsorId": null, "createdBy": "sa1",  "sponsorInviteToken": "tok_c1" },
+    "c2":  { "uid": "c2",  "roles": ["client"],     "status": "active",    "sponsorId": "c1", "createdBy": "c1",   "sponsorInviteToken": "tok_c2" },
+    "a1":  { "uid": "a1",  "roles": ["admin"],      "status": "suspended", "sponsorId": null, "createdBy": "sa1",  "sponsorInviteToken": "tok_a1" }
+  },
+  "invites": {
+    "tok_sa1": { "token": "tok_sa1", "role": "client", "status": "consumed", "createdBy": "seed", "sponsorId": null, "expiresAt": { "__timestamp": "+7d" } },
+    "tok_c1":  { "token": "tok_c1",  "role": "client", "status": "consumed", "createdBy": "sa1",  "sponsorId": null, "expiresAt": { "__timestamp": "+7d" } },
+    "tok_c2":  { "token": "tok_c2",  "role": "client", "status": "consumed", "createdBy": "c1",   "sponsorId": "c1", "expiresAt": { "__timestamp": "+7d" } },
+    "tok_a1":  { "token": "tok_a1",  "role": "admin",  "status": "consumed", "createdBy": "sa1",  "sponsorId": null, "expiresAt": { "__timestamp": "+7d" } }
+  },
+  "orders": {
+    "o_ok": {
+      "status": "paid",
+      "amountPaise": 100000,
+      "sellerId": "c2",
+      "commissionSnapshot": {
+        "overallPercentage": 10,
+        "distributions": { "length1": [100], "length2": [60, 40], "length3": [50, 30, 20], "length4": [40, 30, 20, 10], "length5": [40, 25, 15, 12, 8] }
+      }
+    }
+  },
+  "commissions": {
+    "comm_o_ok_c2": { "orderId": "o_ok", "recipientId": "c2", "amountPaise": 6000, "commissionPoolPaise": 10000, "status": "pending" },
+    "comm_o_ok_c1": { "orderId": "o_ok", "recipientId": "c1", "amountPaise": 4000, "commissionPoolPaise": 10000, "status": "pending" }
+  },
+  "productListings": {
+    "p1_c2": { "sellerId": "c2", "active": true, "productId": "p1" }
+  },
+  "settings": {
+    "commission": {
+      "overallPercentage": 10,
+      "distributions": { "length1": [100], "length2": [60, 40], "length3": [50, 30, 20], "length4": [40, 30, 20, 10], "length5": [40, 25, 15, 12, 8] }
+    }
+  }
+}

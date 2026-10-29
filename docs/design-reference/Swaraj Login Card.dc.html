@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<form onSubmit="{{ submit }}" style="width:100%;max-width:400px;display:flex;flex-direction:column;gap:24px;border:1px solid var(--border);border-radius:18px;background:var(--surface);padding:32px 28px;box-shadow:0 18px 44px -20px rgba(8,26,18,0.28);font-family:var(--font-sans);color:var(--text);position:relative;animation:sw-login-in 320ms cubic-bezier(0.2,0.6,0.2,1) both">
+
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:none;border:1px solid var(--border);border-radius:10px;color:var(--primary)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 22V8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><path d="M12 8C12 4 15 2 19 2C19 6 16 8 12 8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M12 14C12 11 9 9 5 9C5 13 8 14 12 14Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path></svg></span>
+      <span style="font-family:var(--font-display);font-size:19px;font-weight:600;letter-spacing:-0.01em;color:var(--text)">Swaraj Agrotech</span>
+    </div>
+    <p style="margin:0;font-size:13px;line-height:1.5;color:var(--text-secondary)">{{ subtitle }}</p>
+  </div>
+
+  <sc-if value="{{ isEmail }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="{{ emailId }}" style="font-size:13px;font-weight:500;color:var(--text)">Email</label>
+        <input id="{{ emailId }}" name="email" type="email" autocomplete="email" placeholder="you@example.com" aria-invalid="{{ emailInvalid }}" style="height:40px;padding:0 12px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font-family:inherit;font-size:14px;outline:none;transition:border-color 150ms cubic-bezier(0.2,0.6,0.2,1),box-shadow 150ms cubic-bezier(0.2,0.6,0.2,1)" style-focus="border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)" />
+        <sc-if value="{{ emailError }}" hint-placeholder-val="{{ false }}">
+          <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--danger)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.01"></path></svg>Enter your email address.</span>
+        </sc-if>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+          <label for="{{ pwId }}" style="font-size:13px;font-weight:500;color:var(--text)">Password</label>
+          <a href="#reset" style="font-size:12px;font-weight:500;color:var(--primary);text-decoration:none">Forgot password?</a>
+        </div>
+        <div style="position:relative;display:flex">
+          <input id="{{ pwId }}" name="password" type="{{ pwType }}" autocomplete="current-password" style="flex:1;min-width:0;height:40px;padding:0 42px 0 12px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font-family:inherit;font-size:14px;outline:none;transition:border-color 150ms cubic-bezier(0.2,0.6,0.2,1),box-shadow 150ms cubic-bezier(0.2,0.6,0.2,1)" style-focus="border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)" />
+          <button type="button" onClick="{{ togglePw }}" aria-label="{{ pwLabel }}" aria-pressed="{{ pwShown }}" style="position:absolute;right:4px;top:4px;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:8px;background:transparent;color:var(--text-muted);cursor:pointer;transition:background 150ms cubic-bezier(0.2,0.6,0.2,1),color 150ms cubic-bezier(0.2,0.6,0.2,1)" style-hover="background:var(--surface-muted);color:var(--text)">
+            <sc-if value="{{ pwShown }}" hint-placeholder-val="{{ false }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 6.2A9.9 9.9 0 0 1 12 6c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.3 8.3A17 17 0 0 0 2 13s3.5 7 10 7a9.7 9.7 0 0 0 4.2-.9"></path><path d="M9.9 10.1a3 3 0 0 0 4.2 4.2"></path></svg>
+            </sc-if>
+            <sc-if value="{{ pwHidden }}" hint-placeholder-val="{{ true }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="13" r="2.6"></circle></svg>
+            </sc-if>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <sc-if value="{{ notLoading }}" hint-placeholder-val="{{ true }}">
+          <button type="submit" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;padding:0 16px;border:1px solid transparent;border-radius:11px;background:var(--primary);color:var(--primary-fg);font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background 150ms cubic-bezier(0.2,0.6,0.2,1),transform 150ms cubic-bezier(0.2,0.6,0.2,1)" style-hover="background:var(--primary-hover)" style-active="transform:translateY(1px)">Log in</button>
+        </sc-if>
+        <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">
+          <button type="submit" disabled="disabled" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;padding:0 16px;border:1px solid transparent;border-radius:11px;background:var(--primary);color:var(--primary-fg);font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:progress"><span style="width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;opacity:0.75;animation:sw-spin 700ms linear infinite"></span>Logging in</button>
+        </sc-if>
+
+        <sc-if value="{{ authError }}" hint-placeholder-val="{{ false }}">
+          <p role="alert" style="margin:0;display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.5;color:var(--danger)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" style="flex:none;margin-top:2px" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.01"></path></svg>That email and password don't match. Try again or reset your password.</p>
+        </sc-if>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="flex:1;height:1px;background:var(--border)"></span>
+        <span style="font-size:12px;color:var(--text-muted)">or</span>
+        <span style="flex:1;height:1px;background:var(--border)"></span>
+      </div>
+
+      <button type="button" onClick="{{ goPhone }}" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;padding:0 16px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background 150ms cubic-bezier(0.2,0.6,0.2,1),transform 150ms cubic-bezier(0.2,0.6,0.2,1)" style-hover="background:var(--surface-muted)" style-active="transform:translateY(1px)">Log in with phone instead</button>
+
+      <p style="margin:0;font-size:12px;line-height:1.5;color:var(--text-muted);text-wrap:pretty">New here? You'll need an invite from your sponsor.</p>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isPhone }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="{{ phoneId }}" style="font-size:13px;font-weight:500;color:var(--text)">Phone number</label>
+        <div style="display:flex;align-items:stretch;height:40px;border:1px solid var(--border);border-radius:11px;background:var(--surface);overflow:hidden;transition:border-color 150ms cubic-bezier(0.2,0.6,0.2,1),box-shadow 150ms cubic-bezier(0.2,0.6,0.2,1)" style-focus-within="border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)">
+          <button type="button" style="display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 12px;border:none;border-right:1px solid var(--border);background:var(--surface-muted);color:var(--text);font-family:inherit;font-size:14px;font-variant-numeric:tabular-nums;cursor:pointer">+91<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+          <input id="{{ phoneId }}" name="phone" type="tel" autocomplete="tel" placeholder="98765 43210" style="flex:1;min-width:0;border:none;background:transparent;padding:0 12px;color:var(--text);font-family:inherit;font-size:14px;font-variant-numeric:tabular-nums;outline:none" />
+        </div>
+        <span style="font-size:12px;color:var(--text-muted)">We'll text you a six-digit code.</span>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button type="button" onClick="{{ goOtp }}" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;padding:0 16px;border:1px solid transparent;border-radius:11px;background:var(--primary);color:var(--primary-fg);font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background 150ms cubic-bezier(0.2,0.6,0.2,1),transform 150ms cubic-bezier(0.2,0.6,0.2,1)" style-hover="background:var(--primary-hover)" style-active="transform:translateY(1px)">Send code</button>
+        <button type="button" onClick="{{ goEmail }}" style="display:inline-flex;align-items:center;justify-content:center;width:100%;height:40px;padding:0 14px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--text-secondary);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background 150ms cubic-bezier(0.2,0.6,0.2,1),color 150ms cubic-bezier(0.2,0.6,0.2,1)" style-hover="background:var(--surface-muted);color:var(--text)">Use email instead</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isOtp }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <h2 style="margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--text);text-wrap:pretty">Enter the 6-digit code sent to +91 98765 43210</h2>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div role="group" aria-label="Six-digit code" style="display:flex;gap:8px">
+          <sc-for list="{{ digits }}" as="d" hint-placeholder-count="6">
+            <input aria-label="{{ d.label }}" inputmode="numeric" maxlength="1" autocomplete="one-time-code" value="{{ d.value }}" onChange="{{ d.onChange }}" style="width:44px;height:48px;text-align:center;border:1px solid {{ d.border }};border-radius:11px;background:var(--surface);color:var(--text);font-family:inherit;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;outline:none;transition:border-color 150ms cubic-bezier(0.2,0.6,0.2,1),box-shadow 150ms cubic-bezier(0.2,0.6,0.2,1)" style-focus="border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)" />
+          </sc-for>
+        </div>
+        <sc-if value="{{ otpError }}" hint-placeholder-val="{{ false }}">
+          <span role="alert" style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--danger)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.01"></path></svg>That code didn't match. Check it and try again.</span>
+        </sc-if>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button type="submit" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;padding:0 16px;border:1px solid transparent;border-radius:11px;background:var(--primary);color:var(--primary-fg);font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background 150ms cubic-bezier(0.2,0.6,0.2,1),transform 150ms cubic-bezier(0.2,0.6,0.2,1)" style-hover="background:var(--primary-hover)" style-active="transform:translateY(1px)">Verify &amp; log in</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <sc-if value="{{ counting }}" hint-placeholder-val="{{ true }}">
+            <span aria-live="polite" style="font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums">Resend in {{ countdown }}</span>
+          </sc-if>
+          <sc-if value="{{ canResend }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ resend }}" style="border:none;background:transparent;padding:4px 0;color:var(--primary);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">Resend code</button>
+          </sc-if>
+          <button type="button" onClick="{{ goPhone }}" style="border:none;background:transparent;padding:4px 0;color:var(--text-secondary);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:color 150ms cubic-bezier(0.2,0.6,0.2,1)" style-hover="color:var(--text)">Change number</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</form>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:460,&quot;height&quot;:560},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;email&quot;,&quot;phone&quot;,&quot;otp&quot;],&quot;default&quot;:&quot;email&quot;,&quot;tsType&quot;:&quot;'email' | 'phone' | 'otp'&quot;,&quot;section&quot;:&quot;State&quot;},&quot;loading&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;State&quot;},&quot;authError&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;State&quot;},&quot;emailError&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;State&quot;},&quot;otpError&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;State&quot;},&quot;idPrefix&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;sw&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = { view: null, showPw: false, code: "", left: 29, otpError: null };
+
+  componentDidMount() {
+    this._tick = setInterval(() => {
+      if (this._view() === "otp" && this.state.left > 0) {
+        this.setState((s) => ({ left: Math.max(0, s.left - 1) }));
+      }
+    }, 1000);
+  }
+
+  componentWillUnmount() { clearInterval(this._tick); }
+
+  _view() { return this.state.view || this.props.view || "email"; }
+
+  renderVals() {
+    const view = this._view();
+    const showPw = this.state.showPw;
+    const loading = !!this.props.loading;
+    const otpError = this.state.otpError === null ? !!this.props.otpError : this.state.otpError;
+    const code = this.state.code || (this.props.otpError ? "482913" : "");
+    const left = this.state.left;
+    const uid = this.props.idPrefix || "sw";
+
+    return {
+      subtitle: "Log in to your seller workspace.",
+      isEmail: view === "email",
+      isPhone: view === "phone",
+      isOtp: view === "otp",
+      emailId: uid + "-email",
+      pwId: uid + "-pw",
+      phoneId: uid + "-phone",
+      emailError: !!this.props.emailError,
+      emailInvalid: this.props.emailError ? "true" : undefined,
+      authError: !!this.props.authError,
+      loading,
+      notLoading: !loading,
+      pwShown: showPw,
+      pwHidden: !showPw,
+      pwType: showPw ? "text" : "password",
+      pwLabel: showPw ? "Hide password" : "Show password",
+      otpError,
+      counting: left > 0,
+      canResend: left === 0,
+      countdown: "0:" + String(left).padStart(2, "0"),
+      digits: Array.from({ length: 6 }).map((_, i) => ({
+        label: "Digit " + (i + 1),
+        value: code[i] || "",
+        border: otpError ? "var(--danger)" : "var(--border)",
+        onChange: (e) => {
+          const v = e.target.value.replace(/\D/g, "").slice(0, 1);
+          const arr = (code + "      ").slice(0, 6).split("");
+          arr[i] = v || " ";
+          this.setState({ code: arr.join("").replace(/ /g, ""), otpError: false });
+          if (v && e.target.parentElement) {
+            const next = e.target.parentElement.children[i + 1];
+            if (next && next.focus) next.focus();
+          }
+        },
+      })),
+      togglePw: () => this.setState((s) => ({ showPw: !s.showPw })),
+      goPhone: () => this.setState({ view: "phone", code: "", otpError: false }),
+      goEmail: () => this.setState({ view: "email" }),
+      goOtp: () => this.setState({ view: "otp", left: 29, code: "", otpError: false }),
+      resend: () => this.setState({ left: 29, code: "", otpError: false }),
+      submit: (e) => e.preventDefault(),
+    };
+  }
+}
+</script>
+</body>
+</html>

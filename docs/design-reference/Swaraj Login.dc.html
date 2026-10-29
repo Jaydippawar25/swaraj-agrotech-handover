@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root, .theme-light {
+      --bg:#F6F7F4; --surface:#FFFFFF; --surface-muted:#EEF1EC;
+      --border:rgba(20,50,35,0.10);
+      --text:#14201A; --text-secondary:#566A5F; --text-muted:#8A978F;
+      --primary:#0E8A5F; --primary-hover:#0B7350; --primary-fg:#FFFFFF; --primary-soft:#DFF3EA;
+      --gold:#9C7A22; --gold-soft:#F6ECD6;
+      --success:#0E8A5F; --warning:#C98A1A; --danger:#C0392B;
+      --glow:rgba(14,138,95,0.13); --glow-soft:rgba(14,138,95,0.06);
+      --font-display:'Fraunces', Georgia, serif;
+      --font-sans:'Manrope', system-ui, sans-serif;
+    }
+    html.dark, .theme-dark {
+      --bg:#0C1310; --surface:#121A16; --surface-muted:#16211B;
+      --border:rgba(180,220,200,0.11);
+      --text:#EAF2EC; --text-secondary:#9FB0A6; --text-muted:#6E7E74;
+      --primary:#1CA97A; --primary-hover:#17A074; --primary-fg:#04140D; --primary-soft:rgba(28,169,122,0.14);
+      --gold:#D9B45A; --gold-soft:rgba(217,180,90,0.14);
+      --success:#1CA97A; --warning:#D6A23A; --danger:#E5675A;
+      --glow:rgba(28,169,122,0.22); --glow-soft:rgba(28,169,122,0.10);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin:0; padding:0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    a { color: var(--primary); }
+    a:hover { color: var(--primary-hover); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    ::placeholder { color: var(--text-muted); }
+    @keyframes sw-spin { to { transform: rotate(360deg); } }
+    @keyframes sw-login-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+    }
+  </style>
+</helmet>
+
+<div style="background:var(--bg);color:var(--text);font-family:var(--font-sans)">
+
+  <section style="position:relative;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:64px 24px;overflow:hidden">
+    <div aria-hidden="true" style="position:absolute;left:50%;top:50%;width:min(760px,140vw);height:min(760px,140vw);transform:translate(-50%,-58%);background:radial-gradient(circle at center, var(--glow) 0%, transparent 68%);filter:blur(28px);pointer-events:none"></div>
+    <div aria-hidden="true" style="position:absolute;left:50%;top:50%;width:min(1180px,190vw);height:min(900px,150vw);transform:translate(-50%,-12%);background:radial-gradient(ellipse at center, var(--glow-soft) 0%, transparent 70%);filter:blur(48px);pointer-events:none"></div>
+
+    <div role="group" aria-label="Theme" style="position:absolute;top:20px;right:20px;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--border);border-radius:11px;background:var(--surface)">
+      <button type="button" onClick="{{ setLight }}" aria-pressed="{{ isLight }}" title="Light" style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:26px;border:none;border-radius:8px;background:{{ lightBg }};color:{{ lightFg }};cursor:pointer;transition:background 150ms cubic-bezier(0.2,0.6,0.2,1)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg></button>
+      <button type="button" onClick="{{ setSystem }}" aria-pressed="{{ isSystem }}" title="System" style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:26px;border:none;border-radius:8px;background:{{ systemBg }};color:{{ systemFg }};cursor:pointer;transition:background 150ms cubic-bezier(0.2,0.6,0.2,1)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M9 20h6"></path></svg></button>
+      <button type="button" onClick="{{ setDark }}" aria-pressed="{{ isDark }}" title="Dark" style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:26px;border:none;border-radius:8px;background:{{ darkBg }};color:{{ darkFg }};cursor:pointer;transition:background 150ms cubic-bezier(0.2,0.6,0.2,1)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+    </div>
+
+    <div style="width:100%;max-width:400px;display:flex">
+      <dc-import name="Swaraj Login Card" id-prefix="live" style="width:100%" hint-size="400px,520px"></dc-import>
+    </div>
+  </section>
+
+  <section style="border-top:1px solid var(--border);padding:56px clamp(16px,3vw,32px) 96px;display:flex;flex-direction:column;gap:32px">
+    <div style="max-width:640px;display:flex;flex-direction:column;gap:6px;margin:0 auto;width:100%">
+      <h2 style="margin:0;font-family:var(--font-display);font-size:26px;line-height:1.15;font-weight:500;letter-spacing:-0.02em;color:var(--text)">Every state</h2>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:var(--text-secondary);text-wrap:pretty">Each card below is live — the path switches, the eye toggles, the countdown runs. Shown in both themes.</p>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:24px;max-width:1280px;margin:0 auto;width:100%">
+      <div class="theme-light" style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:var(--bg);padding:clamp(16px,2.4vw,28px);display:flex;flex-direction:column;gap:20px;color:var(--text)">
+        <div aria-hidden="true" style="position:absolute;left:50%;top:0;width:min(900px,120%);height:520px;transform:translate(-50%,-42%);background:radial-gradient(ellipse at center, var(--glow) 0%, transparent 68%);filter:blur(40px);pointer-events:none"></div>
+        <span style="position:relative;font-size:12px;font-weight:600;color:var(--text-secondary)">Light</span>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start">
+          <sc-for list="{{ statesLight }}" as="s" hint-placeholder-count="7">
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <span style="font-size:11px;color:var(--text-muted)">{{ s.label }}</span>
+              <dc-import name="Swaraj Login Card" id-prefix="{{ s.id }}" view="{{ s.view }}" loading="{{ s.loading }}" auth-error="{{ s.authError }}" email-error="{{ s.emailError }}" otp-error="{{ s.otpError }}" hint-size="100%,520px"></dc-import>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div class="theme-dark" style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:var(--bg);padding:clamp(16px,2.4vw,28px);display:flex;flex-direction:column;gap:20px;color:var(--text)">
+        <div aria-hidden="true" style="position:absolute;left:50%;top:0;width:min(900px,120%);height:520px;transform:translate(-50%,-42%);background:radial-gradient(ellipse at center, var(--glow) 0%, transparent 68%);filter:blur(40px);pointer-events:none"></div>
+        <span style="position:relative;font-size:12px;font-weight:600;color:var(--text-secondary)">Dark</span>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start">
+          <sc-for list="{{ statesDark }}" as="s" hint-placeholder-count="7">
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <span style="font-size:11px;color:var(--text-muted)">{{ s.label }}</span>
+              <dc-import name="Swaraj Login Card" id-prefix="{{ s.id }}" view="{{ s.view }}" loading="{{ s.loading }}" auth-error="{{ s.authError }}" email-error="{{ s.emailError }}" otp-error="{{ s.otpError }}" hint-size="100%,520px"></dc-import>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { mode: "system", systemDark: false };
+
+  componentDidMount() {
+    const stored = localStorage.getItem("swaraj-theme");
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    this._mq = mq;
+    this._onMq = (e) => this.setState({ systemDark: e.matches }, this._apply);
+    mq.addEventListener("change", this._onMq);
+    this.setState(
+      { systemDark: mq.matches, mode: stored === "light" || stored === "dark" ? stored : "system" },
+      this._apply
+    );
+  }
+
+  componentWillUnmount() {
+    if (this._mq) this._mq.removeEventListener("change", this._onMq);
+  }
+
+  _apply = () => {
+    const dark = this.state.mode === "dark" || (this.state.mode === "system" && this.state.systemDark);
+    document.documentElement.classList.toggle("dark", dark);
+  };
+
+  _setMode = (mode) => {
+    if (mode === "system") localStorage.removeItem("swaraj-theme");
+    else localStorage.setItem("swaraj-theme", mode);
+    this.setState({ mode }, this._apply);
+  };
+
+  renderVals() {
+    const mode = this.state.mode;
+    const on = { bg: "var(--surface-muted)", fg: "var(--text)" };
+    const off = { bg: "transparent", fg: "var(--text-muted)" };
+    const l = mode === "light" ? on : off;
+    const s = mode === "system" ? on : off;
+    const d = mode === "dark" ? on : off;
+
+    const defs = [
+      { label: "Default", view: "email" },
+      { label: "Logging in", view: "email", loading: true },
+      { label: "Invalid credentials", view: "email", authError: true },
+      { label: "Email left empty", view: "email", emailError: true },
+      { label: "Phone — step 1", view: "phone" },
+      { label: "Phone — step 2", view: "otp" },
+      { label: "Phone — wrong code", view: "otp", otpError: true },
+    ];
+    const build = (suffix) =>
+      defs.map((x, i) => ({
+        label: x.label,
+        id: suffix + i,
+        view: x.view,
+        loading: !!x.loading,
+        authError: !!x.authError,
+        emailError: !!x.emailError,
+        otpError: !!x.otpError,
+      }));
+
+    return {
+      isLight: mode === "light",
+      isSystem: mode === "system",
+      isDark: mode === "dark",
+      lightBg: l.bg, lightFg: l.fg,
+      systemBg: s.bg, systemFg: s.fg,
+      darkBg: d.bg, darkFg: d.fg,
+      statesLight: build("lt"),
+      statesDark: build("dk"),
+      setLight: () => this._setMode("light"),
+      setSystem: () => this._setMode("system"),
+      setDark: () => this._setMode("dark"),
+    };
+  }
+}
+</script>
+</body>
+</html>

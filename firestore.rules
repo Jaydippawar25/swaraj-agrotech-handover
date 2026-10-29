@@ -1,0 +1,220 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() { return request.auth != null; }
+    
+    // v0.5.1 fix 5: a suspended admin or superadmin loses their admin powers
+    // here too, not only in the API routes. Fail closed: only the exact status
+    // 'active' passes.
+    function isAdmin() {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin','superadmin'])
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+    
+    function isSuperadmin() {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['superadmin'])
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+
+    match /products/{productId} {
+      allow get, list: if isSignedIn();
+
+      // M6.4 E2 (X3): products are written by the server only, through
+      // POST /api/admin/products and PATCH /api/admin/products/[id], which
+      // validate every field (SI-13, SI-29; the rules can't check a GST rate
+      // and, from E3, a sizes list).
+      allow create, update: if false;
+
+      allow delete: if false;   // no hard delete in M3; deactivate via active:false
+    }
+    
+    match /productListings/{listingId} {
+      allow get, list: if isSignedIn();
+      // M6.4 E3a (X7): listings are written by the server only, through
+      // PUT and PATCH /api/me/listings/[productId], which check every offer
+      // (a pack size and stock per product size, never a price; SI-30). The
+      // rules can't validate the offers map.
+      allow create, update: if false;
+      allow delete: if false;
+    }
+
+    match /users/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        // M6.4 E1 (SI-28): an admin invite creates ["admin","client"]; every
+        // other accepted invite creates ["client"].
+        && request.resource.data.roles == (get(/databases/$(database)/documents/invites/$(request.resource.data.sponsorInviteToken)).data.get('role', 'client') == 'admin' ? ['admin', 'client'] : ['client'])
+        // M5.1a / SI-2: the invite role is copied verbatim into `roles`, so it must
+        // itself be constrained. Without this, an invite carrying role:"superadmin"
+        // (or any junk string) would mint that role on signup. This also makes any
+        // already-issued invite with a bad role permanently unredeemable.
+        && get(/databases/$(database)/documents/invites/$(request.resource.data.sponsorInviteToken)).data.get('role', 'client') in ['client', 'admin']
+        && request.resource.data.status == 'active'
+        && request.resource.data.keys().hasOnly(
+             ['uid','name','email','phone','roles','sponsorId',
+              'status','createdBy','createdAt','sponsorInviteToken'])
+        && request.resource.data.name is string
+        && request.resource.data.email is string
+        && request.resource.data.phone is string
+        && exists(/databases/$(database)/documents/invites/$(request.resource.data.sponsorInviteToken))
+        && get(/databases/$(database)/documents/invites/$(request.resource.data.sponsorInviteToken)).data.status == 'pending'
+        && request.time < get(/databases/$(database)/documents/invites/$(request.resource.data.sponsorInviteToken)).data.expiresAt
+        && request.resource.data.sponsorId == get(/databases/$(database)/documents/invites/$(request.resource.data.sponsorInviteToken)).data.sponsorId
+        && request.resource.data.createdBy == get(/databases/$(database)/documents/invites/$(request.resource.data.sponsorInviteToken)).data.createdBy
+        // v0.5.1 fix 1: one invite, one account. The same write must consume the
+        // invite for this user (app/invite/[token] does both in one transaction),
+        // so a pending invite can't be reused for a second account.
+        && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.sponsorInviteToken)).data.status == 'consumed'
+        && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.sponsorInviteToken)).data.consumedBy == request.auth.uid
+        // v0.5.3 fix 3: the profile's email is the signed-in account's email
+        // (compared without case: Firebase Auth keeps it in lower case, the page
+        // writes it as typed), and the name and phone have length limits. The
+        // page writes the phone as "" or "+91" and at most 10 digits.
+        && request.auth.token.email is string
+        && request.resource.data.email.lower() == request.auth.token.email.lower()
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 80
+        && request.resource.data.phone.size() <= 13
+        // v0.5.3 fix 4 (SI-4): the invite's sponsor must still be an active client
+        // when the invite is used, not only when it was created.
+        && (
+             request.resource.data.sponsorId == null ||
+             (
+               exists(/databases/$(database)/documents/users/$(request.resource.data.sponsorId))
+               && get(/databases/$(database)/documents/users/$(request.resource.data.sponsorId)).data.roles.hasAny(['client'])
+               && get(/databases/$(database)/documents/users/$(request.resource.data.sponsorId)).data.status == 'active'
+             )
+           );
+
+      // v0.5.3 fix 1 (SI-5): no sponsor change from the browser. A superadmin
+      // changes a sponsor through PATCH /api/admin/users/[uid], which checks
+      // cycles in a transaction; the client SDK writes no user document after
+      // sign-up.
+      allow update: if false;
+
+      allow delete: if false;
+    }
+
+    match /users/{uid}/addresses/{addressId} {
+      // v0.5.1 fix 6: whether an update changes (or removes) a field.
+      function addressChanged(field) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasAny([field]);
+      }
+
+      allow get, list: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'street', 'city', 'state', 'postalCode', 'country', 'phone', 'isDefault', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.street is string && request.resource.data.street.size() > 0
+        && request.resource.data.city is string && request.resource.data.city.size() > 0
+        && request.resource.data.state is string && request.resource.data.state.size() > 0
+        && request.resource.data.postalCode is string && request.resource.data.postalCode.size() > 0
+        && request.resource.data.country is string && request.resource.data.country.size() > 0
+        && request.resource.data.phone is string && request.resource.data.phone.size() > 0
+        && request.resource.data.isDefault is bool;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasAny(['name', 'street', 'city', 'state', 'postalCode', 'country', 'phone', 'isDefault', 'updatedAt'])
+        // v0.5.1 fix 6: only the editable fields, and each field the update
+        // writes passes the same checks as create.
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'street', 'city', 'state', 'postalCode', 'country', 'phone', 'isDefault', 'updatedAt'])
+        && (!addressChanged('name') || (request.resource.data.name is string && request.resource.data.name.size() > 0))
+        && (!addressChanged('street') || (request.resource.data.street is string && request.resource.data.street.size() > 0))
+        && (!addressChanged('city') || (request.resource.data.city is string && request.resource.data.city.size() > 0))
+        && (!addressChanged('state') || (request.resource.data.state is string && request.resource.data.state.size() > 0))
+        && (!addressChanged('postalCode') || (request.resource.data.postalCode is string && request.resource.data.postalCode.size() > 0))
+        && (!addressChanged('country') || (request.resource.data.country is string && request.resource.data.country.size() > 0))
+        && (!addressChanged('phone') || (request.resource.data.phone is string && request.resource.data.phone.size() > 0))
+        && (!addressChanged('isDefault') || request.resource.data.isDefault is bool);
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /invites/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create, delete: if false;
+      allow update: if request.auth != null
+        && resource.data.status == 'pending'
+        && request.time < resource.data.expiresAt
+        && request.resource.data.status == 'consumed'
+        && request.resource.data.consumedBy == request.auth.uid
+        && request.resource.data.sponsorId == resource.data.sponsorId
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.expiresAt == resource.data.expiresAt
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status','consumedBy','consumedAt']);
+    }
+    
+    match /carts/{cartId} {
+      allow get, list: if isSignedIn() && request.auth.uid == cartId;
+      allow create: if isSignedIn() && cartId == request.auth.uid
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['buyerId', 'items', 'updatedAt']);
+      allow update: if isSignedIn() && cartId == request.auth.uid
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['items', 'updatedAt']);
+      allow delete: if isSignedIn() && cartId == request.auth.uid;
+    }
+    
+    match /purchases/{purchaseId} {
+      allow get, list: if isSignedIn() && (resource.data.buyerId == request.auth.uid || isAdmin());
+      allow create: if false; // Authoritative server-side creation only (M3)
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid);
+
+      allow create: if false; // Authoritative server-side creation only (M3)
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Financial Foundations
+    match /commissions/{id} {
+      allow get, list: if isSignedIn() && resource.data.recipientId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+    match /wallets/{uid} {
+      allow get: if isSignedIn() && uid == request.auth.uid;
+      allow list, create, update, delete: if false;
+    }
+    match /walletTransactions/{id} {
+      allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+    match /payouts/{id} {
+      allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+    // M5.1b (plan §7.2, decision Q5): bank details are server-only. Nothing in
+    // the app reads or writes this collection with the client SDK — the owner
+    // sees a masked view (holder, IFSC, bank, last 4) through
+    // GET /api/me/bank-details, and the full account number never leaves the
+    // server. Denying everything here means a leak would need an API bug, not
+    // just a rules mistake.
+    match /bankAccounts/{uid} {
+      allow read, write: if false;
+    }
+
+    match /settings/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Server-side admin only
+    }
+
+    // M5.2 P5: refund records are server-only. The admin UI reads them through
+    // POST /api/admin/orders/refund; no client, admin or superadmin reads or
+    // writes them with the client SDK.
+    match /refunds/{refundId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
