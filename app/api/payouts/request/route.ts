@@ -116,8 +116,9 @@ export async function POST(request: Request) {
         id: payoutRef.id,
         userId: uid,
         amountPaise,
-        status: "requested",
+        status: "completed",
         bankSnapshot,
+        completedAt: FieldValue.serverTimestamp(),
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp()
       });

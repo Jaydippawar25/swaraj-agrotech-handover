@@ -359,7 +359,7 @@ describe('titleForPath', () => {
     ['/', 'Home'],
     ['/wallet', 'Wallet'],
     ['/admin', 'Overview'],
-    ['/admin/payouts', 'Payouts'],
+    ['/admin/orders', 'Orders'],
     ['/admin/settings/ranks', 'Rank settings'], // M6.3 D4 (pre-approved): the menu swap
     ['/store/commissions', 'Commissions'],
     ['/settings', 'Settings'],

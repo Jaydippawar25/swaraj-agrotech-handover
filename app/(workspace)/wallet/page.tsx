@@ -255,7 +255,7 @@ export default function WalletPage() {
       setPendingKey(null);
       setAmount("");
       setAmountTouched(false);
-      setToast(`Withdrawal of ${formatPaise(amountPaise)} requested.`);
+      setToast(`Withdrawal of ${formatPaise(amountPaise)} completed.`);
 
       // I-29: re-read the wallet, ledger and payouts. No local arithmetic, and
       // no fabricated payout row — the server is the only source of these.
@@ -342,13 +342,13 @@ export default function WalletPage() {
             )}
           </Card>
 
-          {/* Withdrawal requests */}
+          {/* Withdrawals */}
           <section>
-            <h2 className="m-0 mb-4 text-title text-text">Withdrawal requests</h2>
+            <h2 className="m-0 mb-4 text-title text-text">Withdrawals</h2>
             {payouts.length === 0 ? (
               <EmptyState
                 title="No withdrawals yet"
-                description="Requests you make will appear here with their status."
+                description="Withdrawals you make will appear here with their status."
               />
             ) : (
               <Table>
@@ -444,8 +444,8 @@ export default function WalletPage() {
         title={`Withdraw ${formatPaise(amountPaise)}?`}
         description={
           bank?.last4
-            ? `The amount goes to your account ending ${bank.last4}. Your balance is reduced straight away, and returns if the request is rejected.`
-            : "Your balance is reduced straight away, and returns if the request is rejected."
+            ? `The amount will be transferred to your account ending ${bank.last4}. Your balance is reduced straight away.`
+            : "Your balance is reduced straight away."
         }
         actions={
           <>

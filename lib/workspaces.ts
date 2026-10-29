@@ -74,8 +74,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/reports", label: "Reports", title: "Reports", group: "", exact: true },
 
   { href: "/admin/orders", label: "Orders", title: "Orders", group: "Operations", exact: true, mobileTab: true },
-  { href: "/admin/payouts", label: "Payouts", title: "Payouts", group: "Operations", exact: true, mobileTab: true },
-  // M6.3 D4 (UX §2.11, decision 6): the rank reward queue, superadmin only, next to Payouts.
+  // M6.3 D4 (UX §2.11, decision 6): the rank reward queue, superadmin only.
   {
     href: "/admin/rank-rewards",
     label: "Rank rewards",

@@ -13,7 +13,6 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
-import { formatPaise } from "@/lib/money";
 import { staggerContainer, staggerItem } from "@/lib/motion";
 import { fyLabel } from "@/lib/fy";
 
@@ -218,15 +217,6 @@ export default function AdminOverviewPage() {
         // orders, so the figure and the page disagreed.
         href: "/admin/orders?status=paid&deliveryStatus=pending",
         tone: "warning",
-      });
-    }
-    if (data.payoutsRequested.count > 0) {
-      attention.push({
-        key: "payouts",
-        label: `${data.payoutsRequested.count} ${plural(data.payoutsRequested.count, "payout")} awaiting approval · ${formatPaise(data.payoutsRequested.amountPaise)}`,
-        href: "/admin/payouts",
-        tone: "warning",
-        note: isSuperadmin ? undefined : "Awaiting Superadmin approval",
       });
     }
     if (isSuperadmin && pendingRankRewards !== null && pendingRankRewards > 0) {
