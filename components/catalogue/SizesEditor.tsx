@@ -129,7 +129,7 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
                 aria-label={`Size ${index + 1}: ${label}`}
                 className="flex flex-col gap-2 p-3 rounded-md border border-border bg-surface"
               >
-                <div className={`grid grid-cols-2 gap-2 items-end ${withBase ? "sm:grid-cols-[1fr_1fr_1fr_1fr_auto]" : "sm:grid-cols-[1fr_1fr_1fr_auto]"}`}>
+                <div className={`grid grid-cols-2 gap-3 items-end ${withBase ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_auto]" : "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_auto]"}`}>
                   {standard && !showAmount ? (
                     <div className="flex flex-col gap-1.5">
                       <span className="text-label font-medium text-text">Amount</span>

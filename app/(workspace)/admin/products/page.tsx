@@ -383,36 +383,56 @@ export default function AdminProductsPage() {
         onClose={() => { if (!formLoading) setIsModalOpen(false); }}
         dismissible={!formLoading}
         title={editingProduct ? "Edit Product" : "Add Product"}
-        size="3xl"
+        size="2xl"
       >
         <form onSubmit={handleSave} className="flex flex-col gap-4 mt-1">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Column: Product Info, Tax & Photo */}
-            <div className="lg:col-span-5 flex flex-col gap-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
-                  label="Product name"
-                  value={name}
-                  onChange={(e) => { setName(e.target.value); if(formError) setFormError(""); }}
-                  required
+          {/* Row 1: Product Name, Category & Active Status */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+            <div className="sm:col-span-6">
+              <Input
+                label="Product name"
+                placeholder="e.g. Organic Crop Booster"
+                value={name}
+                onChange={(e) => { setName(e.target.value); if(formError) setFormError(""); }}
+                required
+                disabled={formLoading}
+              />
+            </div>
+            <div className="sm:col-span-3">
+              <Input
+                label="Category"
+                placeholder="e.g. Fertilizer"
+                value={category}
+                onChange={(e) => { setCategory(e.target.value); if(formError) setFormError(""); }}
+                required
+                disabled={formLoading}
+              />
+            </div>
+            <div className="sm:col-span-3 pb-2.5">
+              <label className="text-label font-medium text-text cursor-pointer flex items-center gap-2 select-none">
+                <input 
+                  type="checkbox" 
+                  checked={active}
+                  onChange={(e) => setActive(e.target.checked)}
                   disabled={formLoading}
+                  className="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer"
                 />
-                <Input
-                  label="Category"
-                  value={category}
-                  onChange={(e) => { setCategory(e.target.value); if(formError) setFormError(""); }}
-                  required
-                  disabled={formLoading}
-                />
-              </div>
+                <span>Product is active</span>
+              </label>
+            </div>
+          </div>
 
+          {/* Row 2: Tax (GST) & Product Photo */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+            <div className="sm:col-span-6">
               <GstField
                 value={gst}
                 onChange={(v) => { setGst(v); if(formError) setFormError(""); }}
                 disabled={formLoading}
                 withBase={superadmin}
               />
-
+            </div>
+            <div className="sm:col-span-6">
               <ImageField
                 kind="product"
                 label="Product photo (optional)"
@@ -421,30 +441,17 @@ export default function AdminProductsPage() {
                 disabled={formLoading}
                 onBusyChange={setImageBusy}
               />
-
-              <div className="flex items-center gap-2 pt-0.5">
-                <label className="text-label font-medium text-text cursor-pointer flex items-center gap-2">
-                  <input 
-                    type="checkbox" 
-                    checked={active}
-                    onChange={(e) => setActive(e.target.checked)}
-                    disabled={formLoading}
-                    className="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer"
-                  />
-                  Product is active
-                </label>
-              </div>
             </div>
+          </div>
 
-            {/* Right Column: Sizes & Pricing */}
-            <div className="lg:col-span-7 flex flex-col gap-3.5">
-              <SizesEditor
-                rows={sizeRows}
-                onChange={(next) => { setSizeRows(next); if(formError) setFormError(""); }}
-                disabled={formLoading || basesState !== "none"}
-                withBase={superadmin}
-              />
-            </div>
+          {/* Row 3: Sizes & Pricing (Full Width across the dialog) */}
+          <div className="w-full">
+            <SizesEditor
+              rows={sizeRows}
+              onChange={(next) => { setSizeRows(next); if(formError) setFormError(""); }}
+              disabled={formLoading || basesState !== "none"}
+              withBase={superadmin}
+            />
           </div>
 
           {basesState === "failed" && (
