@@ -41,7 +41,7 @@ export function GstField({
           {error || gstHelperText(withBase)}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick picks">
           {GST_QUICK_PICKS_BP.map((bp) => (
             <Button
@@ -50,15 +50,15 @@ export function GstField({
               variant={pressedBp === bp ? "primary" : "outline"}
               aria-pressed={pressedBp === bp}
               onClick={() => onChange(gstBpToPercent(bp))}
-              className="h-9 px-2.5 text-xs tabular-nums"
+              className="h-9 px-3 text-xs font-medium tabular-nums"
             >
               {gstBpToPercent(bp)}%
             </Button>
           ))}
         </div>
-        <div className="flex items-center gap-1.5 ml-auto">
-          <span className="text-meta text-text-secondary whitespace-nowrap">Or rate:</span>
-          <div className="relative w-20">
+        <div className="flex items-center gap-2">
+          <span className="text-body-sm text-text-secondary whitespace-nowrap">Or type a rate:</span>
+          <div className="relative w-28">
             <input
               type="text"
               inputMode="decimal"
@@ -67,13 +67,15 @@ export function GstField({
               onChange={(e) => onChange(e.target.value)}
               placeholder="0"
               aria-describedby={helpId}
-              className={`h-9 w-full pl-2.5 pr-6 rounded-md font-sans text-body outline-none bg-surface border transition-colors ${
-                error
-                  ? "border-danger text-danger"
-                  : "border-border text-text focus-visible:border-primary focus-visible:shadow-focus-soft"
+              className={`h-9 w-full pl-3 pr-7 rounded-md font-sans text-body outline-none transition-[border-color,box-shadow] duration-fast ease-out ${
+                disabled
+                  ? "bg-surface-muted border border-border text-text-muted cursor-not-allowed"
+                  : error
+                  ? "bg-surface border border-danger text-text focus-visible:shadow-[0_0_0_3px_color-mix(in_oklab,var(--danger)_14%,transparent)]"
+                  : "bg-surface border border-border text-text focus-visible:border-primary focus-visible:shadow-focus-soft"
               }`}
             />
-            <span aria-hidden="true" className="absolute right-2 top-2 text-meta text-text-secondary pointer-events-none">
+            <span aria-hidden="true" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-meta text-text-secondary pointer-events-none">
               %
             </span>
           </div>

@@ -422,29 +422,29 @@ export default function AdminProductsPage() {
             </div>
           </div>
 
-          {/* Row 2: Tax (GST) & Product Photo */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
-            <div className="sm:col-span-6">
-              <GstField
-                value={gst}
-                onChange={(v) => { setGst(v); if(formError) setFormError(""); }}
-                disabled={formLoading}
-                withBase={superadmin}
-              />
-            </div>
-            <div className="sm:col-span-6">
-              <ImageField
-                kind="product"
-                label="Product photo (optional)"
-                value={imageUrl}
-                onChange={(url) => { setImageUrl(url); if(formError) setFormError(""); }}
-                disabled={formLoading}
-                onBusyChange={setImageBusy}
-              />
-            </div>
+          {/* Row 2: Tax (GST rate) - individual row */}
+          <div className="w-full">
+            <GstField
+              value={gst}
+              onChange={(v) => { setGst(v); if(formError) setFormError(""); }}
+              disabled={formLoading}
+              withBase={superadmin}
+            />
           </div>
 
-          {/* Row 3: Sizes & Pricing (Full Width across the dialog) */}
+          {/* Row 3: Product photo (optional) - individual row */}
+          <div className="w-full">
+            <ImageField
+              kind="product"
+              label="Product photo (optional)"
+              value={imageUrl}
+              onChange={(url) => { setImageUrl(url); if(formError) setFormError(""); }}
+              disabled={formLoading}
+              onBusyChange={setImageBusy}
+            />
+          </div>
+
+          {/* Row 4: Sizes & Pricing (Full Width across the dialog) */}
           <div className="w-full">
             <SizesEditor
               rows={sizeRows}
