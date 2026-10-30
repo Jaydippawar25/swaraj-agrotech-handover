@@ -48,16 +48,18 @@ export interface ModalProps {
   initialFocusRef?: RefObject<HTMLElement | null>;
   /**
    * M6.4 E3b (additive, UX §2.2–§2.3): a wider dialog for longer forms —
-   * `"lg"` is `max-w-xl`, `"xl"` is `max-w-2xl` — that scrolls inside the
+   * `"lg"` is `max-w-xl`, `"xl"` is `max-w-2xl`, `"2xl"` is `max-w-4xl`, `"3xl"` is `max-w-5xl` — that scrolls inside the
    * viewport when tall. Default: the existing `max-w-100`, unchanged.
    */
-  size?: "default" | "lg" | "xl";
+  size?: "default" | "lg" | "xl" | "2xl" | "3xl";
 }
 
 const SIZE_CLASS: Record<NonNullable<ModalProps["size"]>, string> = {
   default: "max-w-100",
-  lg: "max-w-xl max-h-full overflow-y-auto sw-scroll",
-  xl: "max-w-2xl max-h-full overflow-y-auto sw-scroll",
+  lg: "max-w-xl max-h-[92vh] overflow-y-auto overflow-x-hidden sw-scroll",
+  xl: "max-w-2xl max-h-[92vh] overflow-y-auto overflow-x-hidden sw-scroll",
+  "2xl": "max-w-4xl max-h-[92vh] overflow-y-auto overflow-x-hidden sw-scroll",
+  "3xl": "max-w-5xl max-h-[92vh] overflow-y-auto overflow-x-hidden sw-scroll",
 };
 
 export function Modal({

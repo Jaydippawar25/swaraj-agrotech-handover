@@ -97,16 +97,13 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
   };
 
   return (
-    <fieldset className="m-0 p-0 border-0 flex flex-col gap-3" disabled={disabled}>
-      <legend className="text-label font-medium text-text">Sizes</legend>
-      <p className="m-0 -mt-1 text-meta text-text-secondary">
-        Each size has its own selling price. Sellers choose which sizes they sell and in packs of how many.
-      </p>
-      {withBase && (
-        <p className="m-0 -mt-1 text-meta text-text-secondary">
-          Base price: what the company pays, including GST. Commission is paid on the base price without GST.
+    <fieldset className="m-0 p-0 border-0 flex flex-col gap-2" disabled={disabled}>
+      <div className="flex flex-col gap-0.5">
+        <legend className="text-label font-medium text-text">Sizes & Pricing</legend>
+        <p className="m-0 text-meta text-text-secondary leading-snug">
+          Set selling price per size. {withBase ? "Base price (incl. GST) is company cost used for commission." : "Sellers choose pack sizes."}
         </p>
-      )}
+      </div>
 
       <ul className="m-0 p-0 list-none flex flex-col gap-2">
         <AnimatePresence initial={false}>
@@ -200,7 +197,7 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
                         size="icon"
                         aria-label={`Move ${label} up`}
                         onClick={() => move(index, -1, "up")}
-                        className="min-h-11 min-w-11"
+                        className="h-10 w-10 shrink-0"
                       >
                         <ArrowIcon up />
                       </Button>
@@ -213,7 +210,7 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
                         size="icon"
                         aria-label={`Move ${label} down`}
                         onClick={() => move(index, 1, "down")}
-                        className="min-h-11 min-w-11"
+                        className="h-10 w-10 shrink-0"
                       >
                         <ArrowIcon up={false} />
                       </Button>
@@ -225,7 +222,7 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
                       aria-label={`Remove ${label}`}
                       onClick={() => (row.id ? setConfirmKey(row.key) : remove(index))}
                       disabled={rows.length === 1}
-                      className="min-h-11 min-w-11 text-danger"
+                      className="h-10 w-10 shrink-0 text-danger"
                     >
                       <TrashIcon />
                     </Button>
@@ -258,9 +255,9 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
           ref={addRef}
           type="button"
           variant="outline"
+          size="sm"
           onClick={() => onChange([...rows, newSizeRow()])}
           disabled={rows.length >= MAX_SIZES}
-          className="min-h-11"
         >
           Add size
         </Button>

@@ -2,7 +2,6 @@
 
 import React, { useId } from "react";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { GST_QUICK_PICKS_BP, gstBpToPercent, gstHelperText, percentToGstBp } from "@/lib/gst";
 
 /**
@@ -35,41 +34,51 @@ export function GstField({
   const pressedBp = parsed.ok ? parsed.gstBp : null;
 
   return (
-    <fieldset className="m-0 p-0 border-0 flex flex-col gap-2" disabled={disabled}>
-      <legend className="mb-2 text-label font-medium text-text">GST rate</legend>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Quick picks">
-        {GST_QUICK_PICKS_BP.map((bp) => (
-          <Button
-            key={bp}
-            type="button"
-            variant={pressedBp === bp ? "primary" : "outline"}
-            aria-pressed={pressedBp === bp}
-            onClick={() => onChange(gstBpToPercent(bp))}
-            className="min-h-11 min-w-16 tabular-nums"
-          >
-            {gstBpToPercent(bp)}%
-          </Button>
-        ))}
-      </div>
-      <div className="flex items-end gap-2">
-        <div className="flex-1 min-w-0">
-          <Input
-            label="Or type a rate"
-            inputMode="decimal"
-            autoComplete="off"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            error={Boolean(error)}
-            aria-describedby={helpId}
-          />
-        </div>
-        <span aria-hidden="true" className="h-10 flex items-center text-body text-text-secondary">
-          %
+    <fieldset className="m-0 p-0 border-0 flex flex-col gap-1.5" disabled={disabled}>
+      <div className="flex items-center justify-between gap-2">
+        <legend className="text-label font-medium text-text">GST rate</legend>
+        <span id={helpId} className={`text-meta ${error ? "text-danger" : "text-text-muted"}`}>
+          {error || gstHelperText(withBase)}
         </span>
       </div>
-      <span id={helpId} className={`text-meta ${error ? "text-danger" : "text-text-muted"}`}>
-        {error || gstHelperText(withBase)}
-      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick picks">
+          {GST_QUICK_PICKS_BP.map((bp) => (
+            <Button
+              key={bp}
+              type="button"
+              variant={pressedBp === bp ? "primary" : "outline"}
+              aria-pressed={pressedBp === bp}
+              onClick={() => onChange(gstBpToPercent(bp))}
+              className="h-9 px-2.5 text-xs tabular-nums"
+            >
+              {gstBpToPercent(bp)}%
+            </Button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1.5 ml-auto">
+          <span className="text-meta text-text-secondary whitespace-nowrap">Or rate:</span>
+          <div className="relative w-20">
+            <input
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              placeholder="0"
+              aria-describedby={helpId}
+              className={`h-9 w-full pl-2.5 pr-6 rounded-md font-sans text-body outline-none bg-surface border transition-colors ${
+                error
+                  ? "border-danger text-danger"
+                  : "border-border text-text focus-visible:border-primary focus-visible:shadow-focus-soft"
+              }`}
+            />
+            <span aria-hidden="true" className="absolute right-2 top-2 text-meta text-text-secondary pointer-events-none">
+              %
+            </span>
+          </div>
+        </div>
+      </div>
     </fieldset>
   );
 }

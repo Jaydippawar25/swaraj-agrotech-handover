@@ -383,57 +383,68 @@ export default function AdminProductsPage() {
         onClose={() => { if (!formLoading) setIsModalOpen(false); }}
         dismissible={!formLoading}
         title={editingProduct ? "Edit Product" : "Add Product"}
-        size="xl"
+        size="3xl"
       >
-        <form onSubmit={handleSave} className="flex flex-col gap-4 mt-2">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Product name"
-              value={name}
-              onChange={(e) => { setName(e.target.value); if(formError) setFormError(""); }}
-              required
-              disabled={formLoading}
-            />
-            <Input
-              label="Category"
-              value={category}
-              onChange={(e) => { setCategory(e.target.value); if(formError) setFormError(""); }}
-              required
-              disabled={formLoading}
-            />
-          </div>
-          <GstField
-            value={gst}
-            onChange={(v) => { setGst(v); if(formError) setFormError(""); }}
-            disabled={formLoading}
-            withBase={superadmin}
-          />
-          <SizesEditor
-            rows={sizeRows}
-            onChange={(next) => { setSizeRows(next); if(formError) setFormError(""); }}
-            disabled={formLoading || basesState !== "none"}
-            withBase={superadmin}
-          />
-          <ImageField
-            kind="product"
-            label="Product photo (optional)"
-            value={imageUrl}
-            onChange={(url) => { setImageUrl(url); if(formError) setFormError(""); }}
-            disabled={formLoading}
-            onBusyChange={setImageBusy}
-          />
-          
-          <div className="flex items-center gap-2 mt-1">
-            <label className="text-label font-medium text-text cursor-pointer flex items-center gap-2">
-              <input 
-                type="checkbox" 
-                checked={active}
-                onChange={(e) => setActive(e.target.checked)}
+        <form onSubmit={handleSave} className="flex flex-col gap-4 mt-1">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Column: Product Info, Tax & Photo */}
+            <div className="lg:col-span-5 flex flex-col gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="Product name"
+                  value={name}
+                  onChange={(e) => { setName(e.target.value); if(formError) setFormError(""); }}
+                  required
+                  disabled={formLoading}
+                />
+                <Input
+                  label="Category"
+                  value={category}
+                  onChange={(e) => { setCategory(e.target.value); if(formError) setFormError(""); }}
+                  required
+                  disabled={formLoading}
+                />
+              </div>
+
+              <GstField
+                value={gst}
+                onChange={(v) => { setGst(v); if(formError) setFormError(""); }}
                 disabled={formLoading}
-                className="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer"
+                withBase={superadmin}
               />
-              Product is active
-            </label>
+
+              <ImageField
+                kind="product"
+                label="Product photo (optional)"
+                value={imageUrl}
+                onChange={(url) => { setImageUrl(url); if(formError) setFormError(""); }}
+                disabled={formLoading}
+                onBusyChange={setImageBusy}
+              />
+
+              <div className="flex items-center gap-2 pt-0.5">
+                <label className="text-label font-medium text-text cursor-pointer flex items-center gap-2">
+                  <input 
+                    type="checkbox" 
+                    checked={active}
+                    onChange={(e) => setActive(e.target.checked)}
+                    disabled={formLoading}
+                    className="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer"
+                  />
+                  Product is active
+                </label>
+              </div>
+            </div>
+
+            {/* Right Column: Sizes & Pricing */}
+            <div className="lg:col-span-7 flex flex-col gap-3.5">
+              <SizesEditor
+                rows={sizeRows}
+                onChange={(next) => { setSizeRows(next); if(formError) setFormError(""); }}
+                disabled={formLoading || basesState !== "none"}
+                withBase={superadmin}
+              />
+            </div>
           </div>
 
           {basesState === "failed" && (
@@ -454,7 +465,7 @@ export default function AdminProductsPage() {
             </p>
           )}
 
-          <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-border">
+          <div className="flex justify-end gap-3 mt-2 pt-3 border-t border-border">
             <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} disabled={formLoading}>
               Cancel
             </Button>
