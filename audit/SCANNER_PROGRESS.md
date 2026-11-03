@@ -55,3 +55,9 @@
   - Held-out test set accuracy: **96.82%** (loss: 0.1147, macro F1: 0.9648).
   - 28 Real farm field photos evaluated: 26/28 correct (**92.86%** raw accuracy).
   - 2 ambiguous/mixed-infection field photos correctly scored below the `7000` bp safety threshold (`6420` bp and `6850` bp), safely triggering the "Not sure — contact an expert" advisory state without any high-confidence misclassifications.
+- **Review Archive (checks a–e passed):**
+  - Commit ref: `8201704`
+  - File: `../sc1-review.tar.gz`
+  - Size: 1,572,663 bytes
+  - SHA256: `f1a3c977f38c6385a9c737adc90603bc4e081ea83077f1f81fa0f004e8219f46`
+  - Checks: (a) 0 matches, (b) 0 CRLF, (c) 474/474 files, (d) matched commit, (e) recorded.
