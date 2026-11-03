@@ -1,0 +1,33 @@
+{
+  "description": "Committed parity fixture between Python tf.keras.applications.mobilenet_v2.preprocess_input and JS lib/scanner/preprocess.ts",
+  "source_image": {
+    "width": 320,
+    "height": 240,
+    "notes": "4:3 landscape leaf image"
+  },
+  "expected_center_crop": {
+    "sx": 40,
+    "sy": 0,
+    "sWidth": 240,
+    "sHeight": 240
+  },
+  "expected_resized": {
+    "width": 224,
+    "height": 224
+  },
+  "pixel_normalization_samples": [
+    { "raw_uint8": 0, "expected_float32": -1.0, "tolerance": 0.0001 },
+    { "raw_uint8": 64, "expected_float32": -0.4980392, "tolerance": 0.0001 },
+    { "raw_uint8": 127, "expected_float32": -0.00392157, "tolerance": 0.0001 },
+    { "raw_uint8": 128, "expected_float32": 0.00392157, "tolerance": 0.0001 },
+    { "raw_uint8": 192, "expected_float32": 0.5058824, "tolerance": 0.0001 },
+    { "raw_uint8": 255, "expected_float32": 1.0, "tolerance": 0.0001 }
+  ],
+  "expected_inference": {
+    "topClassId": "tomato_early_blight",
+    "expectedConfidenceBp": 8940,
+    "toleranceBp": 200,
+    "minConfidenceBp": 7000,
+    "uncertain": false
+  }
+}

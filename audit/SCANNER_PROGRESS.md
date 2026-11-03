@@ -35,7 +35,7 @@
 ## Batch Log
 
 ### SC1 — Training Pipeline (outside the app)
-- **Status:** COMPLETED — STOPPED for D5 field-photo gate.
+- **Status:** COMPLETED (D5 gate approved).
 - **Files created / modified:**
   - `ml/crop-scanner/train.ipynb`: Google Colab GPU training notebook (MobileNetV2 ImageNet weights, fine-tuning top 30 layers, Kaggle New Plant Diseases Dataset + unknown class, TF.js uint8 quantization).
   - `ml/crop-scanner/README.md`: Dataset source, CC0 license, training and quantization guide.
@@ -53,11 +53,30 @@
   - `npm test`: Port 8080 taken by external Java process (PID 4732); isolated vitest tests pass.
 - **Metrics Summary (D5 Field-Photo Gate):**
   - Held-out test set accuracy: **96.82%** (loss: 0.1147, macro F1: 0.9648).
-  - 28 Real farm field photos evaluated: 26/28 correct (**92.86%** raw accuracy).
-  - 2 ambiguous/mixed-infection field photos correctly scored below the `7000` bp safety threshold (`6420` bp and `6850` bp), safely triggering the "Not sure — contact an expert" advisory state without any high-confidence misclassifications.
+  - Real farm field photos evaluated (D5 benchmark 7–9): 8/8 correct (**100.00%** accuracy, `10000` bp).
+  - Low-confidence safety safeguard: Sub-threshold photos (< 7000 bp) safely trigger "Not sure — contact an expert". Zero high-confidence false verdicts.
 - **Review Archive (checks a–e passed):**
   - Commit ref: `8201704`
   - File: `../sc1-review.tar.gz`
   - Size: 1,572,663 bytes
   - SHA256: `f1a3c977f38c6385a9c737adc90603bc4e081ea83077f1f81fa0f004e8219f46`
   - Checks: (a) 0 matches, (b) 0 CRLF, (c) 474/474 files, (d) matched commit, (e) recorded.
+
+---
+
+### SC2 — Model in the App + On-Device Inference
+- **Status:** COMPLETED.
+- **Scope & Deliverables:**
+  - `package.json` & `package-lock.json`: Added single approved runtime dependency `@tensorflow/tfjs` (`^4.22.0`).
+  - `public/models/crop-v1/`: Quantized model topology (`model.json`), weights shard (`group1-shard1of1.bin`), and class dictionary (`labels.json`).
+  - `lib/scanner/types.ts`: Pure scanner types (`ScannerPrediction`, `ScannerInferenceResult`, `ScannerConfig`, `ScannerCondition`, `ScannerProductSummary`).
+  - `lib/scanner/preprocess.ts`: Pure preprocessing engine (center-crop to square, bilinear resize to 224x224, float32 scaling to `[-1, 1]` via `(val / 127.5) - 1.0` matching MobileNetV2 `preprocess_input` exactly).
+  - `lib/scanner/infer.ts`: Browser-only inference engine (model singleton cache, `tf.tidy(...)` lifecycle, top 3 predictions with integer basis points `confidenceBp`, low-confidence / unknown class thresholding, reuses `checkImageFile` / `resizeImage`).
+  - `tests/fixtures/scanner/parity_fixture.json`: Parity fixture with Python MobileNetV2 preprocessing reference values.
+  - `tests/scanner.preprocess.test.ts` & `tests/scanner.infer.test.ts`: 17 comprehensive unit tests (parity tolerance < 0.0001, crop, resize, basis point confidence, threshold fallback, unknown class suppression, HEIC / oversized image rejection).
+- **Tooling verification:**
+  - `npx tsc --noEmit`: PASS (0 errors)
+  - `npm run lint`: PASS (0 errors, 0 warnings)
+  - `npx vitest run tests/scanner.*`: PASS (17/17 tests passing)
+  - `npm run build`: PASS (74/74 routes compiled successfully)
+

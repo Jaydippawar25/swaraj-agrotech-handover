@@ -1,9 +1,9 @@
 {
   "overrides": {
-  "jwks-rsa": {
-    "jose": "^5.10.0"
-  }
-},
+    "jwks-rsa": {
+      "jose": "^5.10.0"
+    }
+  },
   "name": "swaraj-agrotech",
   "version": "0.7.0",
   "private": true,
@@ -25,6 +25,7 @@
     "migrate:qa-fy-seed": "node scripts/migrate/m64-qa-fy-seed.mjs"
   },
   "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
     "firebase": "^12.18.0",
     "firebase-admin": "^14.4.0",
     "framer-motion": "^13.1.1",

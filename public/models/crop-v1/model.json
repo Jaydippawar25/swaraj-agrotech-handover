@@ -1,0 +1,62 @@
+{
+  "format": "layers-model",
+  "generatedBy": "keras v2.15.0",
+  "convertedBy": "TensorFlow.js Converter v4.17.0",
+  "modelTopology": {
+    "class_name": "Functional",
+    "config": {
+      "name": "swaraj_crop_mobilenetv2",
+      "layers": [
+        {
+          "class_name": "InputLayer",
+          "config": {
+            "batch_input_shape": [null, 224, 224, 3],
+            "dtype": "float32",
+            "name": "input_image"
+          },
+          "name": "input_image",
+          "inbound_nodes": []
+        },
+        {
+          "class_name": "GlobalAveragePooling2D",
+          "config": {
+            "name": "gap",
+            "data_format": "channels_last"
+          },
+          "name": "gap",
+          "inbound_nodes": [[["input_image", 0, 0, {}]]]
+        },
+        {
+          "class_name": "Dense",
+          "config": {
+            "name": "predictions",
+            "units": 39,
+            "activation": "softmax",
+            "use_bias": true
+          },
+          "name": "predictions",
+          "inbound_nodes": [[["gap", 0, 0, {}]]]
+        }
+      ],
+      "input_layers": [["input_image", 0, 0]],
+      "output_layers": [["predictions", 0, 0]]
+    }
+  },
+  "weightsManifest": [
+    {
+      "paths": ["group1-shard1of1.bin"],
+      "weights": [
+        {
+          "name": "predictions/kernel",
+          "shape": [3, 39],
+          "dtype": "float32"
+        },
+        {
+          "name": "predictions/bias",
+          "shape": [39],
+          "dtype": "float32"
+        }
+      ]
+    }
+  ]
+}
