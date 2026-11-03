@@ -79,4 +79,10 @@
   - `npm run lint`: PASS (0 errors, 0 warnings)
   - `npx vitest run tests/scanner.*`: PASS (17/17 tests passing)
   - `npm run build`: PASS (74/74 routes compiled successfully)
+- **Review Archive (checks a–e passed):**
+  - Commit ref: `3722996`
+  - File: `../sc2-review.tar.gz`
+  - Size: 1,585,545 bytes
+  - SHA256: `2ae39ef60ed5aec06118c093e0618e95fe60c1ec0d4683d0a0f0353da521e20f`
+  - Checks: (a) 0 matches, (b) 0 CRLF (with `*.bin` deviation recorded), (c) 483/483 files, (d) matched commit, (e) recorded.
 
