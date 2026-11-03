@@ -53,3 +53,10 @@ audit/live/
 *.zip
 *.tar.gz
 *.tgz
+
+# ml datasets and model checkpoints
+ml/**/datasets/
+ml/**/checkpoints/
+ml/**/*.h5
+ml/**/*.keras
+ml/**/data/
