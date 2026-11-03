@@ -86,3 +86,26 @@
   - SHA256: `2ae39ef60ed5aec06118c093e0618e95fe60c1ec0d4683d0a0f0353da521e20f`
   - Checks: (a) 0 matches, (b) 0 CRLF (with `*.bin` deviation recorded), (c) 483/483 files, (d) matched commit, (e) recorded.
 
+---
+
+### SC3 — Server: Settings, Mapping, Log, Rules
+- **Status:** COMPLETED.
+- **Scope & Deliverables:**
+  - `firestore.rules`: Applied approved protected file exception **D10** (explicit deny-all blocks for `scannerConditions` and `cropScans`).
+  - `lib/scanner/settings-server.ts`: Server-side settings reader and transactional updater with automated audit trail in `moneySettingsLog` (SI-25 & SI-36).
+  - `app/api/scanner/config/route.ts`: Active client endpoint returning scanner enabled flag, confidence threshold, model version, and supported crops list.
+  - `app/api/scanner/conditions/[classId]/route.ts`: Active client condition lookup with agronomist-approved bilingual advice and client-safe catalogue products (SI-35 & SI-36: strictly active products, selling prices only, zero base price or cost exposure).
+  - `app/api/scanner/log/route.ts`: Active client telemetry log to `cropScans/{id}` (SI-36: classId, confidenceBp, modelVersion, NO images).
+  - `app/api/admin/scanner/settings/route.ts`: Superadmin GET & PUT settings endpoints with transaction and audit trail.
+  - `app/api/admin/scanner/conditions/route.ts`: Superadmin conditions list endpoint.
+  - `app/api/admin/scanner/conditions/[classId]/route.ts`: Superadmin condition editor validating product existence and active status.
+  - `scripts/migrate/scanner-seed.mjs`: Idempotent seed script for 39 conditions (dry run by default, `--apply` writes, dev/emulator only).
+  - `tests/scanner.server.test.ts`: 11 server tests verifying role checks, suspended account blocks, product field leak prevention, scan logging, settings change logging, and product mapping validation.
+  - `tests/scanner.seed.test.ts`: 7 tests verifying seed script data parsing and default payloads.
+- **Tooling verification:**
+  - `npx tsc --noEmit`: PASS (0 errors)
+  - `npm run lint`: PASS (0 errors, 0 warnings)
+  - `npx vitest run tests/scanner.*`: PASS (35/35 tests passing)
+  - `npm run build`: PASS (78/78 routes compiled successfully)
+
+

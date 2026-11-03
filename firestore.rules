@@ -215,6 +215,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // SC3 (v0.8.0, D10): scanner conditions and crop scans are server-only.
+    match /scannerConditions/{id} {
+      allow read, write: if false;
+    }
+    match /cropScans/{id} {
+      allow read, write: if false;
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }
