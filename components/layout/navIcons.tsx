@@ -57,6 +57,15 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M16 10a4 4 0 0 1-8 0" />
     </Icon>
   ),
+  "/scanner": (
+    <Icon>
+      <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+      <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+      <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+      <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+      <circle cx="12" cy="12" r="3.5" />
+    </Icon>
+  ),
   "/store": (
     <Icon>
       <path d="M3 9h18l-1.5 11a2 2 0 0 1-2 1.8H6.5a2 2 0 0 1-2-1.8z" />
@@ -194,6 +203,15 @@ const ICONS: Record<string, React.ReactNode> = {
     <Icon>
       <path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z" />
       <path d="M8 9h8M8 13h5" />
+    </Icon>
+  ),
+  "/admin/scanner": (
+    <Icon>
+      <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+      <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+      <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+      <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+      <circle cx="12" cy="12" r="3.5" />
     </Icon>
   ),
 };

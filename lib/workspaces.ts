@@ -50,6 +50,7 @@ export const CLIENT_NAV: NavItem[] = [
   { href: "/products", label: "Products", title: "Products", group: "Shop", mobileTab: true, tabLabel: "Shop" },
   { href: "/cart", label: "Cart", title: "Cart", group: "Shop" },
   { href: "/orders", label: "My orders", title: "My orders", group: "Shop" },
+  { href: "/scanner", label: "Crop Scanner", title: "Crop Scanner", group: "Shop", exact: true },
 
   { href: "/store", label: "My store", title: "My store", group: "Sell", exact: true, mobileTab: true, tabLabel: "Sell", activeFor: ["/store/catalogue"] },
   { href: "/store/orders", label: "Sales", title: "Sales", group: "Sell", exact: true },
@@ -124,6 +125,15 @@ export const ADMIN_NAV: NavItem[] = [
     exact: true,
     roles: ["superadmin"],
   },
+  // Crop Scanner settings (SC4, superadmin only)
+  {
+    href: "/admin/scanner",
+    label: "Crop Scanner",
+    title: "Crop Scanner settings",
+    group: "Configuration",
+    exact: true,
+    roles: ["superadmin"],
+  },
 
   { href: "/settings", label: "Settings", title: "Settings", group: "Account" },
 ];
@@ -139,6 +149,7 @@ export const CLIENT_PATH_PREFIXES = [
   "/orders",
   "/products",
   "/checkout",
+  "/scanner",
 ] as const;
 
 /** Route prefix owned by the Admin workspace. */
