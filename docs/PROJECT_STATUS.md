@@ -13,6 +13,27 @@ team ranks with leaderboards, GST, unit sizes and packs, and a yearly Special ad
 
 ## Where we are
 
+### The `v0.8.0` record (Crop Scanner — own model)
+
+**`v0.8.0` — on-device AI Crop Scanner using an in-browser quantized neural network model (`crop-v1` via TensorFlow.js), complete and ready locally** (development/demo checkpoint).
+Built on the branch `scanner`. Plan `audit/SCANNER_PLAN.md` (D1–D10 approved), UX specification `audit/SCANNER_UX.md`, progress log `audit/SCANNER_PROGRESS.md`, architecture §7 and new invariant SI-36.
+
+- **Zero data leakage (SI-36):** Leaf photos are processed entirely inside browser memory using `@tensorflow/tfjs`. Photos never leave the client device (no Firebase Storage uploads, no base64 payloads to Firestore, zero server-side image processing).
+- **On-device inference pipeline:** Pure preprocessing in `lib/scanner/preprocess.ts` (center-crop, 224×224 resize, and `[-1, 1]` normalization matching MobileNetV2 `preprocess_input`) and cached inference in `lib/scanner/infer.ts` within `tf.tidy`.
+- **Agronomic safety:** 14 supported crops (38 condition classes + 1 `unknown` negative class). Predictions below superadmin threshold (`minConfidenceBp`, default 7000 bp / 70.00%) or classified as `unknown` fail closed to "Not sure — contact an expert".
+- **Bilingual remedies:** English and Marathi (मराठी) condition names and actionable treatment advice.
+- **Strict commercial isolation:** Mapped catalogue products expose only active products at standard selling prices. No base prices or costs ever reach the scanner (SI-35 & SI-36).
+- **Administration & audit:** Superadmin control at `/admin/scanner` with kill-switch, confidence threshold slider, condition/product mapping, and audit logging to `moneySettingsLog` (SI-25).
+- **Protected file exception (D10):** Explicit deny-all client blocks in `firestore.rules` for `scannerConditions` and `cropScans`.
+
+| | `0.7.0` | `0.8.0` |
+|---|---|---|
+| Tests | 2378 in 134 files | **2413 in 138 files** (35 scanner unit tests across 4 test suites + workspace tests) |
+| Lint errors / warnings | 0 / 0 | **0 / 0** |
+| `tsc --noEmit` / `npm run build` | clean / passes | clean / passes (80/80 routes) |
+| Firestore rules / composite indexes | unchanged / 29 | **D10 additive deny-all** / 29 |
+| npm dependencies | none added | **`@tensorflow/tfjs`** (single runtime package) |
+
 ### The `v0.7.0` record
 
 **`v0.7.0` — a base price per size; commission on the base price minus GST; base prices private;

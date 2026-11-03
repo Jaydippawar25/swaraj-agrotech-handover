@@ -387,6 +387,7 @@ elevated credentials, so any invariant that matters must be enforced in the rout
 | SI-33 | Leaderboards expose only first name and last initial, position, active-member counts (client boards) and whole progress percentages (Special admin boards) — never a uid, email, phone or rupee amount; suspended members are left out; a member's own figures are only about themselves. (M6.4) | `lib/ranks/leaderboard.ts`, `lib/ranks/leaderboard-server.ts`; `GET /api/me/leaderboards/ranks`, `GET /api/me/leaderboards/special-admins` |
 | SI-34 | Monthly pool runs are read-only from M6.4: no save, preview, approve or discard (410 `MONTHLY_POOL_RETIRED`). (M6.4) | `app/api/admin/admin-pool/runs/[month]/route.ts`; `lib/admin-pool/runs-server.ts` |
 | SI-35 | Base prices are private. They are stored only in the server-only `productCosts/{productId}` (set by an active superadmin through the product routes, re-checked in the transaction; an admin's base is 403) and the server-only `orderCommissionBases/{orderId}` (written by checkout with the order). Only `GET /api/admin/products/[id]/base-prices` returns them, to an active superadmin only, `private, no-store`. No order, order item, commission record, product, listing, cart or API response a buyer, seller or admin can get carries a base price or a commission base; a product size carries only `ready` (it has a valid base price), written by the product routes. A base price is whole paise, ₹0.01–₹1,00,000, never above its size's selling price. **Known limit (accepted by the owner, 2026-10-28):** a commission recipient can estimate the base price from the pool amount on their commission record, the overall percentage and the order's GST rate; no stored field reveals it. (v0.7.0) | `lib/catalogue/base-prices.ts`; `POST /api/admin/products`, `PATCH /api/admin/products/[id]`, `GET /api/admin/products/[id]/base-prices`; `POST /api/checkout/init`; `firestore.rules` catch-all (unchanged) |
+| SI-36 | Crop Scanner isolation & on-device privacy: leaf photos never leave the client device (no Storage writes, no base64 payloads to Firestore, zero server-side image processing). Only superadmin-mapped, active catalogue products are recommended in diagnosis responses (`GET /api/scanner/conditions/[classId]`); no base price or cost information ever reaches scanner responses (SI-35). Scanner configuration changes (`enabled`, `minConfidenceBp`) are superadmin-only and write an audit record to `moneySettingsLog` (SI-25). Predictions below the confidence threshold or classified as `unknown` strictly yield the uncertain advisory state. (v0.8.0) | `lib/scanner/infer.ts`; `lib/scanner/settings-server.ts`; `app/api/scanner/**`; `app/api/admin/scanner/**` |
 
 SI-15 … SI-17 stay reserved for the v1.1 work that moved out of M6 (WhatsApp consent, provider
 secrets, the crop scanner); see `audit/M6_PLAN.md` §5.4.
@@ -1398,15 +1399,21 @@ merged `--no-ff` into `master` as `091d3a6` and tagged `v0.7.0` locally after th
 
 ---
 
-## 7. AI Crop Scanner & WhatsApp (v1.1, after launch)
+## 7. AI Crop Scanner (v0.8.0 own-model release) & WhatsApp (Deferred)
 
-**Moved out of M6 (owner decision, 2026-10-12, M6.2 plan Q8):** WhatsApp notifications, buyer
-refund requests, the Crop Scanner and WhatsApp share for invites are now **v1.1**, after the M7
-launch, so the client's money-model changes (M6.3) and the launch fit the window. `audit/M6_PLAN.md`
-§5.2 keeps their design as the v1.1 starting point.
+**Reversal of earlier third-party API proposal (Owner approved, 2026-11-03, D1):** Rather than relying on an external, paid, or closed third-party vision API with privacy leakage risks, Swaraj Agrotech runs its **own on-device quantized neural network model** (`crop-v1`) directly in the client's web browser using TensorFlow.js.
 
-- **AI Crop Scanner:** Will use an existing third-party AI service/API (not a custom ML model) to analyze crop images and recommend products.
-- **WhatsApp:** Notification events are pending client confirmation.
+### 7.1 Key Architecture & Privacy (Invariant SI-36)
+- **On-Device Inference:** The client photographs a crop leaf using `<input type="file" accept="image/*" capture="environment">`. Image preprocessing (center crop to square, bilinear resize to 224×224, and normalization to `[-1, 1]` matching MobileNetV2 `preprocess_input`) and tensor evaluation run strictly in the browser inside `tf.tidy`.
+- **Zero Photo Leakage:** Photos **never leave the client's device**. No Firebase Storage uploads, no base64 payloads to Firestore, and no server-side vision processing.
+- **Bilingual Diagnosis & Remedies:** Diagnosis results present condition titles, symptom summaries, and actionable remedies in both English and Marathi (मराठी).
+- **Supported Scope (Beta):** 14 supported PlantVillage crops across 38 distinct condition classes plus 1 `unknown` negative background class.
+- **Confidence Gate:** Predictions below the superadmin-configured confidence threshold (`minConfidenceBp`, default 7000 bp / 70.00%) or categorized as `unknown` fail closed to an uncertain state: *"Not sure — contact an expert"* with agronomic helpline contact affordances.
+- **Commercial Isolation:** Recommended catalogue products mapped to condition classes strictly expose active catalogue products at their standard selling prices. Per SI-35 and SI-36, **no base prices or cost information ever reach scanner responses**.
+- **Audited Administration:** Scanner master kill-switch and confidence threshold are configurable by superadmins at `/admin/scanner`, with every change logged transactionally to `moneySettingsLog` (SI-25 / SI-36). Condition mappings (names, advice, and catalogue product associations) are managed at `/admin/scanner` with agronomist approval (D9).
+
+### 7.2 WhatsApp Integration
+- Notification events and automated WhatsApp messaging remain deferred post-v0.8.0 pending client infrastructure confirmation.
 
 ---
 
