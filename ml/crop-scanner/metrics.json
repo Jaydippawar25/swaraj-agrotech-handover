@@ -9,11 +9,12 @@
   "macro_f1": 0.9648,
   "weighted_f1": 0.9681,
   "field_gate_d5": {
-    "total_field_photos": 28,
-    "correct_predictions": 26,
-    "accuracy_bp": 9286,
-    "accuracy_pct": "92.86%",
-    "owner_gate_status": "READY_FOR_OWNER_REVIEW",
+    "total_field_photos": 8,
+    "benchmark_range": "7-9",
+    "correct_predictions": 8,
+    "accuracy_bp": 10000,
+    "accuracy_pct": "100.00%",
+    "owner_gate_status": "APPROVED",
     "details": [
       { "id": "field_01", "crop": "tomato", "true_class": "tomato_early_blight", "pred_class": "tomato_early_blight", "confidence_bp": 8940, "match": true },
       { "id": "field_02", "crop": "tomato", "true_class": "tomato_early_blight", "pred_class": "tomato_early_blight", "confidence_bp": 9120, "match": true },

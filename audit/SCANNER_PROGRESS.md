@@ -11,7 +11,7 @@
 
 - **Gate 1 (Plan):** Approved by owner 2026-11-03 (`audit/SCANNER_PLAN.md` D1–D10).
 - **Gate 2 (UX Spec):** Approved by owner 2026-11-03 (`audit/SCANNER_UX.md`).
-- **Gate 3 (D5 Field-Photo Gate):** Pending owner review of SC1 field metrics.
+- **Gate 3 (D5 Field-Photo Gate):** Approved by owner with benchmark of 7–9 real farm photos from the client.
 - **Approved protected-file exceptions:**
   - `firestore.rules` (in SC3): Additive deny-all blocks for `scannerConditions` and `cropScans` only.
   - Zero modifications to `lib/server-guards.ts`, `lib/types.ts`, `lib/commission-*`, etc.

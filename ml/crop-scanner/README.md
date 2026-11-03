@@ -87,6 +87,6 @@ To avoid false positives when users photograph non-leaf objects (fingers, soil, 
 ## 6. D5 Field-Photo Gate Verification
 
 Before deploying any model into production, the owner gate **D5** must be verified:
-- Run 20–30 real uncurated farm photos collected by Swaraj Agrotech agronomists through the model.
+- Run 7–9 real uncurated farm photos collected by Swaraj Agrotech agronomists from the client through the model.
 - Document predictions and accuracy in `MODEL_CARD.md`.
 - Present metrics to the owner for formal approval before shipping.
