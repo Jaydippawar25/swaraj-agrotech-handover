@@ -114,4 +114,41 @@
   - SHA256: `3c089365b9f269c8fbdf4d01321d173b8f177f17b0b1cd635e9d9c13650428ab`
   - Checks: (a) 0 matches, (b) 0 CRLF (with `*.bin` deviation recorded), (c) 493/493 files, (d) matched commit, (e) recorded.
 
+---
+
+### SC4 — UI (per the approved UX spec)
+- **Status:** COMPLETED.
+- **Scope & Deliverables:**
+  - `lib/workspaces.ts`: Added `/scanner` to `CLIENT_NAV` (Shop group) & `CLIENT_PATH_PREFIXES`, and added `/admin/scanner` to `ADMIN_NAV` (Configuration group, superadmin-only).
+  - `components/layout/navIcons.tsx`: Added navigation scan icons for `/scanner` and `/admin/scanner`.
+  - `app/(workspace)/scanner/page.tsx`:
+    - Responsive client view (`max-w-2xl mx-auto`) with motion transitions (`pageVariants`, `fadeVariants`, `staggerContainer`).
+    - Permanent legal & agronomic disclaimer banner (English & Marathi).
+    - Offline fallback state when scanner config `enabled === false`.
+    - Collapsible supported crops pill list covering the 14 PlantVillage crops with bilingual labels.
+    - Drag & drop / camera photo selection with client-side image validation (`checkImageFile` handling HEIC and size limits).
+    - Image preview with retake and diagnose actions.
+    - On-device inference state running TF.js privately in-memory without uploading photo data (SI-36).
+    - Telemetry logging to `/api/scanner/log` with zero photo data.
+    - Confident diagnosis card with bilingual issue titles, confidence meter, bilingual remedy tabs (English + Marathi), and mapped active catalogue products with direct view/order actions (SI-35: selling price only, zero base price leak).
+    - Low-confidence advisory card ("Not sure — contact an expert" / 70% safety threshold) with photography tips and agronomist helpline button.
+    - Unrecognized image card for non-crop leaves or unknown objects.
+  - `app/(workspace)/admin/scanner/page.tsx`:
+    - Protected superadmin view (`RoleGate allow={["superadmin"]}`).
+    - Master configuration card: Kill-switch toggle, confidence threshold input in %, model version badge (`crop-v1`), and save confirmation modal auditing changes to `moneySettingsLog` (SI-25).
+    - Condition and product mapping table: Filter by crop, search query, condition listing (Crop, Class ID, Name En/Mr, Type badge, Mapped products count, Status toggle, and "Edit mapping" button).
+    - Edit mapping modal: Bilingual names, advice textareas, active toggle, and multi-product picker searching active catalogue products.
+- **Tooling verification:**
+  - `npx tsc --noEmit`: PASS (0 errors)
+  - `npm run lint`: PASS (0 errors, 0 warnings)
+  - `npx vitest run tests/m51b.workspaces.test.ts tests/scanner.*`: PASS (146/146 tests passing)
+  - `npm run build`: PASS (80/80 routes compiled successfully)
+- **Review Archive (checks a–e passed):**
+  - Commit ref: `378559f`
+  - File: `../sc4-review.tar.gz`
+  - Size: 1,608,980 bytes
+  - SHA256: `2ea02eb4a10586e0d282c0defdf75e1851d6044bb0d3d42c8953adf6fa0f23b0`
+  - Checks: (a) 0 matches, (b) 0 CRLF (with `*.bin` deviation recorded), (c) 495/495 files, (d) matched commit, (e) recorded.
+
+
 
