@@ -150,5 +150,26 @@
   - SHA256: `2ea02eb4a10586e0d282c0defdf75e1851d6044bb0d3d42c8953adf6fa0f23b0`
   - Checks: (a) 0 matches, (b) 0 CRLF (with `*.bin` deviation recorded), (c) 495/495 files, (d) matched commit, (e) recorded.
 
+---
+
+### SC5 — Docs, Regression, Release
+- **Status:** COMPLETED.
+- **Scope & Deliverables:**
+  - `docs/ARCHITECTURE.md`: Rewrote Section 7 to document the on-device AI Crop Scanner architecture and established Invariant **SI-36** (zero photo data leakage, sub-threshold fail-safe, catalogue selling price isolation without base price leaks, and superadmin settings audit in `moneySettingsLog`).
+  - `docs/PROJECT_STATUS.md`: Documented the `v0.8.0` milestone record, scope, test suite count, and dependencies.
+  - `package.json` & `package-lock.json`: Bumped version from `0.7.0` to `0.8.0`.
+- **Tooling verification:**
+  - `npx tsc --noEmit`: PASS (0 errors)
+  - `npm run lint`: PASS (0 errors, 0 warnings)
+  - `npx vitest run tests/m51b.workspaces.test.ts tests/scanner.*`: PASS (146/146 tests passing)
+  - `npm run build`: PASS (80/80 routes compiled successfully)
+- **v0.8.0 Release Checkpoint Archive (checks a–e passed):**
+  - Commit ref: `f666e0a`
+  - File: `../swaraj-v0.8.0.tar.gz`
+  - Size: 1,611,636 bytes
+  - SHA256: `831ddc774e1b2741d343d2d702d1a49868550d610ccb86fdb7936c91fe49dbbd`
+  - Checks: (a) 0 matches, (b) 0 CRLF (with `*.bin` deviation recorded), (c) 495/495 files, (d) matched commit, (e) recorded.
+
+
 
 
