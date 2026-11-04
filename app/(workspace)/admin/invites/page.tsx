@@ -17,6 +17,20 @@ import { LoadMore } from "@/components/lists/LoadMore";
 import { useCursorList, type Page } from "@/components/lists/useCursorList";
 import { useDebounced, useUserSearch } from "@/components/lists/useUserSearch";
 import { SEARCH_MIN_LENGTH } from "@/lib/lists/pagination";
+import { inviteDateLabel } from "@/lib/invites/invite-logic";
+
+function toMillis(value: unknown): number | null {
+  if (typeof value === "number") return value;
+  if (value && typeof value === "object") {
+    if ("_seconds" in value && typeof (value as { _seconds: number })._seconds === "number") {
+      return (value as { _seconds: number })._seconds * 1000;
+    }
+    if ("seconds" in value && typeof (value as { seconds: number }).seconds === "number") {
+      return (value as { seconds: number }).seconds * 1000;
+    }
+  }
+  return null;
+}
 
 /**
  * Invites (M5.1b §7.8).
@@ -50,6 +64,9 @@ interface InviteRow {
   status?: "pending" | "consumed";
   sponsorName?: string;
   sponsorId?: string | null;
+  consumedByName?: string | null;
+  consumedAt?: number | { _seconds?: number } | null;
+  expiresAt?: number | { _seconds?: number } | null;
 }
 
 type LoadState = "loading" | "ready" | "error";
@@ -276,44 +293,83 @@ export default function InvitesPage() {
             </Tr>
           </Thead>
           <Tbody>
-            {invites.map((i) => (
-              <Tr key={i.token}>
-                <Td label="Token">
-                  <span className="font-mono text-meta text-text-secondary break-all">{i.token}</span>
-                </Td>
-                <Td label="Role">
-                  <Badge variant={i.role === "admin" ? "silver" : "success"}>{INVITE_ROLE_NAME[i.role === "admin" ? "admin" : "client"]}</Badge>
-                </Td>
-                <Td label="Status">
-                  <Badge variant={i.status === "pending" ? "warning" : "platinum"}>{i.status ?? "unknown"}</Badge>
-                </Td>
-                <Td label="Sponsor">
-                  {/* "Swaraj Agrotech" for sponsor-less invites (A1). */}
-                  <span className="text-text-secondary">{i.sponsorName || "—"}</span>
-                </Td>
-                <Td label="Actions" align="right">
-                  {i.status === "pending" ? (
-                    <span className="flex gap-2 justify-end flex-wrap">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={async () => {
-                          const ok = await copyLink(i.token);
-                          setToast(ok ? "Invite link copied." : "Couldn't copy — copy it from the address bar instead.");
-                        }}
+            {invites.map((i) => {
+              const consumedMs = toMillis(i.consumedAt);
+              const consumedDate = consumedMs ? inviteDateLabel(consumedMs) : null;
+              const expiresMs = toMillis(i.expiresAt);
+              const expiresDate = expiresMs ? inviteDateLabel(expiresMs) : null;
+
+              return (
+                <Tr key={i.token}>
+                  <Td label="Token">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className="font-mono text-meta font-medium text-text bg-surface-subtle px-2 py-0.5 rounded border border-border inline-block select-all"
+                        title={`Full token: ${i.token}`}
                       >
-                        Copy link
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => setDeleteTarget(i)}>
-                        Delete
-                      </Button>
-                    </span>
-                  ) : (
-                    <span className="text-text-muted">—</span>
-                  )}
-                </Td>
-              </Tr>
-            ))}
+                        {i.token.length > 12 ? `${i.token.slice(0, 8)}…` : i.token}
+                      </span>
+                    </div>
+                  </Td>
+                  <Td label="Role">
+                    <Badge variant={i.role === "admin" ? "silver" : "success"}>
+                      {INVITE_ROLE_NAME[i.role === "admin" ? "admin" : "client"]}
+                    </Badge>
+                  </Td>
+                  <Td label="Status">
+                    {i.status === "consumed" ? (
+                      <div className="flex flex-col gap-0.5 items-start">
+                        <Badge variant="success">Joined</Badge>
+                        <span className="text-meta font-medium text-text mt-0.5">
+                          Joined by {i.consumedByName || "A member"}
+                        </span>
+                        {consumedDate && (
+                          <span className="text-meta text-text-secondary">
+                            {consumedDate}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-0.5 items-start">
+                        <Badge variant={i.status === "pending" ? "warning" : "platinum"}>
+                          {i.status ?? "unknown"}
+                        </Badge>
+                        {i.status === "pending" && expiresDate && (
+                          <span className="text-meta text-text-secondary mt-0.5">
+                            Expires {expiresDate}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </Td>
+                  <Td label="Sponsor">
+                    {/* "Swaraj Agrotech" for sponsor-less invites (A1). */}
+                    <span className="text-text-secondary">{i.sponsorName || "—"}</span>
+                  </Td>
+                  <Td label="Actions" align="right">
+                    {i.status === "pending" ? (
+                      <span className="flex gap-2 justify-end flex-wrap">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            const ok = await copyLink(i.token);
+                            setToast(ok ? "Invite link copied." : "Couldn't copy — copy it from the address bar instead.");
+                          }}
+                        >
+                          Copy link
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setDeleteTarget(i)}>
+                          Delete
+                        </Button>
+                      </span>
+                    ) : (
+                      <span className="text-text-muted">—</span>
+                    )}
+                  </Td>
+                </Tr>
+              );
+            })}
           </Tbody>
         </Table>
       )}

@@ -12,6 +12,7 @@ import {
   requireActiveCallerInTxn,
 } from "@/lib/server-guards";
 import { CursorError, cursorSnapshot, invalidCursorResponse, limitOrResponse, pageOf } from "@/lib/lists/cursor-server";
+import { isWellFormedCursor } from "@/lib/lists/pagination";
 import {
   InviteSponsorError,
   assertSponsorIdShape,
@@ -68,7 +69,41 @@ export async function GET(req: NextRequest) {
 
     const snapshot = await invitesRef.limit(limited.limit + 1).get();
     const { page, nextCursor } = pageOf(snapshot.docs, limited.limit);
-    const invites = page.map((doc) => ({ ...doc.data(), token: doc.id }));
+
+    // Resolve member display names for consumed invites in one batch getAll (SI-18, SI-36).
+    const consumedUids = [
+      ...new Set(
+        page
+          .map((doc) => doc.data())
+          .filter((d) => d.status === "consumed" && typeof d.consumedBy === "string" && isWellFormedCursor(d.consumedBy))
+          .map((d) => d.consumedBy as string)
+      ),
+    ];
+
+    const memberNames = new Map<string, string>();
+    if (consumedUids.length > 0) {
+      const userSnaps = await db.getAll(...consumedUids.map((id) => db.collection("users").doc(id)));
+      for (const snap of userSnaps) {
+        if (snap.exists) {
+          const data = snap.data();
+          const name = typeof data?.name === "string" ? data.name.trim() : "";
+          if (name) memberNames.set(snap.id, name);
+        }
+      }
+    }
+
+    const invites = page.map((doc) => {
+      const data = doc.data();
+      const consumedByName =
+        data.status === "consumed" && typeof data.consumedBy === "string"
+          ? memberNames.get(data.consumedBy) || "A member"
+          : null;
+      return {
+        ...data,
+        token: doc.id,
+        consumedByName,
+      };
+    });
 
     return NextResponse.json({ invites, nextCursor });
   } catch (error: unknown) {
