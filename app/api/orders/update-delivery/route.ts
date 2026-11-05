@@ -102,6 +102,11 @@ export async function POST(request: Request) {
         throw new DeliveryRefusal(`Unauthorized. ${permitted.error}`, 403);
       }
 
+      // Admin + client accounts cannot process order shipments or deliveries
+      if (actor === "admin" && callerProfile.roles.includes("client") && !callerProfile.roles.includes("superadmin")) {
+        throw new DeliveryRefusal("Unauthorized. Admin + client accounts cannot process order shipments or deliveries.", 403);
+      }
+
       if (deliveryStatus !== "delivered") {
         // Only "shipped" gets here: both checks above refuse everything else.
         t.update(orderRef, { 

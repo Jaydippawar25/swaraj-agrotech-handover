@@ -120,6 +120,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ui
       if (targetIsAdmin && !isSuperadmin) {
         throw new CallerError("FORBIDDEN", "Admin cannot modify another Admin");
       }
+      if (!isSuperadmin && callerProfile.roles.includes("client")) {
+        const { downline } = await import("@/lib/reports/client-server");
+        const levels = await downline(callerUid);
+        const downlineIds = new Set(levels.flat());
+        if (!downlineIds.has(targetUid)) {
+          throw new CallerError("FORBIDDEN", "You can only manage clients in your own network tree.");
+        }
+      }
 
       const pending: Record<string, unknown> = {};
       // v0.5.3 fix 5: who suspended the user, written beside `status` but kept

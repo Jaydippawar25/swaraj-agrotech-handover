@@ -35,6 +35,8 @@ export interface UserSearchOptions {
   q: string;
   /** The caller is a superadmin (sees everyone) or an admin (client accounts only). */
   isSuperadmin: boolean;
+  /** When non-superadmin admin + client, restricts matches to their own downline tree. */
+  adminUid?: string | null;
   /** Only users holding this role. */
   role: string | null;
   /** Never return this uid (the sponsor picker excludes its target). */
@@ -54,12 +56,21 @@ export async function searchUsers(opts: UserSearchOptions) {
   if (total > SEARCH_USER_CAP) throw new SearchTooBroadError(total);
 
   const snap = await users.select("name", "email", "roles", "sponsorId", "status", "suspendedByRole", "createdAt").get();
+  
+  let downlineSet: Set<string> | null = null;
+  if (opts.adminUid && !opts.isSuperadmin) {
+    const { downline } = await import("@/lib/reports/client-server");
+    const levels = await downline(opts.adminUid);
+    downlineSet = new Set(levels.flat());
+  }
+
   const matches: FirebaseFirestore.QueryDocumentSnapshot[] = [];
   let more = false;
   for (const doc of snap.docs) {
     const data = doc.data();
     if (opts.exclude && doc.id === opts.exclude) continue;
     if (!opts.isSuperadmin && !isInAdminScope(data.roles)) continue;
+    if (downlineSet && !downlineSet.has(doc.id)) continue;
     if (opts.role && !(Array.isArray(data.roles) && data.roles.includes(opts.role))) continue;
     if (!matchesUserSearch({ uid: doc.id, name: data.name, email: data.email }, opts.q)) continue;
     if (matches.length === SEARCH_RESULT_CAP) {

@@ -5,6 +5,7 @@ import { loadCaller } from "@/lib/server-guards";
 import { isInAdminScope, USERS_SCAN_CAP } from "@/lib/lists/pagination";
 import { CursorError, cursorSnapshot, invalidCursorResponse, limitOrResponse } from "@/lib/lists/cursor-server";
 import { namesOf } from "@/lib/lists/users-server";
+import { downline } from "@/lib/reports/client-server";
 
 /** Documents read per batch while filling a page (at most `USERS_SCAN_CAP` per request). */
 const SCAN_BATCH = 100;
@@ -48,8 +49,26 @@ export async function GET(req: NextRequest) {
       throw error;
     }
 
-    // A superadmin sees everyone; an admin, client accounts only (not admins or superadmins).
-    const inScope = (data: FirebaseFirestore.DocumentData) => isSuperadmin || isInAdminScope(data.roles);
+    const isRestrictedAdmin = !isSuperadmin && callerRoles.includes("client");
+    let downlineIds: Set<string> | null = null;
+    let downlineLevelMap: Map<string, number> | null = null;
+    if (isRestrictedAdmin) {
+      const levels = await downline(caller.uid);
+      downlineIds = new Set(levels.flat());
+      downlineLevelMap = new Map();
+      levels.forEach((lvl, idx) => {
+        lvl.forEach((id) => downlineLevelMap!.set(id, idx + 1));
+      });
+    }
+
+    // A superadmin sees everyone; an admin + client sees their own clients / downline only.
+    const inScope = (data: FirebaseFirestore.DocumentData, docId: string) => {
+      if (isSuperadmin) return true;
+      if (isRestrictedAdmin) {
+        return isInAdminScope(data.roles) && (downlineIds?.has(docId) ?? false);
+      }
+      return isInAdminScope(data.roles);
+    };
 
     const kept: FirebaseFirestore.QueryDocumentSnapshot[] = [];
     let lastScanned: string | null = start;
@@ -65,7 +84,7 @@ export async function GET(req: NextRequest) {
       for (const doc of snap.docs) {
         scanned += 1;
         lastScanned = doc.id;
-        if (inScope(doc.data())) kept.push(doc);
+        if (inScope(doc.data(), doc.id)) kept.push(doc);
         if (kept.length === limit) {
           stoppedEarly = doc !== snap.docs[snap.docs.length - 1];
           break;
@@ -88,10 +107,12 @@ export async function GET(req: NextRequest) {
     const names = await namesOf(sponsorIds);
     const users = kept.map((doc) => {
       const data = doc.data();
+      const networkLevel = downlineLevelMap?.get(doc.id) ?? null;
       const row: Record<string, unknown> = {
         ...data,
         uid: doc.id,
         sponsorName: typeof data.sponsorId === "string" ? (names.get(data.sponsorId) ?? null) : null,
+        networkLevel,
       };
       // v0.5.3 fix 5: a row carries who suspended the user by role
       // (`suspendedByRole`, for the Activate action), never by uid.

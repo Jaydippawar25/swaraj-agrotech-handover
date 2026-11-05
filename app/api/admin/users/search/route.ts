@@ -45,8 +45,15 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "role must be client, admin or superadmin.", code: "INVALID_ROLE" }, { status: 400 });
     }
     const exclude = url.searchParams.get("exclude");
+    const isRestrictedAdmin = !isSuperadmin && roles.includes("client");
 
-    const result = await searchUsers({ q, isSuperadmin, role: role || null, exclude: exclude || null });
+    const result = await searchUsers({
+      q,
+      isSuperadmin,
+      adminUid: isRestrictedAdmin ? caller.uid : null,
+      role: role || null,
+      exclude: exclude || null,
+    });
     return NextResponse.json(result);
   } catch (error: unknown) {
     if (error instanceof SearchTooBroadError) {

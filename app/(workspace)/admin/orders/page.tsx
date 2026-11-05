@@ -255,7 +255,7 @@ export default function AdminOrdersPage() {
                 </Td>
                 <Td label="Actions" align="right">
                   <span className="flex gap-2 justify-end flex-wrap">
-                    {order.status === "paid" && order.deliveryStatus === "pending" && (
+                    {isSuperadmin && order.status === "paid" && order.deliveryStatus === "pending" && (
                       <Button
                         size="sm"
                         variant="outline"
@@ -264,7 +264,7 @@ export default function AdminOrdersPage() {
                         Mark shipped
                       </Button>
                     )}
-                    {order.status === "paid" && order.deliveryStatus === "shipped" && order.sellerId !== user?.uid && (
+                    {isSuperadmin && order.status === "paid" && order.deliveryStatus === "shipped" && order.sellerId !== user?.uid && (
                       <Button
                         size="sm"
                         variant="primary"
@@ -273,7 +273,7 @@ export default function AdminOrdersPage() {
                         Confirm delivery
                       </Button>
                     )}
-                    {order.status === "paid" && order.deliveryStatus === "shipped" && order.sellerId === user?.uid && (
+                    {isSuperadmin && order.status === "paid" && order.deliveryStatus === "shipped" && order.sellerId === user?.uid && (
                       <span className="text-meta text-text-muted">
                         Your own sale — the buyer or another admin confirms
                       </span>
@@ -283,7 +283,7 @@ export default function AdminOrdersPage() {
                         Refund
                       </Button>
                     )}
-                    {!(order.status === "paid" && order.deliveryStatus !== "delivered") && (
+                    {(!isSuperadmin || !(order.status === "paid" && order.deliveryStatus !== "delivered")) && !(isSuperadmin && isRefundable(order)) && (
                       <span className="text-text-muted">—</span>
                     )}
                   </span>

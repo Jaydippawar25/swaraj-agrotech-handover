@@ -20,6 +20,7 @@ import { LoadMore } from "@/components/lists/LoadMore";
 import { useCursorList, type Page } from "@/components/lists/useCursorList";
 import { useDebounced, useUserSearch } from "@/components/lists/useUserSearch";
 import { SEARCH_MIN_LENGTH, searchSummary } from "@/lib/lists/pagination";
+import { NetworkTreeViewer } from "@/components/network/NetworkTreeViewer";
 import {
   displayName,
   manageLabel,
@@ -83,6 +84,7 @@ interface UserRow {
   activeMembers?: number;
   rankId?: string | null;
   rankName?: string | null;
+  networkLevel?: number | null;
 }
 
 type DownlineState = { status: "idle" | "loading" | "ready" | "error"; count: number };
@@ -174,6 +176,7 @@ export default function AdminUsersPage() {
   const { user, profile } = useAuth();
   const { isSuperadmin } = useWorkspace();
 
+  const [viewMode, setViewMode] = useState<"list" | "tree">("list");
   const [search, setSearch] = useState("");
   const [toast, setToast] = useState<string | null>(null);
 
@@ -483,13 +486,50 @@ export default function AdminUsersPage() {
         title="Clients / Users"
         description={
           isSuperadmin
-            ? "Suspend accounts, change roles and reassign sponsors."
-            : "Client accounts. Role and sponsor changes require a Superadmin."
+            ? "Suspend accounts, change roles and reassign sponsors across the platform."
+            : "Your client network and downline team. Role and sponsor changes require a Superadmin."
         }
       />
 
       {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
 
+      {/* View Mode Toggle: Clients List vs Network Tree */}
+      <div className="flex items-center gap-2 mb-6 border-b border-border pb-3">
+        <button
+          type="button"
+          onClick={() => setViewMode("list")}
+          className={`flex items-center gap-2 px-3.5 py-1.5 text-body-sm font-medium rounded-md transition-colors ${
+            viewMode === "list"
+              ? "bg-primary text-white shadow-xs"
+              : "bg-surface text-text-secondary border border-border hover:bg-surface-muted"
+          }`}
+        >
+          <span>📋</span>
+          <span>Clients List</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode("tree")}
+          className={`flex items-center gap-2 px-3.5 py-1.5 text-body-sm font-medium rounded-md transition-colors ${
+            viewMode === "tree"
+              ? "bg-primary text-white shadow-xs"
+              : "bg-surface text-text-secondary border border-border hover:bg-surface-muted"
+          }`}
+        >
+          <span>🌳</span>
+          <span>Network Tree</span>
+        </button>
+      </div>
+
+      {viewMode === "tree" ? (
+        <NetworkTreeViewer
+          onManageUser={(u) => {
+            setTarget({ uid: u.uid, name: u.name, email: u.email, status: u.status });
+            setModal("status");
+          }}
+        />
+      ) : (
+        <>
       <div className="mb-6 max-w-sm relative">
         <Input
           type="search"
@@ -601,6 +641,7 @@ export default function AdminUsersPage() {
                 <Th>Member</Th>
                 <Th>Roles</Th>
                 <Th>Rank</Th>
+                {!isSuperadmin && <Th>Network Level</Th>}
                 <Th>Sponsor</Th>
                 <Th>Status</Th>
                 <Th align="right">Actions</Th>
@@ -656,6 +697,17 @@ export default function AdminUsersPage() {
                         </span>
                       )}
                     </Td>
+                    {!isSuperadmin && (
+                      <Td label="Network Level">
+                        {u.networkLevel === 1 ? (
+                          <Badge variant="success">Direct (L1)</Badge>
+                        ) : u.networkLevel ? (
+                          <Badge variant="platinum">Level {u.networkLevel}</Badge>
+                        ) : (
+                          <span className="text-text-muted">—</span>
+                        )}
+                      </Td>
+                    )}
                     <Td label="Sponsor" className="*:min-w-0">
                       <span className="block truncate text-text-secondary @sm:max-w-40" title={sponsor === "—" ? undefined : sponsor}>
                         {sponsor}
@@ -707,6 +759,8 @@ export default function AdminUsersPage() {
           onLoadMore={list.loadMore}
           label="Load more users"
         />
+      )}
+      </>
       )}
 
       {/* Suspend / activate */}
