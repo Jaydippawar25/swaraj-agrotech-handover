@@ -37,6 +37,7 @@ export interface SizesEditorProps {
   withBase?: boolean;
   /** Current GST rate string (e.g. "0", "5", "12", "18", "40") */
   gst?: string;
+  onGstChange?: (gst: string) => void;
 }
 
 interface RowCalcState {
@@ -106,10 +107,9 @@ function TrashIcon() {
   );
 }
 
-export function SizesEditor({ rows, onChange, disabled = false, withBase = false, gst = "0" }: SizesEditorProps) {
+export function SizesEditor({ rows, onChange, disabled = false, withBase = false, gst = "0", onGstChange }: SizesEditorProps) {
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const [openCalcs, setOpenCalcs] = useState<Record<string, boolean>>({});
   const [calcs, setCalcs] = useState<Record<string, RowCalcState>>({});
 
   // After a move or a removal, where focus goes once the rows re-render: "{rowKey}:{control}" or "add".
@@ -129,10 +129,6 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
   const setRow = (index: number, next: SizeRow) => onChange(rows.map((r, i) => (i === index ? next : r)));
 
   const getCalc = (key: string): RowCalcState => calcs[key] ?? DEFAULT_CALC;
-
-  const toggleCalc = (key: string) => {
-    setOpenCalcs((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
 
   const updateCalcState = (key: string, patch: Partial<RowCalcState>, row: SizeRow, index: number) => {
     const current = getCalc(key);
@@ -346,152 +342,142 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
                   </div>
                 </div>
 
-                {/* Superadmin Smart Pricing Breakdown & Calculator */}
+                {/* Superadmin Pricing Breakdown & Live Formula (Always visible when withBase is true) */}
                 {withBase && (
-                  <div className="flex flex-col gap-2 pt-1 border-t border-border/50">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => toggleCalc(row.key)}
-                        className="inline-flex items-center gap-1.5 text-meta font-medium text-primary hover:underline cursor-pointer"
-                      >
-                        <span aria-hidden="true">🧮</span>
-                        <span>
-                          {openCalcs[row.key]
-                            ? "Hide Pricing Calculator"
-                            : "Auto-calculate from Base Price (50% profit + 20% comm + 10% yearly + 5% rewards + 5% transport + GST)"}
+                  <div className="p-3.5 rounded-md bg-surface-subtle border border-border flex flex-col gap-3 mt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-meta text-text flex items-center gap-1.5">
+                          <span>🧮</span> Pricing Breakdown & Formula
                         </span>
-                      </button>
-
-                      {pricing.sellingPrice > 0 && !openCalcs[row.key] && (
                         <span className="text-meta text-text-secondary">
-                          Formula Selling Price: <strong className="text-text font-semibold">₹{pricing.sellingPrice.toFixed(2)}</strong> (incl. {pricing.gstPct}% GST)
+                          (Base: <strong className="text-text">₹{pricing.base > 0 ? pricing.base.toFixed(2) : "0.00"}</strong>)
                         </span>
-                      )}
+                      </div>
+
+                      <label className="flex items-center gap-1.5 text-meta text-text-secondary cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={rowCalc.autoApply}
+                          onChange={(e) => updateCalcState(row.key, { autoApply: e.target.checked }, row, index)}
+                          className="w-3.5 h-3.5 rounded border-border text-primary cursor-pointer"
+                        />
+                        <span>Auto-fill Selling Price</span>
+                      </label>
                     </div>
 
-                    {openCalcs[row.key] && (
-                      <div className="p-3 rounded-md bg-surface-subtle border border-border flex flex-col gap-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-meta text-text flex items-center gap-1">
-                              <span>🧮</span> Pricing Breakdown & Formula
-                            </span>
-                            <span className="text-meta text-text-muted">
-                              (Base ₹{pricing.base > 0 ? pricing.base.toFixed(2) : "0.00"})
-                            </span>
-                          </div>
-
-                          <label className="flex items-center gap-1.5 text-meta text-text-secondary cursor-pointer select-none">
-                            <input
-                              type="checkbox"
-                              checked={rowCalc.autoApply}
-                              onChange={(e) => updateCalcState(row.key, { autoApply: e.target.checked }, row, index)}
-                              className="w-3.5 h-3.5 rounded border-border text-primary cursor-pointer"
-                            />
-                            <span>Auto-fill Selling Price</span>
-                          </label>
-                        </div>
-
-                        {/* 5 Input Boxes for Margins & Commissions */}
-                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                          <div className="flex flex-col gap-1">
-                            <label className="text-meta font-medium text-text">Our Profit (%)</label>
-                            <Input
-                              type="number"
-                              min="0"
-                              max="500"
-                              step="any"
-                              value={rowCalc.profitPercent}
-                              onChange={(e) => updateCalcState(row.key, { profitPercent: e.target.value }, row, index)}
-                              className="tabular-nums"
-                            />
-                            <span className="text-meta text-text-secondary">₹{pricing.profit.toFixed(2)}</span>
-                          </div>
-
-                          <div className="flex flex-col gap-1">
-                            <label className="text-meta font-medium text-text">20% Commission (%)</label>
-                            <Input
-                              type="number"
-                              min="0"
-                              max="100"
-                              step="any"
-                              value={rowCalc.commissionPercent}
-                              onChange={(e) => updateCalcState(row.key, { commissionPercent: e.target.value }, row, index)}
-                              className="tabular-nums"
-                            />
-                            <span className="text-meta text-text-secondary">₹{pricing.commission.toFixed(2)}</span>
-                          </div>
-
-                          <div className="flex flex-col gap-1">
-                            <label className="text-meta font-medium text-text">10% Yearly Pool (%)</label>
-                            <Input
-                              type="number"
-                              min="0"
-                              max="100"
-                              step="any"
-                              value={rowCalc.yearlyPercent}
-                              onChange={(e) => updateCalcState(row.key, { yearlyPercent: e.target.value }, row, index)}
-                              className="tabular-nums"
-                            />
-                            <span className="text-meta text-text-secondary">₹{pricing.yearly.toFixed(2)}</span>
-                          </div>
-
-                          <div className="flex flex-col gap-1">
-                            <label className="text-meta font-medium text-text">5% Rewards (%)</label>
-                            <Input
-                              type="number"
-                              min="0"
-                              max="100"
-                              step="any"
-                              value={rowCalc.rewardsPercent}
-                              onChange={(e) => updateCalcState(row.key, { rewardsPercent: e.target.value }, row, index)}
-                              className="tabular-nums"
-                            />
-                            <span className="text-meta text-text-secondary">₹{pricing.rewards.toFixed(2)}</span>
-                          </div>
-
-                          <div className="flex flex-col gap-1">
-                            <label className="text-meta font-medium text-text">5% Transport (%)</label>
-                            <Input
-                              type="number"
-                              min="0"
-                              max="100"
-                              step="any"
-                              value={rowCalc.transportPercent}
-                              onChange={(e) => updateCalcState(row.key, { transportPercent: e.target.value }, row, index)}
-                              className="tabular-nums"
-                            />
-                            <span className="text-meta text-text-secondary">₹{pricing.transport.toFixed(2)}</span>
-                          </div>
-                        </div>
-
-                        {/* Calculation Summary Footer */}
-                        <div className="pt-2 border-t border-border flex flex-wrap items-center justify-between gap-3 text-meta">
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                            <span>
-                              Subtotal: <strong className="text-text font-semibold">₹{pricing.subtotal.toFixed(2)}</strong>
-                            </span>
-                            <span>
-                              + GST ({pricing.gstPct}%): <strong className="text-text font-semibold">₹{pricing.gstAmount.toFixed(2)}</strong>
-                            </span>
-                            <span className="bg-primary-soft text-primary px-2 py-0.5 rounded font-semibold">
-                              Selling Price: ₹{pricing.sellingPrice.toFixed(2)}
-                            </span>
-                          </div>
-
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="primary"
-                            onClick={() => applySellingPrice(index, pricing.sellingPrice)}
-                            disabled={pricing.base <= 0}
-                          >
-                            Apply to Selling Price
-                          </Button>
-                        </div>
+                    {/* 6 Input Boxes: Margins, Commissions + GST Rate Shown Last */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                      <div className="flex flex-col gap-1">
+                        <label className="text-meta font-medium text-text">Our Profit (%)</label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="500"
+                          step="any"
+                          value={rowCalc.profitPercent}
+                          onChange={(e) => updateCalcState(row.key, { profitPercent: e.target.value }, row, index)}
+                          className="tabular-nums"
+                        />
+                        <span className="text-meta text-text-secondary">₹{pricing.profit.toFixed(2)}</span>
                       </div>
-                    )}
+
+                      <div className="flex flex-col gap-1">
+                        <label className="text-meta font-medium text-text">20% Commission (%)</label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="any"
+                          value={rowCalc.commissionPercent}
+                          onChange={(e) => updateCalcState(row.key, { commissionPercent: e.target.value }, row, index)}
+                          className="tabular-nums"
+                        />
+                        <span className="text-meta text-text-secondary">₹{pricing.commission.toFixed(2)}</span>
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <label className="text-meta font-medium text-text">10% Yearly Pool (%)</label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="any"
+                          value={rowCalc.yearlyPercent}
+                          onChange={(e) => updateCalcState(row.key, { yearlyPercent: e.target.value }, row, index)}
+                          className="tabular-nums"
+                        />
+                        <span className="text-meta text-text-secondary">₹{pricing.yearly.toFixed(2)}</span>
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <label className="text-meta font-medium text-text">5% Rewards (%)</label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="any"
+                          value={rowCalc.rewardsPercent}
+                          onChange={(e) => updateCalcState(row.key, { rewardsPercent: e.target.value }, row, index)}
+                          className="tabular-nums"
+                        />
+                        <span className="text-meta text-text-secondary">₹{pricing.rewards.toFixed(2)}</span>
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <label className="text-meta font-medium text-text">5% Transport (%)</label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="any"
+                          value={rowCalc.transportPercent}
+                          onChange={(e) => updateCalcState(row.key, { transportPercent: e.target.value }, row, index)}
+                          className="tabular-nums"
+                        />
+                        <span className="text-meta text-text-secondary">₹{pricing.transport.toFixed(2)}</span>
+                      </div>
+
+                      {/* 6. GST Rate (%) - SHOWN LAST! */}
+                      <div className="flex flex-col gap-1">
+                        <label className="text-meta font-medium text-text">GST Rate (%)</label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="any"
+                          value={gst}
+                          onChange={(e) => onGstChange?.(e.target.value)}
+                          className="tabular-nums"
+                        />
+                        <span className="text-meta text-text-secondary">₹{pricing.gstAmount.toFixed(2)}</span>
+                      </div>
+                    </div>
+
+                    {/* Calculation Summary Footer */}
+                    <div className="pt-2.5 border-t border-border flex flex-wrap items-center justify-between gap-3 text-meta">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span>
+                          Subtotal (Base + Margins): <strong className="text-text font-semibold">₹{pricing.subtotal.toFixed(2)}</strong>
+                        </span>
+                        <span>
+                          + GST ({pricing.gstPct}%): <strong className="text-text font-semibold">₹{pricing.gstAmount.toFixed(2)}</strong>
+                        </span>
+                        <span className="bg-primary-soft text-primary px-2.5 py-1 rounded-md font-semibold text-body">
+                          Selling Price: ₹{pricing.sellingPrice.toFixed(2)}
+                        </span>
+                      </div>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        onClick={() => applySellingPrice(index, pricing.sellingPrice)}
+                        disabled={pricing.base <= 0}
+                      >
+                        Apply to Selling Price
+                      </Button>
+                    </div>
                   </div>
                 )}
 

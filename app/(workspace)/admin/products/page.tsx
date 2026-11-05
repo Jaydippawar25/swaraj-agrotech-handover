@@ -422,17 +422,7 @@ export default function AdminProductsPage() {
             </div>
           </div>
 
-          {/* Row 2: Tax (GST rate) - individual row */}
-          <div className="w-full">
-            <GstField
-              value={gst}
-              onChange={(v) => { setGst(v); if(formError) setFormError(""); }}
-              disabled={formLoading}
-              withBase={superadmin}
-            />
-          </div>
-
-          {/* Row 3: Product photo (optional) - individual row */}
+          {/* Row 2: Product photo (optional) - individual row */}
           <div className="w-full">
             <ImageField
               kind="product"
@@ -444,7 +434,7 @@ export default function AdminProductsPage() {
             />
           </div>
 
-          {/* Row 4: Sizes & Pricing (Full Width across the dialog) */}
+          {/* Row 3: Sizes & Pricing (Full Width across the dialog) */}
           <div className="w-full">
             <SizesEditor
               rows={sizeRows}
@@ -452,6 +442,17 @@ export default function AdminProductsPage() {
               disabled={formLoading || basesState !== "none"}
               withBase={superadmin}
               gst={gst}
+              onGstChange={(v) => { setGst(v); if(formError) setFormError(""); }}
+            />
+          </div>
+
+          {/* Row 4: Tax (GST rate) - shown last */}
+          <div className="w-full">
+            <GstField
+              value={gst}
+              onChange={(v) => { setGst(v); if(formError) setFormError(""); }}
+              disabled={formLoading}
+              withBase={superadmin}
             />
           </div>
 
