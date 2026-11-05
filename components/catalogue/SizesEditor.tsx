@@ -245,7 +245,7 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
                 <div className={`grid grid-cols-2 gap-3 items-end ${withBase ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_auto]" : "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_auto]"}`}>
                   {standard && !showAmount ? (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-label font-medium text-text">Amount</span>
+                      <span className="text-label font-medium text-text">Quantity</span>
                       <span
                         ref={register(`${row.key}:amount`)}
                         tabIndex={-1}
@@ -258,7 +258,8 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
                     <div className="flex flex-col gap-1">
                       <Input
                         ref={register(`${row.key}:amount`) as React.Ref<HTMLInputElement>}
-                        label="Amount"
+                        label="Quantity"
+                        placeholder="e.g. 1, 500"
                         inputMode="decimal"
                         autoComplete="off"
                         value={row.amountText}

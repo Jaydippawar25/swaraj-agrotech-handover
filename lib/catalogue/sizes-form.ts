@@ -38,7 +38,7 @@ export interface SizeRow {
 }
 
 export const SIZE_FORM_ERRORS = {
-  amount: "Enter an amount above 0.",
+  amount: "Enter a quantity above 0.",
   decimals: "Use at most 2 decimals.",
   unit: "Choose a unit.",
   price: "Enter a price from ₹0.01 to ₹1,00,000.",
