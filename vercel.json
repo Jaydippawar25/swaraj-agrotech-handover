@@ -2,5 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["bom1"],
   "installCommand": "npm ci",
-  "buildCommand": "next build --webpack"
+  "buildCommand": "npm run build"
 }
