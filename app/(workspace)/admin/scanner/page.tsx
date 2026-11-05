@@ -77,8 +77,13 @@ export default function AdminScannerSettingsPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (condRes.ok) {
-        const c = (await condRes.json()) as ScannerCondition[];
-        setConditions(c);
+        const data = await condRes.json();
+        const list: ScannerCondition[] = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.conditions)
+          ? data.conditions
+          : [];
+        setConditions(list);
       }
 
       // 3. Fetch active catalogue products for mapping picker
@@ -123,14 +128,17 @@ export default function AdminScannerSettingsPage() {
   // Unique list of crops for filter dropdown
   const cropsList = useMemo(() => {
     const set = new Set<string>();
-    conditions.forEach((c) => {
-      if (c.crop) set.add(c.crop);
-    });
+    if (Array.isArray(conditions)) {
+      conditions.forEach((c) => {
+        if (c.crop) set.add(c.crop);
+      });
+    }
     return Array.from(set).sort();
   }, [conditions]);
 
   // Filtered conditions
   const filteredConditions = useMemo(() => {
+    if (!Array.isArray(conditions)) return [];
     return conditions.filter((c) => {
       if (cropFilter !== "all" && c.crop !== cropFilter) return false;
       if (searchQuery.trim()) {
@@ -215,7 +223,7 @@ export default function AdminScannerSettingsPage() {
         throw new Error(body.error || "Failed to update condition");
       }
 
-      const updated = (await res.json()) as ScannerCondition;
+      const updated = { ...editingCondition };
       setConditions((prev) =>
         prev.map((c) => (c.classId === updated.classId ? updated : c))
       );
