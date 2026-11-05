@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -35,6 +35,59 @@ export interface SizesEditorProps {
   disabled?: boolean;
   /** v0.7.0: the superadmin's form, with a base price per size. */
   withBase?: boolean;
+  /** Current GST rate string (e.g. "0", "5", "12", "18", "40") */
+  gst?: string;
+}
+
+interface RowCalcState {
+  profitPercent: string;
+  commissionPercent: string;
+  yearlyPercent: string;
+  rewardsPercent: string;
+  transportPercent: string;
+  autoApply: boolean;
+}
+
+const DEFAULT_CALC: RowCalcState = {
+  profitPercent: "50",
+  commissionPercent: "20",
+  yearlyPercent: "10",
+  rewardsPercent: "5",
+  transportPercent: "5",
+  autoApply: true,
+};
+
+export function computePricing(baseText: string, calc: RowCalcState, gstStr?: string) {
+  const base = parseFloat(baseText) || 0;
+  const pPct = parseFloat(calc.profitPercent) || 0;
+  const cPct = parseFloat(calc.commissionPercent) || 0;
+  const yPct = parseFloat(calc.yearlyPercent) || 0;
+  const rPct = parseFloat(calc.rewardsPercent) || 0;
+  const tPct = parseFloat(calc.transportPercent) || 0;
+  const gstPct = parseFloat(gstStr || "0") || 0;
+
+  const profit = base * (pPct / 100);
+  const commission = base * (cPct / 100);
+  const yearly = base * (yPct / 100);
+  const rewards = base * (rPct / 100);
+  const transport = base * (tPct / 100);
+
+  const subtotal = base + profit + commission + yearly + rewards + transport;
+  const gstAmount = subtotal * (gstPct / 100);
+  const sellingPrice = subtotal + gstAmount;
+
+  return {
+    base,
+    profit,
+    commission,
+    yearly,
+    rewards,
+    transport,
+    subtotal,
+    gstPct,
+    gstAmount,
+    sellingPrice,
+  };
 }
 
 function ArrowIcon({ up }: { up: boolean }) {
@@ -53,9 +106,12 @@ function TrashIcon() {
   );
 }
 
-export function SizesEditor({ rows, onChange, disabled = false, withBase = false }: SizesEditorProps) {
+export function SizesEditor({ rows, onChange, disabled = false, withBase = false, gst = "0" }: SizesEditorProps) {
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [openCalcs, setOpenCalcs] = useState<Record<string, boolean>>({});
+  const [calcs, setCalcs] = useState<Record<string, RowCalcState>>({});
+
   // After a move or a removal, where focus goes once the rows re-render: "{rowKey}:{control}" or "add".
   const focusTarget = useRef<string | null>(null);
   const controls = useRef(new Map<string, HTMLElement | null>());
@@ -71,6 +127,65 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
 
   const labelOf = (row: SizeRow, index: number) => checkSizeRow(row).label ?? `size ${index + 1}`;
   const setRow = (index: number, next: SizeRow) => onChange(rows.map((r, i) => (i === index ? next : r)));
+
+  const getCalc = (key: string): RowCalcState => calcs[key] ?? DEFAULT_CALC;
+
+  const toggleCalc = (key: string) => {
+    setOpenCalcs((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const updateCalcState = (key: string, patch: Partial<RowCalcState>, row: SizeRow, index: number) => {
+    const current = getCalc(key);
+    const nextCalc = { ...current, ...patch };
+    setCalcs((prev) => ({ ...prev, [key]: nextCalc }));
+
+    if (nextCalc.autoApply && row.baseText) {
+      const pricing = computePricing(row.baseText, nextCalc, gst);
+      if (pricing.base > 0) {
+        const priceStr = pricing.sellingPrice % 1 === 0 ? String(pricing.sellingPrice) : pricing.sellingPrice.toFixed(2);
+        setRow(index, { ...row, priceText: priceStr });
+      }
+    }
+  };
+
+  const applySellingPrice = (index: number, sellingPrice: number) => {
+    const priceStr = sellingPrice % 1 === 0 ? String(sellingPrice) : sellingPrice.toFixed(2);
+    setRow(index, { ...rows[index], priceText: priceStr });
+  };
+
+  const onBaseChange = (index: number, row: SizeRow, newBaseText: string) => {
+    const calc = getCalc(row.key);
+    if (calc.autoApply) {
+      const pricing = computePricing(newBaseText, calc, gst);
+      if (pricing.base > 0) {
+        const priceStr = pricing.sellingPrice % 1 === 0 ? String(pricing.sellingPrice) : pricing.sellingPrice.toFixed(2);
+        setRow(index, { ...row, baseText: newBaseText, priceText: priceStr });
+        return;
+      }
+    }
+    setRow(index, { ...row, baseText: newBaseText });
+  };
+
+  useEffect(() => {
+    if (!withBase) return;
+    let changed = false;
+    const nextRows = rows.map((r) => {
+      const calc = calcs[r.key] ?? DEFAULT_CALC;
+      if (calc.autoApply && r.baseText && parseFloat(r.baseText) > 0) {
+        const pricing = computePricing(r.baseText, calc, gst);
+        const priceStr = pricing.sellingPrice % 1 === 0 ? String(pricing.sellingPrice) : pricing.sellingPrice.toFixed(2);
+        if (priceStr !== r.priceText) {
+          changed = true;
+          return { ...r, priceText: priceStr };
+        }
+      }
+      return r;
+    });
+    if (changed) {
+      onChange(nextRows);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gst]);
 
   const move = (index: number, delta: -1 | 1, control: "up" | "down") => {
     const next = moveRow(rows, index, delta);
@@ -116,6 +231,8 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
               row.amountText.trim() !== "" || row.unit !== "" || row.priceText.trim() !== "" || (row.baseText ?? "").trim() !== "" || Boolean(row.id);
             const rowError = touched ? (check.amountError ?? check.unitError ?? check.priceError ?? check.baseError ?? dupes[row.key] ?? null) : null;
             const showAmount = row.amountText.trim() !== "" || !standard;
+            const rowCalc = getCalc(row.key);
+            const pricing = computePricing(row.baseText ?? "", rowCalc, gst);
             return (
               <motion.li
                 key={row.key}
@@ -174,7 +291,7 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
                       inputMode="decimal"
                       autoComplete="off"
                       value={row.baseText ?? ""}
-                      onChange={(e) => setRow(index, { ...row, baseText: e.target.value })}
+                      onChange={(e) => onBaseChange(index, row, e.target.value)}
                       error={touched && Boolean(check.baseError)}
                       className="tabular-nums"
                     />
@@ -228,6 +345,155 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
                     </Button>
                   </div>
                 </div>
+
+                {/* Superadmin Smart Pricing Breakdown & Calculator */}
+                {withBase && (
+                  <div className="flex flex-col gap-2 pt-1 border-t border-border/50">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleCalc(row.key)}
+                        className="inline-flex items-center gap-1.5 text-meta font-medium text-primary hover:underline cursor-pointer"
+                      >
+                        <span aria-hidden="true">🧮</span>
+                        <span>
+                          {openCalcs[row.key]
+                            ? "Hide Pricing Calculator"
+                            : "Auto-calculate from Base Price (50% profit + 20% comm + 10% yearly + 5% rewards + 5% transport + GST)"}
+                        </span>
+                      </button>
+
+                      {pricing.sellingPrice > 0 && !openCalcs[row.key] && (
+                        <span className="text-meta text-text-secondary">
+                          Formula Selling Price: <strong className="text-text font-semibold">₹{pricing.sellingPrice.toFixed(2)}</strong> (incl. {pricing.gstPct}% GST)
+                        </span>
+                      )}
+                    </div>
+
+                    {openCalcs[row.key] && (
+                      <div className="p-3 rounded-md bg-surface-subtle border border-border flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-meta text-text flex items-center gap-1">
+                              <span>🧮</span> Pricing Breakdown & Formula
+                            </span>
+                            <span className="text-meta text-text-muted">
+                              (Base ₹{pricing.base > 0 ? pricing.base.toFixed(2) : "0.00"})
+                            </span>
+                          </div>
+
+                          <label className="flex items-center gap-1.5 text-meta text-text-secondary cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={rowCalc.autoApply}
+                              onChange={(e) => updateCalcState(row.key, { autoApply: e.target.checked }, row, index)}
+                              className="w-3.5 h-3.5 rounded border-border text-primary cursor-pointer"
+                            />
+                            <span>Auto-fill Selling Price</span>
+                          </label>
+                        </div>
+
+                        {/* 5 Input Boxes for Margins & Commissions */}
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                          <div className="flex flex-col gap-1">
+                            <label className="text-meta font-medium text-text">Our Profit (%)</label>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="500"
+                              step="any"
+                              value={rowCalc.profitPercent}
+                              onChange={(e) => updateCalcState(row.key, { profitPercent: e.target.value }, row, index)}
+                              className="tabular-nums"
+                            />
+                            <span className="text-meta text-text-secondary">₹{pricing.profit.toFixed(2)}</span>
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="text-meta font-medium text-text">20% Commission (%)</label>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="any"
+                              value={rowCalc.commissionPercent}
+                              onChange={(e) => updateCalcState(row.key, { commissionPercent: e.target.value }, row, index)}
+                              className="tabular-nums"
+                            />
+                            <span className="text-meta text-text-secondary">₹{pricing.commission.toFixed(2)}</span>
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="text-meta font-medium text-text">10% Yearly Pool (%)</label>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="any"
+                              value={rowCalc.yearlyPercent}
+                              onChange={(e) => updateCalcState(row.key, { yearlyPercent: e.target.value }, row, index)}
+                              className="tabular-nums"
+                            />
+                            <span className="text-meta text-text-secondary">₹{pricing.yearly.toFixed(2)}</span>
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="text-meta font-medium text-text">5% Rewards (%)</label>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="any"
+                              value={rowCalc.rewardsPercent}
+                              onChange={(e) => updateCalcState(row.key, { rewardsPercent: e.target.value }, row, index)}
+                              className="tabular-nums"
+                            />
+                            <span className="text-meta text-text-secondary">₹{pricing.rewards.toFixed(2)}</span>
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="text-meta font-medium text-text">5% Transport (%)</label>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="any"
+                              value={rowCalc.transportPercent}
+                              onChange={(e) => updateCalcState(row.key, { transportPercent: e.target.value }, row, index)}
+                              className="tabular-nums"
+                            />
+                            <span className="text-meta text-text-secondary">₹{pricing.transport.toFixed(2)}</span>
+                          </div>
+                        </div>
+
+                        {/* Calculation Summary Footer */}
+                        <div className="pt-2 border-t border-border flex flex-wrap items-center justify-between gap-3 text-meta">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                            <span>
+                              Subtotal: <strong className="text-text font-semibold">₹{pricing.subtotal.toFixed(2)}</strong>
+                            </span>
+                            <span>
+                              + GST ({pricing.gstPct}%): <strong className="text-text font-semibold">₹{pricing.gstAmount.toFixed(2)}</strong>
+                            </span>
+                            <span className="bg-primary-soft text-primary px-2 py-0.5 rounded font-semibold">
+                              Selling Price: ₹{pricing.sellingPrice.toFixed(2)}
+                            </span>
+                          </div>
+
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="primary"
+                            onClick={() => applySellingPrice(index, pricing.sellingPrice)}
+                            disabled={pricing.base <= 0}
+                          >
+                            Apply to Selling Price
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {rowError && <p className="m-0 text-meta text-danger">{rowError}</p>}
 

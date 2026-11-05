@@ -451,6 +451,7 @@ export default function AdminProductsPage() {
               onChange={(next) => { setSizeRows(next); if(formError) setFormError(""); }}
               disabled={formLoading || basesState !== "none"}
               withBase={superadmin}
+              gst={gst}
             />
           </div>
 
