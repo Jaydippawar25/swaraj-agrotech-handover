@@ -450,7 +450,25 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
                           onChange={(e) => onGstChange?.(e.target.value)}
                           className="tabular-nums"
                         />
-                        <span className="text-meta text-text-secondary">₹{pricing.gstAmount.toFixed(2)}</span>
+                        <div className="flex items-center justify-between gap-1 flex-wrap">
+                          <span className="text-meta text-text-secondary">₹{pricing.gstAmount.toFixed(2)}</span>
+                          <div className="flex gap-1 flex-wrap">
+                            {["0", "5", "12", "18", "40"].map((r) => (
+                              <button
+                                key={r}
+                                type="button"
+                                onClick={() => onGstChange?.(r)}
+                                className={`text-[10px] px-1 py-0.5 rounded border transition-colors ${
+                                  gst === r
+                                    ? "bg-primary text-white border-primary font-bold"
+                                    : "bg-surface text-text-secondary border-border hover:bg-surface-subtle"
+                                }`}
+                              >
+                                {r}%
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     </div>
 
@@ -515,6 +533,39 @@ export function SizesEditor({ rows, onChange, disabled = false, withBase = false
         </Button>
         {rows.length >= MAX_SIZES && <span className="text-meta text-text-secondary">At most 10 sizes.</span>}
       </div>
+
+      {!withBase && (
+        <div className="flex flex-wrap items-center gap-3 p-3 rounded-md bg-surface-subtle border border-border mt-1">
+          <span className="text-meta font-medium text-text">GST Rate (%):</span>
+          <div className="w-24">
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              step="any"
+              value={gst}
+              onChange={(e) => onGstChange?.(e.target.value)}
+              className="tabular-nums"
+            />
+          </div>
+          <div className="flex gap-1.5 flex-wrap">
+            {["0", "5", "12", "18", "40"].map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => onGstChange?.(r)}
+                className={`text-meta px-2 py-1 rounded border transition-colors ${
+                  gst === r
+                    ? "bg-primary text-white border-primary font-semibold"
+                    : "bg-surface text-text-secondary border-border hover:bg-surface-subtle"
+                }`}
+              >
+                {r}%
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <p aria-live="polite" className="sr-only">
         {announcement}

@@ -17,7 +17,6 @@ import { ProductImage } from "@/components/ProductImage";
 import { ImageField } from "@/components/uploads/ImageField";
 import { imageUploadEnabled } from "@/lib/uploads/flags";
 import { cleanupAfterSave } from "@/lib/uploads/upload-state";
-import { GstField } from "@/components/catalogue/GstField";
 import { gstBpToPercent, percentToGstBp, productGstBp } from "@/lib/gst";
 import { SizesEditor } from "@/components/catalogue/SizesEditor";
 import { newSizeRow, rowsFromSizes, sizesCell, sizesToSave, type SizeRow } from "@/lib/catalogue/sizes-form";
@@ -446,15 +445,6 @@ export default function AdminProductsPage() {
             />
           </div>
 
-          {/* Row 4: Tax (GST rate) - shown last */}
-          <div className="w-full">
-            <GstField
-              value={gst}
-              onChange={(v) => { setGst(v); if(formError) setFormError(""); }}
-              disabled={formLoading}
-              withBase={superadmin}
-            />
-          </div>
 
           {basesState === "failed" && (
             <div role="alert" className="text-body text-danger mt-1 p-3 bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] rounded-sm">
