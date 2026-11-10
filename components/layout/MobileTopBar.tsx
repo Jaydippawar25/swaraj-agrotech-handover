@@ -52,7 +52,7 @@ export function MobileTopBar() {
               <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
             </svg>
             {cartCount > 0 && (
-              <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-primary-fg text-meta font-semibold leading-4 text-center">
+              <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-terracotta text-primary-fg text-meta font-bold leading-4 text-center">
                 {cartCount > 9 ? "9+" : cartCount}
               </span>
             )}

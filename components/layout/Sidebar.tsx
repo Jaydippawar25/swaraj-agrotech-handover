@@ -36,22 +36,35 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         aria-current={isActive ? "page" : undefined}
         title={collapsed ? item.label : undefined}
         className={`
-          relative flex items-center gap-2.5 h-9.5 px-2.5 rounded-md no-underline text-label
+          group relative flex items-center gap-2.5 h-9.5 px-2.5 rounded-lg no-underline text-label
           transition-[background,color] duration-fast ease-out
           focus-visible:outline-none focus-visible:shadow-focus-ring
-          ${isActive ? "text-primary font-semibold" : "text-text-secondary font-medium hover:bg-surface-muted hover:text-text"}
+          ${
+            isActive
+              ? "bg-sidebar-active text-sidebar-active-text font-semibold shadow-xs"
+              : "text-sidebar-text-muted font-medium hover:bg-sidebar-surface/70 hover:text-sidebar-text"
+          }
         `}
       >
+        {/* Theme 2 Terracotta accent indicator on active item */}
+        {isActive && (
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-sidebar-accent"
+          />
+        )}
         {isActive && (
           <motion.span
             layoutId={SIDEBAR_ACTIVE_LAYOUT_ID}
             transition={transitionBase}
             aria-hidden="true"
-            className="absolute inset-0 rounded-md bg-primary-soft"
+            className="absolute inset-0 rounded-lg bg-sidebar-active -z-10"
           />
         )}
         <span className="relative z-10 flex items-center gap-2.5 min-w-0">
-          {navIcon(item.href)}
+          <span className={isActive ? "text-sidebar-active-text" : "text-sidebar-text-muted group-hover:text-sidebar-text transition-colors"}>
+            {navIcon(item.href)}
+          </span>
           {!collapsed && <span className="whitespace-nowrap">{item.label}</span>}
         </span>
       </Link>
@@ -61,24 +74,28 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   return (
     <nav
       aria-label="Primary"
-      className="flex flex-col gap-1 border-r border-border bg-surface px-3 py-4 sticky top-0 h-screen transition-[width] duration-200 ease-out overflow-y-auto sw-scroll"
+      className="relative flex flex-col gap-1 border-r border-sidebar-border bg-sidebar-bg text-sidebar-text px-3 py-4 sticky top-0 h-screen transition-[width] duration-200 ease-out overflow-y-auto sw-scroll select-none"
       style={{ width: collapsed ? 68 : 248 }}
     >
-      {/* Brand + current workspace */}
-      <div className="flex items-center gap-2.5 px-1.5 pb-4 pt-1 overflow-hidden shrink-0">
-        <span className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-md border border-border text-primary">
+      {/* Brand + current workspace (Theme 2: Organic Nature E-Commerce) */}
+      <div className="flex items-center gap-2.5 px-1.5 pb-4 pt-1 overflow-hidden shrink-0 border-b border-sidebar-border mb-1">
+        <span className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-lg bg-sidebar-surface border border-sidebar-border text-sidebar-accent shadow-xs">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 22V8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M12 8C12 4 15 2 19 2C19 6 16 8 12 8Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-            <path d="M12 14C12 11 9 9 5 9C5 13 8 14 12 14Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+            <circle cx="12" cy="7" r="3" stroke="currentColor" strokeWidth="1.5" className="text-sidebar-accent" />
+            <path d="M12 21V10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-sidebar-text" />
+            <path d="M12 11C12 7 16 6 20 6C20 10 17 12 12 12Z" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" className="text-sidebar-text" />
+            <path d="M12 15C12 12 9 11 5 11C5 15 8 16 12 16Z" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" className="text-sidebar-text" />
           </svg>
         </span>
         {!collapsed && (
           <span className="flex flex-col min-w-0">
-            <span className="font-display text-title tracking-[-0.01em] whitespace-nowrap text-text">
+            <span className="font-display text-title tracking-[-0.01em] whitespace-nowrap text-sidebar-text font-bold">
               Swaraj Agrotech
             </span>
-            <span className="text-meta text-text-muted whitespace-nowrap">{workspaceName}</span>
+            <span className="text-meta text-sidebar-text-muted whitespace-nowrap flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-sidebar-accent inline-block" />
+              {workspaceName}
+            </span>
           </span>
         )}
       </div>
@@ -86,7 +103,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       {/* Workspace switch, for multi-role users only */}
       {canSwitch && !collapsed && (
         <div className="px-1.5 pb-3 shrink-0">
-          <WorkspaceSwitch idPrefix="sw-rail" />
+          <WorkspaceSwitch idPrefix="sw-rail" variant="sidebar" />
         </div>
       )}
 
@@ -95,23 +112,31 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
           {group.group && (
             <>
               <div className={`mt-4 mb-1 px-2.5 ${collapsed ? "hidden" : "block"} shrink-0`}>
-                <span className="text-meta font-semibold text-text-muted uppercase tracking-wider">
+                <span className="text-meta font-semibold text-sidebar-text-muted/70 uppercase tracking-wider">
                   {group.group}
                 </span>
               </div>
-              {collapsed && <div className="h-px bg-border mx-2 mt-3 mb-2 shrink-0" aria-hidden="true" />}
+              {collapsed && <div className="h-px bg-sidebar-border mx-2 mt-3 mb-2 shrink-0" aria-hidden="true" />}
             </>
           )}
           <div className="flex flex-col gap-1 shrink-0">{group.items.map(renderItem)}</div>
         </React.Fragment>
       ))}
 
-      <div className="mt-auto flex flex-col gap-1 overflow-hidden shrink-0 pt-4">
+      {/* Botanical leaf silhouette watermark matching Theme 2 mockup */}
+      <div className="pointer-events-none absolute bottom-1 right-1 overflow-hidden w-24 h-24 opacity-5 select-none text-sidebar-text">
+        <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+          <path d="M10 90 C 20 50, 50 20, 90 10 C 90 50, 50 80, 10 90 Z" />
+          <path d="M10 90 Q 40 60, 90 10" stroke="currentColor" strokeWidth="2" fill="none" />
+        </svg>
+      </div>
+
+      <div className="mt-auto flex flex-col gap-1 overflow-hidden shrink-0 pt-4 border-t border-sidebar-border">
         <button
           type="button"
           onClick={onToggle}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="flex items-center gap-2.5 h-9.5 px-2.5 border-none rounded-md bg-transparent text-text-muted font-sans text-label font-medium cursor-pointer transition-[background,color] duration-fast ease-out hover:bg-surface-muted hover:text-text text-left focus-visible:outline-none focus-visible:shadow-focus-ring"
+          className="flex items-center gap-2.5 h-9.5 px-2.5 border-none rounded-lg bg-transparent text-sidebar-text-muted font-sans text-label font-medium cursor-pointer transition-[background,color] duration-fast ease-out hover:bg-sidebar-surface/70 hover:text-sidebar-text text-left focus-visible:outline-none focus-visible:shadow-focus-ring"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="3" />

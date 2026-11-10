@@ -8,38 +8,52 @@
    All styling MUST reference these tokens. No hardcoded values.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Light Theme (default) ─────────────────────────────────────────────── */
+/* ── Light Theme (default) — Theme 2: Organic Nature E-Commerce ─────────── */
 :root, .theme-light {
   /* Native UI (scrollbars, form-control internals, autofill, pickers) follows
      the active theme. Without this the browser paints light chrome in dark
      mode — the white rail scrollbar the owner found (M5.1c §4.15, Q10). */
   color-scheme: light;
 
-  --bg: #F6F7F4;
+  /* Organic Nature Warm Earth & Forest Green */
+  --bg: #FAF7F2;
   --surface: #FFFFFF;
-  --surface-muted: #EEF1EC;
-  --border: rgba(20, 50, 35, 0.10);
-  --text: #14201A;
-  --text-secondary: #566A5F;
-  --text-muted: #8A978F;
-  --primary: #0E8A5F;
-  --primary-hover: #0B7350;
+  --surface-muted: #F4EFEA;
+  --border: rgba(45, 65, 52, 0.11);
+  --text: #19241D;
+  --text-secondary: #586B60;
+  --text-muted: #87968D;
+  --primary: #1B4D36;
+  --primary-hover: #153E2B;
   --primary-fg: #FFFFFF;
-  --primary-soft: #DFF3EA;
-  --gold: #9C7A22;
-  --gold-soft: #F6ECD6;
-  --success: #0E8A5F;
-  --warning: #C98A1A;
+  --primary-soft: #E4ECE7;
+  --gold: #C86D51;
+  --gold-soft: #F8EDE7;
+  --terracotta: #C86D51;
+  --terracotta-soft: #F8EDE7;
+  --terracotta-hover: #B85D43;
+  --terracotta-fg: #FFFFFF;
+  --sidebar-bg: #163A26;
+  --sidebar-surface: #1E4731;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-text: #F4EFE6;
+  --sidebar-text-secondary: #BDCFC4;
+  --sidebar-text-muted: #8FA698;
+  --sidebar-active: #244F35;
+  --sidebar-active-text: #FFFFFF;
+  --sidebar-accent: #C86D51;
+  --success: #1B4D36;
+  --warning: #C86D51;
   --danger: #C0392B;
   --danger-fg: #FFFFFF;
   --danger-hover: color-mix(in oklab, var(--danger) 86%, black);
-  --scrim: rgba(8, 20, 14, 0.44);
-  --glow: rgba(14, 138, 95, 0.13);
-  --glow-soft: rgba(14, 138, 95, 0.06);
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-border: rgba(20, 50, 35, 0.12);
-  --glass-shadow: 0 12px 44px rgba(20, 50, 35, 0.10);
-  --glass-bg-fallback: rgba(255, 255, 255, 0.95);
+  --scrim: rgba(14, 28, 20, 0.48);
+  --glow: rgba(27, 77, 54, 0.14);
+  --glow-soft: rgba(27, 77, 54, 0.07);
+  --glass-bg: rgba(250, 247, 242, 0.82);
+  --glass-border: rgba(45, 65, 52, 0.11);
+  --glass-shadow: 0 12px 44px rgba(25, 45, 32, 0.08);
+  --glass-bg-fallback: rgba(250, 247, 242, 0.96);
   --glass-blur: 18px;
 
   /* Scrollbar, from the text palette. Contrast against --surface (#FFFFFF):
@@ -62,31 +76,44 @@
 .dark, .theme-dark {
   color-scheme: dark;
 
-  --bg: #0C1310;
-  --surface: #121A16;
-  --surface-muted: #16211B;
-  --border: rgba(180, 220, 200, 0.11);
-  --text: #EAF2EC;
-  --text-secondary: #9FB0A6;
-  --text-muted: #6E7E74;
-  --primary: #1CA97A;
-  --primary-hover: #17A074;
-  --primary-fg: #04140D;
-  --primary-soft: rgba(28, 169, 122, 0.14);
-  --gold: #D9B45A;
-  --gold-soft: rgba(217, 180, 90, 0.14);
-  --success: #1CA97A;
-  --warning: #D6A23A;
+  --bg: #0E1712;
+  --surface: #14221A;
+  --surface-muted: #1A2C22;
+  --border: rgba(180, 220, 200, 0.12);
+  --text: #EBF3ED;
+  --text-secondary: #A2B4AA;
+  --text-muted: #708278;
+  --primary: #239467;
+  --primary-hover: #1D825A;
+  --primary-fg: #061810;
+  --primary-soft: rgba(35, 148, 103, 0.16);
+  --gold: #D98268;
+  --gold-soft: rgba(217, 130, 104, 0.16);
+  --terracotta: #D98268;
+  --terracotta-soft: rgba(217, 130, 104, 0.16);
+  --terracotta-hover: #C86D51;
+  --terracotta-fg: #061810;
+  --sidebar-bg: #0B1A12;
+  --sidebar-surface: #12281C;
+  --sidebar-border: rgba(180, 220, 200, 0.09);
+  --sidebar-text: #EBF3ED;
+  --sidebar-text-secondary: #A2B4AA;
+  --sidebar-text-muted: #6C8074;
+  --sidebar-active: #183827;
+  --sidebar-active-text: #FFFFFF;
+  --sidebar-accent: #D98268;
+  --success: #239467;
+  --warning: #D98268;
   --danger: #E5675A;
   --danger-fg: #FFFFFF;
   --danger-hover: color-mix(in oklab, var(--danger) 86%, black);
-  --scrim: rgba(8, 20, 14, 0.44);
-  --glow: rgba(28, 169, 122, 0.22);
-  --glow-soft: rgba(28, 169, 122, 0.10);
-  --glass-bg: rgba(18, 26, 22, 0.55);
+  --scrim: rgba(8, 20, 14, 0.55);
+  --glow: rgba(35, 148, 103, 0.22);
+  --glow-soft: rgba(35, 148, 103, 0.10);
+  --glass-bg: rgba(20, 34, 26, 0.65);
   --glass-border: rgba(180, 220, 200, 0.16);
   --glass-shadow: 0 12px 44px rgba(0, 0, 0, 0.45);
-  --glass-bg-fallback: rgba(18, 26, 22, 0.95);
+  --glass-bg-fallback: rgba(20, 34, 26, 0.95);
   --glass-blur: 18px;
 
   /* Contrast against --surface (#121A16): thumb 4.13:1, hover 7.79:1. */
@@ -117,6 +144,19 @@
   --color-primary-soft: var(--primary-soft);
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-soft: var(--terracotta-soft);
+  --color-terracotta-hover: var(--terracotta-hover);
+  --color-terracotta-fg: var(--terracotta-fg);
+  --color-sidebar-bg: var(--sidebar-bg);
+  --color-sidebar-surface: var(--sidebar-surface);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-text-secondary: var(--sidebar-text-secondary);
+  --color-sidebar-text-muted: var(--sidebar-text-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-text: var(--sidebar-active-text);
+  --color-sidebar-accent: var(--sidebar-accent);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);

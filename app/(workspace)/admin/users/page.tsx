@@ -500,7 +500,7 @@ export default function AdminUsersPage() {
           onClick={() => setViewMode("list")}
           className={`flex items-center gap-2 px-3.5 py-1.5 text-body-sm font-medium rounded-md transition-colors ${
             viewMode === "list"
-              ? "bg-primary text-white shadow-xs"
+              ? "bg-primary text-primary-fg shadow-xs"
               : "bg-surface text-text-secondary border border-border hover:bg-surface-muted"
           }`}
         >
@@ -512,7 +512,7 @@ export default function AdminUsersPage() {
           onClick={() => setViewMode("tree")}
           className={`flex items-center gap-2 px-3.5 py-1.5 text-body-sm font-medium rounded-md transition-colors ${
             viewMode === "tree"
-              ? "bg-primary text-white shadow-xs"
+              ? "bg-primary text-primary-fg shadow-xs"
               : "bg-surface text-text-secondary border border-border hover:bg-surface-muted"
           }`}
         >

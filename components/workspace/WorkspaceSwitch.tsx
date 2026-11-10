@@ -17,14 +17,18 @@ import { WORKSPACE_THUMB_LAYOUT_ID, transitionBase } from "@/lib/motion";
 export function WorkspaceSwitch({
   className = "",
   idPrefix = "sw-workspace",
+  variant = "default",
 }: {
   className?: string;
   idPrefix?: string;
+  variant?: "default" | "sidebar";
 }) {
   const { available, active, setActive, canSwitch } = useWorkspace();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   if (!canSwitch) return null;
+
+  const isSidebar = variant === "sidebar";
 
   const onKeyDown = (e: React.KeyboardEvent, index: number) => {
     let next: number | null = null;
@@ -45,7 +49,11 @@ export function WorkspaceSwitch({
     <div
       role="radiogroup"
       aria-label="Workspace"
-      className={`relative grid grid-cols-2 gap-1 p-1 rounded-md bg-surface-muted border border-border ${className}`}
+      className={`relative grid grid-cols-2 gap-1 p-1 rounded-md border ${
+        isSidebar
+          ? "bg-sidebar-surface border-sidebar-border"
+          : "bg-surface-muted border-border"
+      } ${className}`}
     >
       {available.map((workspace: Workspace, index: number) => {
         const selected = workspace === active;
@@ -66,7 +74,15 @@ export function WorkspaceSwitch({
               relative z-10 h-8 min-h-8 px-3 rounded-sm text-label font-medium cursor-pointer
               border-none bg-transparent transition-colors duration-fast
               focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--primary)]
-              ${selected ? "text-primary" : "text-text-secondary hover:text-text"}
+              ${
+                selected
+                  ? isSidebar
+                    ? "text-sidebar-active-text font-semibold"
+                    : "text-primary font-semibold"
+                  : isSidebar
+                    ? "text-sidebar-text-muted hover:text-sidebar-text"
+                    : "text-text-secondary hover:text-text"
+              }
             `}
           >
             {selected && (
@@ -74,7 +90,11 @@ export function WorkspaceSwitch({
                 layoutId={`${WORKSPACE_THUMB_LAYOUT_ID}-${idPrefix}`}
                 transition={transitionBase}
                 aria-hidden="true"
-                className="absolute inset-0 -z-10 rounded-sm bg-surface border border-border"
+                className={`absolute inset-0 -z-10 rounded-sm border ${
+                  isSidebar
+                    ? "bg-sidebar-active border-sidebar-border shadow-xs"
+                    : "bg-surface border border-border"
+                }`}
               />
             )}
             <span className="relative">{WORKSPACE_LABEL[workspace]}</span>

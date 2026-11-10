@@ -597,7 +597,7 @@ export default function AdminScannerSettingsPage() {
                 </div>
 
                 {/* Product Selection List */}
-                <div className="max-h-48 overflow-y-auto border border-border rounded-xl divide-y divide-border bg-surface">
+                <div className="max-h-48 overflow-y-auto sw-scroll border border-border rounded-xl divide-y divide-border bg-surface">
                   {activeProducts.map((p) => {
                     const isSelected = editingCondition.productIds.includes(p.id);
                     return (

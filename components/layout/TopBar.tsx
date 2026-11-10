@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTheme } from "../ThemeProvider";
 import { useAuth } from "@/components/AuthProvider";
+import { useCart } from "@/components/CartProvider";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { WorkspaceSwitch } from "@/components/workspace/WorkspaceSwitch";
 
@@ -12,7 +13,9 @@ export function TopBar() {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const { profile, signOut } = useAuth();
-  const { canSwitch } = useWorkspace();
+  const { active, canSwitch } = useWorkspace();
+  const { cart } = useCart();
+  const cartCount = active === "client" ? (cart?.items?.length ?? 0) : 0;
   const isClientCapable = Array.isArray(profile?.roles) && profile.roles.includes("client");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -57,22 +60,39 @@ export function TopBar() {
 
   return (
     <header className="flex items-center gap-4 h-15 px-4 md:px-[clamp(16px,3vw,32px)] glass border-x-0 border-t-0">
-      <span className="m-0 text-title tracking-[-0.01em] text-text">Swaraj Agrotech</span>
+      <span className="m-0 text-title tracking-[-0.01em] text-text font-display font-semibold">Swaraj Agrotech</span>
       {process.env.NEXT_PUBLIC_APP_VERSION && (
         <span className="inline-flex items-center h-5.5 px-2 rounded-full border border-border text-meta text-text-muted">
           v{process.env.NEXT_PUBLIC_APP_VERSION}
         </span>
       )}
 
+      {/* Theme 2: Search pill */}
+      <div className="hidden lg:flex items-center gap-2 h-9 px-3.5 rounded-full bg-surface-muted border border-border text-meta text-text-muted max-w-xs w-full ml-2">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text-muted shrink-0">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.35-4.35" />
+        </svg>
+        <span className="truncate">Search catalog, orders...</span>
+      </div>
+
       <div className="ml-auto flex items-center gap-2">
         <div className="mr-2">
-           <Link href="/cart" className="relative inline-flex items-center justify-center w-10 h-10 rounded-md text-text-secondary hover:bg-surface-muted hover:text-text transition-colors">
+           <Link
+             href="/cart"
+             aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"}
+             className="relative inline-flex items-center justify-center w-10 h-10 rounded-md text-text-secondary hover:bg-surface-muted hover:text-text transition-colors"
+           >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="9" cy="21" r="1" />
                 <circle cx="20" cy="21" r="1" />
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
               </svg>
-              {/* Optional: Add badge here if using useCart */}
+              {cartCount > 0 && (
+                <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-terracotta text-primary-fg text-meta font-bold leading-4 text-center">
+                  {cartCount > 9 ? "9+" : cartCount}
+                </span>
+              )}
            </Link>
         </div>
         <div
