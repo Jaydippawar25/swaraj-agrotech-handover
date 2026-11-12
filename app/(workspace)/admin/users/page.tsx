@@ -20,7 +20,6 @@ import { LoadMore } from "@/components/lists/LoadMore";
 import { useCursorList, type Page } from "@/components/lists/useCursorList";
 import { useDebounced, useUserSearch } from "@/components/lists/useUserSearch";
 import { SEARCH_MIN_LENGTH, searchSummary } from "@/lib/lists/pagination";
-import { NetworkTreeViewer } from "@/components/network/NetworkTreeViewer";
 import {
   displayName,
   manageLabel,
@@ -176,7 +175,6 @@ export default function AdminUsersPage() {
   const { user, profile } = useAuth();
   const { isSuperadmin } = useWorkspace();
 
-  const [viewMode, setViewMode] = useState<"list" | "tree">("list");
   const [search, setSearch] = useState("");
   const [toast, setToast] = useState<string | null>(null);
 
@@ -493,43 +491,6 @@ export default function AdminUsersPage() {
 
       {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
 
-      {/* View Mode Toggle: Clients List vs Network Tree */}
-      <div className="flex items-center gap-2 mb-6 border-b border-border pb-3">
-        <button
-          type="button"
-          onClick={() => setViewMode("list")}
-          className={`flex items-center gap-2 px-3.5 py-1.5 text-body-sm font-medium rounded-md transition-colors ${
-            viewMode === "list"
-              ? "bg-primary text-primary-fg shadow-xs"
-              : "bg-surface text-text-secondary border border-border hover:bg-surface-muted"
-          }`}
-        >
-          <span>📋</span>
-          <span>Clients List</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setViewMode("tree")}
-          className={`flex items-center gap-2 px-3.5 py-1.5 text-body-sm font-medium rounded-md transition-colors ${
-            viewMode === "tree"
-              ? "bg-primary text-primary-fg shadow-xs"
-              : "bg-surface text-text-secondary border border-border hover:bg-surface-muted"
-          }`}
-        >
-          <span>🌳</span>
-          <span>Network Tree</span>
-        </button>
-      </div>
-
-      {viewMode === "tree" ? (
-        <NetworkTreeViewer
-          onManageUser={(u) => {
-            setTarget({ uid: u.uid, name: u.name, email: u.email, status: u.status });
-            setModal("status");
-          }}
-        />
-      ) : (
-        <>
       <div className="mb-6 max-w-sm relative">
         <Input
           type="search"
@@ -759,8 +720,6 @@ export default function AdminUsersPage() {
           onLoadMore={list.loadMore}
           label="Load more users"
         />
-      )}
-      </>
       )}
 
       {/* Suspend / activate */}
