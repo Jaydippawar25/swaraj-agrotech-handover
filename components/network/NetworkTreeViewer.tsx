@@ -4,9 +4,10 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Input } from "@/components/ui/Input";
-import type { NetworkTreeNode } from "@/app/api/admin/users/tree/route";
+import type { NetworkTreeNode, SponsorOption } from "@/app/api/admin/users/tree/route";
 
 interface NetworkTreeViewerProps {
   onManageUser?: (user: { uid: string; name: string; email: string; status: string }) => void;
@@ -33,27 +34,37 @@ export function NetworkTreeViewer({ onManageUser }: NetworkTreeViewerProps) {
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [collapsedNodes, setCollapsedNodes] = useState<Record<string, boolean>>({});
+  const [isSuperadmin, setIsSuperadmin] = useState(false);
+  const [sponsorsList, setSponsorsList] = useState<SponsorOption[]>([]);
+  const [selectedRoot, setSelectedRoot] = useState("all");
 
-  const fetchTree = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    setError("");
-    try {
-      const token = await user.getIdToken();
-      const res = await fetch("/api/admin/users/tree", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load network tree");
-      setTreeData(data.tree);
-      setTotalCount(data.totalDownlineCount ?? 0);
-      setLevelsCount(data.levelsCount ?? 0);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load network tree");
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
+  const fetchTree = useCallback(
+    async (rootUid?: string) => {
+      if (!user) return;
+      setLoading(true);
+      setError("");
+      try {
+        const token = await user.getIdToken();
+        const rootParam = rootUid && rootUid !== "all" ? `?root=${encodeURIComponent(rootUid)}` : "";
+        const res = await fetch(`/api/admin/users/tree${rootParam}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load network tree");
+        setTreeData(data.tree);
+        setTotalCount(data.totalDownlineCount ?? 0);
+        setLevelsCount(data.levelsCount ?? 0);
+        setIsSuperadmin(Boolean(data.isSuperadmin));
+        setSponsorsList(Array.isArray(data.sponsorsList) ? data.sponsorsList : []);
+        if (data.selectedRoot) setSelectedRoot(data.selectedRoot);
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Failed to load network tree");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [user]
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -89,7 +100,8 @@ export function NetworkTreeViewer({ onManageUser }: NetworkTreeViewerProps) {
     setCollapsedNodes(collapsed);
   };
 
-  const levelBadge = (level: number) => {
+  const levelBadge = (level: number, isPlatform: boolean) => {
+    if (isPlatform) return <Badge variant="gold">Platform Root</Badge>;
     if (level === 0) return <Badge variant="gold">You (Root)</Badge>;
     if (level === 1) return <Badge variant="success">Direct (L1)</Badge>;
     if (level === 2) return <Badge variant="platinum">Level 2</Badge>;
@@ -100,6 +112,7 @@ export function NetworkTreeViewer({ onManageUser }: NetworkTreeViewerProps) {
   const renderNode = (node: NetworkTreeNode) => {
     const isCollapsed = Boolean(collapsedNodes[node.uid]);
     const hasChildren = node.children && node.children.length > 0;
+    const isPlatform = node.uid === "platform-root";
     const isRoot = node.level === 0;
 
     const query = searchQuery.trim().toLowerCase();
@@ -115,11 +128,13 @@ export function NetworkTreeViewer({ onManageUser }: NetworkTreeViewerProps) {
           className={`
             flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-lg border transition-all duration-fast
             ${
-              isRoot
-                ? "bg-primary-soft/40 border-primary/40 shadow-sm"
+              isPlatform
+                ? "bg-primary-soft/60 border-primary shadow-xs"
+                : isRoot
+                ? "bg-primary-soft/40 border-primary/40 shadow-xs"
                 : selfMatches
                 ? "bg-surface border-primary ring-2 ring-primary/20 shadow-md"
-                : "bg-surface border-border hover:border-border-strong hover:shadow-xs"
+                : "bg-surface border-border hover:border-text-muted hover:shadow-xs"
             }
           `}
         >
@@ -129,15 +144,17 @@ export function NetworkTreeViewer({ onManageUser }: NetworkTreeViewerProps) {
               className={`
                 w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0
                 ${
-                  isRoot
-                    ? "bg-primary text-white"
+                  isPlatform
+                    ? "bg-primary text-primary-fg"
+                    : isRoot
+                    ? "bg-primary text-primary-fg"
                     : node.level === 1
-                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                    ? "bg-primary-soft text-primary"
                     : "bg-surface-muted text-text-secondary"
                 }
               `}
             >
-              {isRoot ? "👑" : (node.name[0] || "U").toUpperCase()}
+              {isPlatform ? "🏢" : isRoot ? "👑" : (node.name[0] || "U").toUpperCase()}
             </div>
 
             <div className="flex flex-col min-w-0">
@@ -145,32 +162,30 @@ export function NetworkTreeViewer({ onManageUser }: NetworkTreeViewerProps) {
                 <span className="font-semibold text-text truncate max-w-[200px] sm:max-w-[280px]">
                   {node.name}
                 </span>
-                {levelBadge(node.level)}
+                {levelBadge(node.level, isPlatform)}
                 {node.rankName && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-surface-muted text-text-secondary font-medium">
+                  <span className="text-meta px-2 py-0.5 rounded-full bg-surface-muted text-text-secondary font-medium">
                     🏆 {node.rankName}
                   </span>
                 )}
-                <Badge variant={node.status === "active" ? "success" : "danger"}>
-                  {node.status === "active" ? "Active" : "Suspended"}
-                </Badge>
+                {!isPlatform && (
+                  <Badge variant={node.status === "active" ? "success" : "danger"}>
+                    {node.status === "active" ? "Active" : "Suspended"}
+                  </Badge>
+                )}
               </div>
 
               <div className="flex items-center gap-2 text-meta text-text-secondary mt-0.5 flex-wrap">
                 <span>{node.email || "No email"}</span>
-                {node.activeMembers > 0 && (
-                  <span>· {node.activeMembers} in team</span>
-                )}
-                {node.sponsorName && !isRoot && (
-                  <span>· Sponsor: {node.sponsorName}</span>
-                )}
+                {node.activeMembers > 0 && <span>· {node.activeMembers} in team</span>}
+                {node.sponsorName && !isRoot && <span>· Sponsor: {node.sponsorName}</span>}
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Manage user button if not self */}
-            {!isRoot && onManageUser && (
+            {/* Manage user button if not self and not platform */}
+            {!isRoot && !isPlatform && onManageUser && (
               <Button
                 type="button"
                 variant="outline"
@@ -198,8 +213,10 @@ export function NetworkTreeViewer({ onManageUser }: NetworkTreeViewerProps) {
                 className="flex items-center gap-1.5 text-meta font-medium px-2.5"
                 aria-label={isCollapsed ? "Expand children" : "Collapse children"}
               >
-                <span>{node.children.length} {node.children.length === 1 ? "downline" : "downlines"}</span>
-                <span className="text-xs">{isCollapsed ? "▶" : "▼"}</span>
+                <span>
+                  {node.children.length} {node.children.length === 1 ? "downline" : "downlines"}
+                </span>
+                <span className="text-meta">{isCollapsed ? "▶" : "▼"}</span>
               </Button>
             )}
           </div>
@@ -238,7 +255,7 @@ export function NetworkTreeViewer({ onManageUser }: NetworkTreeViewerProps) {
     return (
       <div className="p-6 rounded-lg bg-surface border border-border flex flex-col items-center justify-center text-center gap-3">
         <p className="text-danger font-medium m-0">{error}</p>
-        <Button variant="outline" size="sm" onClick={fetchTree}>
+        <Button variant="outline" size="sm" onClick={() => fetchTree(selectedRoot)}>
           Retry
         </Button>
       </div>
@@ -269,6 +286,31 @@ export function NetworkTreeViewer({ onManageUser }: NetworkTreeViewerProps) {
           </div>
         </div>
 
+        {/* Superadmin Root / Sponsor selector */}
+        {isSuperadmin && sponsorsList.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-meta text-text-secondary whitespace-nowrap font-medium">
+              View Network:
+            </span>
+            <select
+              value={selectedRoot}
+              onChange={(e) => {
+                const newRoot = e.target.value;
+                setSelectedRoot(newRoot);
+                fetchTree(newRoot);
+              }}
+              className="h-9 px-3 rounded-md bg-surface border border-border text-body-sm text-text font-medium focus-visible:outline-none focus-visible:shadow-focus-ring cursor-pointer"
+            >
+              <option value="all">🏢 Entire Platform Tree</option>
+              {sponsorsList.map((s) => (
+                <option key={s.uid} value={s.uid}>
+                  👤 {s.name} ({s.downlineCount} direct {s.downlineCount === 1 ? "downline" : "downlines"})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="flex items-center gap-2 flex-wrap">
           <div className="w-48 sm:w-64">
             <Input
@@ -289,19 +331,26 @@ export function NetworkTreeViewer({ onManageUser }: NetworkTreeViewerProps) {
       </div>
 
       {/* Hierarchical tree visualization */}
-      <div className="p-4 sm:p-6 rounded-xl bg-surface-subtle border border-border flex flex-col gap-3 overflow-x-auto">
-        {totalCount === 0 && treeData.children.length === 0 ? (
-          <div className="text-center py-10 flex flex-col items-center gap-2">
-            <div className="w-12 h-12 rounded-full bg-surface-muted flex items-center justify-center text-xl">
+      <div className="p-4 sm:p-6 rounded-xl bg-surface border border-border flex flex-col gap-3 overflow-x-auto sw-scroll">
+        {renderNode(filteredTree!)}
+
+        {/* Friendly empty downline helper for accounts with 0 referrals */}
+        {treeData.children.length === 0 && (
+          <div className="mt-4 p-8 rounded-xl bg-surface-muted/30 border border-dashed border-border flex flex-col items-center text-center gap-3">
+            <div className="w-12 h-12 rounded-full bg-surface-muted flex items-center justify-center text-2xl">
               🌱
             </div>
-            <p className="text-body font-medium text-text m-0">No network downline members yet</p>
-            <p className="text-meta text-text-secondary max-w-sm m-0">
-              When clients join with your invite link, they will appear here as your direct and downline network tree!
-            </p>
+            <div>
+              <h4 className="text-title font-semibold text-text m-0">No downline members yet</h4>
+              <p className="text-meta text-text-secondary max-w-md m-0 mt-1">
+                When new clients register with your invite link, they will appear here as your direct
+                (Level 1) and downline team members.
+              </p>
+            </div>
+            <LinkButton href="/admin/invites" variant="primary" size="sm">
+              ✉️ Create Invite Link
+            </LinkButton>
           </div>
-        ) : (
-          renderNode(filteredTree!)
         )}
       </div>
     </div>
