@@ -269,7 +269,11 @@ export default function AdminOverviewPage() {
             ? "What needs attention in your Special Admin network today."
             : "What needs attention today."
         }
-        action={<LinkButton href="/admin/products" variant="primary">Manage products</LinkButton>}
+        action={
+          isSuperadmin ? (
+            <LinkButton href="/admin/products" variant="primary">Manage products</LinkButton>
+          ) : undefined
+        }
       />
 
       {loadState === "loading" && (

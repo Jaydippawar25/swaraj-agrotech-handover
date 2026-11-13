@@ -111,6 +111,7 @@ export default function AdminProductsPage() {
   }, [authLoading, profile]);
 
   const openCreateModal = () => {
+    if (!superadmin) return;
     setEditingProduct(null);
     setName("");
     // UX §2.2: a new product starts with one empty size row.
@@ -151,6 +152,7 @@ export default function AdminProductsPage() {
   };
 
   const openEditModal = (p: Product) => {
+    if (!superadmin) return;
     setEditingProduct(p);
     setName(p.name);
     setSizeRows(rowsFromSizes(p.sizes));
@@ -185,7 +187,7 @@ export default function AdminProductsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile) return;
+    if (!profile || !superadmin) return;
     if (imageBusy || basesState !== "none") return;
 
     if (name.trim().length === 0) {
@@ -258,7 +260,7 @@ export default function AdminProductsPage() {
   };
 
   const handleConfirmToggle = async () => {
-    if (!confirmTarget) return;
+    if (!confirmTarget || !superadmin) return;
     setConfirmLoading(true);
     try {
       await sendProduct("PATCH", `/api/admin/products/${encodeURIComponent(confirmTarget.id)}`, {
@@ -280,12 +282,21 @@ export default function AdminProductsPage() {
         
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-2xl font-display font-semibold text-text m-0">Products</h1>
-            <p className="text-body text-text-secondary m-0 mt-1">Manage your catalog, pricing, and availability.</p>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-2xl font-display font-semibold text-text m-0">Products</h1>
+              {!superadmin && <Badge variant="silver">Read only</Badge>}
+            </div>
+            <p className="text-body text-text-secondary m-0 mt-1">
+              {superadmin
+                ? "Manage your catalog, pricing, and availability."
+                : "View platform products and availability. Managing catalog and base prices requires a Superadmin."}
+            </p>
           </div>
-          <Button variant="primary" onClick={openCreateModal}>
-            Add product
-          </Button>
+          {superadmin && (
+            <Button variant="primary" onClick={openCreateModal}>
+              Add product
+            </Button>
+          )}
         </div>
 
         {error ? (
@@ -307,10 +318,14 @@ export default function AdminProductsPage() {
               </svg>
             </div>
             <h3 className="text-base font-semibold text-text m-0">No products yet</h3>
-            <p className="text-body text-text-secondary mt-1 mb-5">Add your first product to get started.</p>
-            <Button variant="primary" onClick={openCreateModal}>
-              Add product
-            </Button>
+            <p className="text-body text-text-secondary mt-1 mb-5">
+              {superadmin ? "Add your first product to get started." : "No products have been added yet."}
+            </p>
+            {superadmin && (
+              <Button variant="primary" onClick={openCreateModal}>
+                Add product
+              </Button>
+            )}
           </div>
         ) : (
           <Table className="w-full">
@@ -322,7 +337,7 @@ export default function AdminProductsPage() {
                 <Th>Sizes</Th>
                 <Th align="right">GST</Th>
                 <Th className="w-28">Status</Th>
-                <Th align="right">Actions</Th>
+                {superadmin && <Th align="right">Actions</Th>}
               </Tr>
             </Thead>
             <Tbody>
@@ -339,7 +354,7 @@ export default function AdminProductsPage() {
                   </Td>
                   <Td label="Sizes">
                     <span className="font-medium text-text tabular-nums">{sizesCell(p.sizes)}</span>
-                    {waitingForBasePriceText(p.sizes) && (
+                    {superadmin && waitingForBasePriceText(p.sizes) && (
                       <span className="text-text-secondary"> · {waitingForBasePriceText(p.sizes)}</span>
                     )}
                   </Td>
@@ -356,18 +371,20 @@ export default function AdminProductsPage() {
                       <Badge variant="silver">Inactive</Badge>
                     )}
                   </Td>
-                  <Td label="Actions" align="right" className="whitespace-nowrap">
-                    <Button variant="ghost" onClick={() => openEditModal(p)} className="mr-2 text-primary hover:text-primary hover:bg-primary-soft">
-                      Edit
-                    </Button>
-                    <Button 
-                      variant="ghost" 
-                      onClick={() => setConfirmTarget(p)} 
-                      className={p.active ? "text-danger hover:text-danger hover:bg-[color-mix(in_oklab,var(--danger)_10%,transparent)]" : "text-text-secondary hover:text-text"}
-                    >
-                      {p.active ? "Deactivate" : "Reactivate"}
-                    </Button>
-                  </Td>
+                  {superadmin && (
+                    <Td label="Actions" align="right" className="whitespace-nowrap">
+                      <Button variant="ghost" onClick={() => openEditModal(p)} className="mr-2 text-primary hover:text-primary hover:bg-primary-soft">
+                        Edit
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        onClick={() => setConfirmTarget(p)} 
+                        className={p.active ? "text-danger hover:text-danger hover:bg-[color-mix(in_oklab,var(--danger)_10%,transparent)]" : "text-text-secondary hover:text-text"}
+                      >
+                        {p.active ? "Deactivate" : "Reactivate"}
+                      </Button>
+                    </Td>
+                  )}
                 </Tr>
               ))}
             </Tbody>
@@ -376,133 +393,136 @@ export default function AdminProductsPage() {
 
       </div>
       
-      {/* Create/Edit Modal */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => { if (!formLoading) setIsModalOpen(false); }}
-        dismissible={!formLoading}
-        title={editingProduct ? "Edit Product" : "Add Product"}
-        size="2xl"
-      >
-        <form onSubmit={handleSave} className="flex flex-col gap-4 mt-1">
-          {/* Row 1: Product Name, Category & Active Status */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
-            <div className="sm:col-span-6">
-              <Input
-                label="Product name"
-                placeholder="e.g. Organic Crop Booster"
-                value={name}
-                onChange={(e) => { setName(e.target.value); if(formError) setFormError(""); }}
-                required
-                disabled={formLoading}
-              />
-            </div>
-            <div className="sm:col-span-3">
-              <Input
-                label="Category"
-                placeholder="e.g. Fertilizer"
-                value={category}
-                onChange={(e) => { setCategory(e.target.value); if(formError) setFormError(""); }}
-                required
-                disabled={formLoading}
-              />
-            </div>
-            <div className="sm:col-span-3 pb-2.5">
-              <label className="text-label font-medium text-text cursor-pointer flex items-center gap-2 select-none">
-                <input 
-                  type="checkbox" 
-                  checked={active}
-                  onChange={(e) => setActive(e.target.checked)}
+      {/* Create/Edit Modal - Superadmin only */}
+      {superadmin && (
+        <Modal
+          isOpen={isModalOpen}
+          onClose={() => { if (!formLoading) setIsModalOpen(false); }}
+          dismissible={!formLoading}
+          title={editingProduct ? "Edit Product" : "Add Product"}
+          size="2xl"
+        >
+          <form onSubmit={handleSave} className="flex flex-col gap-4 mt-1">
+            {/* Row 1: Product Name, Category & Active Status */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+              <div className="sm:col-span-6">
+                <Input
+                  label="Product name"
+                  placeholder="e.g. Organic Crop Booster"
+                  value={name}
+                  onChange={(e) => { setName(e.target.value); if(formError) setFormError(""); }}
+                  required
                   disabled={formLoading}
-                  className="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer"
                 />
-                <span>Product is active</span>
-              </label>
+              </div>
+              <div className="sm:col-span-3">
+                <Input
+                  label="Category"
+                  placeholder="e.g. Fertilizer"
+                  value={category}
+                  onChange={(e) => { setCategory(e.target.value); if(formError) setFormError(""); }}
+                  required
+                  disabled={formLoading}
+                />
+              </div>
+              <div className="sm:col-span-3 pb-2.5">
+                <label className="text-label font-medium text-text cursor-pointer flex items-center gap-2 select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={active}
+                    onChange={(e) => setActive(e.target.checked)}
+                    disabled={formLoading}
+                    className="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer"
+                  />
+                  <span>Product is active</span>
+                </label>
+              </div>
             </div>
-          </div>
 
-          {/* Row 2: Product photo (optional) - individual row */}
-          <div className="w-full">
-            <ImageField
-              kind="product"
-              label="Product photo (optional)"
-              value={imageUrl}
-              onChange={(url) => { setImageUrl(url); if(formError) setFormError(""); }}
-              disabled={formLoading}
-              onBusyChange={setImageBusy}
-            />
-          </div>
-
-          {/* Row 3: Sizes & Pricing (Full Width across the dialog) */}
-          <div className="w-full">
-            <SizesEditor
-              rows={sizeRows}
-              onChange={(next) => { setSizeRows(next); if(formError) setFormError(""); }}
-              disabled={formLoading || basesState !== "none"}
-              withBase={superadmin}
-              gst={gst}
-              onGstChange={(v) => { setGst(v); if(formError) setFormError(""); }}
-            />
-          </div>
-
-
-          {basesState === "failed" && (
-            <div role="alert" className="text-body text-danger mt-1 p-3 bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] rounded-sm">
-              Couldn&apos;t load the base prices. Close and try again.
+            {/* Row 2: Product photo (optional) - individual row */}
+            <div className="w-full">
+              <ImageField
+                kind="product"
+                label="Product photo (optional)"
+                value={imageUrl}
+                onChange={(url) => { setImageUrl(url); if(formError) setFormError(""); }}
+                disabled={formLoading}
+                onBusyChange={setImageBusy}
+              />
             </div>
-          )}
 
-          {formError && (
-            <div role="alert" className="text-body text-danger mt-1 p-3 bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] rounded-sm">
-              {formError}
+            {/* Row 3: Sizes & Pricing (Full Width across the dialog) */}
+            <div className="w-full">
+              <SizesEditor
+                rows={sizeRows}
+                onChange={(next) => { setSizeRows(next); if(formError) setFormError(""); }}
+                disabled={formLoading || basesState !== "none"}
+                withBase={superadmin}
+                gst={gst}
+                onGstChange={(v) => { setGst(v); if(formError) setFormError(""); }}
+              />
             </div>
-          )}
 
-          {imageBusy && (
-            <p id="sw-product-image-wait" className="m-0 text-meta text-text-secondary text-right">
-              Wait for the photo to finish uploading.
+            {basesState === "failed" && (
+              <div role="alert" className="text-body text-danger mt-1 p-3 bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] rounded-sm">
+                Couldn&apos;t load the base prices. Close and try again.
+              </div>
+            )}
+
+            {formError && (
+              <div role="alert" className="text-body text-danger mt-1 p-3 bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] rounded-sm">
+                {formError}
+              </div>
+            )}
+
+            {imageBusy && (
+              <p id="sw-product-image-wait" className="m-0 text-meta text-text-secondary text-right">
+                Wait for the photo to finish uploading.
+              </p>
+            )}
+
+            <div className="flex justify-end gap-3 mt-2 pt-3 border-t border-border">
+              <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} disabled={formLoading}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={formLoading || imageBusy || basesState !== "none" || name.trim().length === 0 || !sizesCheck.ok || !gstCheck.ok || category.trim().length === 0}
+                aria-describedby={imageBusy ? "sw-product-image-wait" : undefined}
+              >
+                {formLoading ? "Saving..." : (editingProduct ? "Save changes" : "Add product")}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Confirm Deactivate/Reactivate Modal - Superadmin only */}
+      {superadmin && (
+        <Modal 
+          isOpen={!!confirmTarget}
+          onClose={() => { if (!confirmLoading) setConfirmTarget(null); }}
+          dismissible={!confirmLoading}
+          title={confirmTarget?.active ? "Deactivate product" : "Reactivate product"}
+        >
+          <div className="flex flex-col gap-4 mt-2">
+            <p className="text-body text-text-secondary m-0 leading-relaxed">
+              {confirmTarget?.active 
+                ? `Deactivate "${confirmTarget.name}"? Customers won't see it until you reactivate it.` 
+                : `Reactivate "${confirmTarget?.name}"? It will become visible to customers again.`}
             </p>
-          )}
-
-          <div className="flex justify-end gap-3 mt-2 pt-3 border-t border-border">
-            <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} disabled={formLoading}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={formLoading || imageBusy || basesState !== "none" || name.trim().length === 0 || !sizesCheck.ok || !gstCheck.ok || category.trim().length === 0}
-              aria-describedby={imageBusy ? "sw-product-image-wait" : undefined}
-            >
-              {formLoading ? "Saving..." : (editingProduct ? "Save changes" : "Add product")}
-            </Button>
+            <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-border">
+              <Button type="button" variant="ghost" onClick={() => setConfirmTarget(null)} disabled={confirmLoading}>
+                Cancel
+              </Button>
+              <Button type="button" variant="primary" onClick={handleConfirmToggle} disabled={confirmLoading}>
+                {confirmLoading ? "Working..." : (confirmTarget?.active ? "Deactivate" : "Reactivate")}
+              </Button>
+            </div>
           </div>
-        </form>
-      </Modal>
-
-      {/* Confirm Deactivate/Reactivate Modal */}
-      <Modal 
-        isOpen={!!confirmTarget}
-        onClose={() => { if (!confirmLoading) setConfirmTarget(null); }}
-        dismissible={!confirmLoading}
-        title={confirmTarget?.active ? "Deactivate product" : "Reactivate product"}
-      >
-        <div className="flex flex-col gap-4 mt-2">
-          <p className="text-body text-text-secondary m-0 leading-relaxed">
-            {confirmTarget?.active 
-              ? `Deactivate "${confirmTarget.name}"? Customers won't see it until you reactivate it.` 
-              : `Reactivate "${confirmTarget?.name}"? It will become visible to customers again.`}
-          </p>
-          <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-border">
-            <Button type="button" variant="ghost" onClick={() => setConfirmTarget(null)} disabled={confirmLoading}>
-              Cancel
-            </Button>
-            <Button type="button" variant="primary" onClick={handleConfirmToggle} disabled={confirmLoading}>
-              {confirmLoading ? "Working..." : (confirmTarget?.active ? "Deactivate" : "Reactivate")}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+        </Modal>
+      )}
 
       <Toast isOpen={!!toastMessage} title={toastMessage} onClose={() => setToastMessage("")} />
     </>
