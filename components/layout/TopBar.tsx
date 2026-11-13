@@ -52,7 +52,7 @@ export function TopBar() {
     if (profile.roles?.includes("superadmin")) {
       roleLabel = "Superadmin";
     } else if (profile.roles?.includes("admin")) {
-      roleLabel = "Admin";
+      roleLabel = "Special Admin";
     } else {
       roleLabel = "Client";
     }

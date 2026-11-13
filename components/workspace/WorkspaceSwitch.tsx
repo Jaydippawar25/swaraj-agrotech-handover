@@ -23,12 +23,19 @@ export function WorkspaceSwitch({
   idPrefix?: string;
   variant?: "default" | "sidebar";
 }) {
-  const { available, active, setActive, canSwitch } = useWorkspace();
+  const { available, active, setActive, canSwitch, isSuperadmin } = useWorkspace();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   if (!canSwitch) return null;
 
   const isSidebar = variant === "sidebar";
+
+  const getWorkspaceLabel = (ws: Workspace) => {
+    if (ws === "admin") {
+      return isSuperadmin ? "Admin" : "Special Admin";
+    }
+    return WORKSPACE_LABEL[ws];
+  };
 
   const onKeyDown = (e: React.KeyboardEvent, index: number) => {
     let next: number | null = null;
@@ -71,7 +78,7 @@ export function WorkspaceSwitch({
             onClick={() => setActive(workspace)}
             onKeyDown={(e) => onKeyDown(e, index)}
             className={`
-              relative z-10 h-8 min-h-8 px-3 rounded-sm text-label font-medium cursor-pointer
+              relative z-10 h-8 min-h-8 px-2 rounded-sm text-label font-medium cursor-pointer
               border-none bg-transparent transition-colors duration-fast
               focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--primary)]
               ${
@@ -97,7 +104,9 @@ export function WorkspaceSwitch({
                 }`}
               />
             )}
-            <span className="relative">{WORKSPACE_LABEL[workspace]}</span>
+            <span className="relative whitespace-nowrap text-ellipsis overflow-hidden px-1">
+              {getWorkspaceLabel(workspace)}
+            </span>
           </button>
         );
       })}

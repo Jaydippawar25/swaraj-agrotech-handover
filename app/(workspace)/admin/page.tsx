@@ -13,6 +13,7 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
+import { SpecialAdminBadge } from "@/components/ranks/RankBits";
 import { staggerContainer, staggerItem } from "@/lib/motion";
 import { fyLabel } from "@/lib/fy";
 
@@ -257,8 +258,17 @@ export default function AdminOverviewPage() {
   return (
     <div className="w-full">
       <PageHeader
-        title="Overview"
-        description="What needs attention today."
+        title={
+          <span className="inline-flex items-center gap-2.5">
+            Overview
+            {!isSuperadmin && <SpecialAdminBadge />}
+          </span>
+        }
+        description={
+          !isSuperadmin
+            ? "What needs attention in your Special Admin network today."
+            : "What needs attention today."
+        }
         action={<LinkButton href="/admin/products" variant="primary">Manage products</LinkButton>}
       />
 

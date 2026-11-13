@@ -481,11 +481,16 @@ export default function AdminUsersPage() {
   return (
     <div className="w-full">
       <PageHeader
-        title="Clients / Users"
+        title={
+          <span className="inline-flex items-center gap-2.5">
+            Clients / Users
+            {!isSuperadmin && <SpecialAdminBadge />}
+          </span>
+        }
         description={
           isSuperadmin
             ? "Suspend accounts, change roles and reassign sponsors across the platform."
-            : "Your client network and downline team. Role and sponsor changes require a Superadmin."
+            : "Your Special Admin client network and downline team. Role and sponsor changes require a Superadmin."
         }
       />
 

@@ -25,7 +25,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   const groups = navFor(active, profile?.roles);
 
   // The rail header names the workspace the user is in.
-  const workspaceName = active === "admin" ? (isSuperadmin ? "Superadmin" : "Admin") : "Client";
+  const workspaceName = active === "admin" ? (isSuperadmin ? "Superadmin" : "Special Admin") : "Client";
 
   const renderItem = (item: NavItem) => {
     const isActive = isNavItemActive(item, pathname);

@@ -14,7 +14,7 @@ export function PageHeader({
   actionInline = false,
   className = "",
 }: {
-  title: string;
+  title: React.ReactNode;
   description?: React.ReactNode;
   action?: React.ReactNode;
   /**
