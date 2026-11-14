@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
 import { Toast } from "@/components/ui/Toast";
@@ -19,24 +20,16 @@ import { formatCataloguePaise } from "@/lib/catalogue-price";
 import { formatPaise } from "@/lib/money";
 import { LoadMore } from "@/components/lists/LoadMore";
 import { useCursorList, type Page } from "@/components/lists/useCursorList";
+import type { Address, OrderItem } from "@/lib/types";
 
 /**
- * Order management (M5.1b §7.7 / I-27 — the last of the browser dialogs).
+ * Order management (M5.1b §7.7 / I-27).
  *
- * `confirm()` and `alert()` are gone. A delivery change is confirmed in a
- * `Modal` and reported with a `Toast`, matching every other admin screen.
- *
- * **Marking an order delivered is not a cosmetic change**: it releases the
- * commission for the whole sponsor chain and records the delivery statistics, and there is
- * no undo. The confirmation says so in as many words.
- *
- * M5.2 P4 (SI-11): an admin confirms delivery on the buyer's behalf — except on
- * an order the admin sold themselves, where they are the seller and the server
- * refuses it. The row says so rather than offering a button that would fail.
- *
- * M5.2 P5 (SI-12): a superadmin can refund a paid order before delivery. It is
- * a recorded mock refund until M7; the dialog requires a reason and says that
- * the order's commission will be reversed. The server decides eligibility.
+ * Superadmin order status control:
+ * - Mark paid, shipped, delivered, cancelled, refunded.
+ * - Manage order details modal for inspecting items, address, and overriding statuses.
+ * - Marking delivered releases commission for the sponsor chain and records delivery statistics.
+ * - Special admins (admin role) have read-only visibility into orders.
  */
 
 const REASON_MIN = 3;
@@ -47,12 +40,16 @@ const isRefundable = (order: OrderRow) =>
 
 interface OrderRow {
   id: string;
-  createdAt?: number;
+  createdAt?: number | string;
   buyerId: string;
   sellerId: string;
   amountPaise: number;
   status: string;
   deliveryStatus?: string;
+  items?: OrderItem[];
+  shippingAddressSnapshot?: Address;
+  paymentMethod?: string;
+  adminNote?: string;
 }
 
 type LoadState = "loading" | "ready" | "error";
@@ -63,9 +60,7 @@ export default function AdminOrdersPage() {
   const { isSuperadmin } = useWorkspace();
   const searchParams = useSearchParams();
 
-  // The overview's "N orders awaiting dispatch" item links here with
-  // ?status=paid (§7.1). /api/admin/orders already supports status and
-  // deliveryStatus filters; this just forwards them.
+  // The overview's "N orders awaiting dispatch" item links here with ?status=paid
   const statusFilter = searchParams.get("status");
   const deliveryStatusFilter = searchParams.get("deliveryStatus");
 
@@ -74,6 +69,7 @@ export default function AdminOrdersPage() {
   const [modalError, setModalError] = useState("");
   const [toast, setToast] = useState<string | null>(null);
 
+  // Refund dialog
   const [refundTarget, setRefundTarget] = useState<OrderRow | null>(null);
   const [refundReason, setRefundReason] = useState("");
   const [refunding, setRefunding] = useState(false);
@@ -81,9 +77,24 @@ export default function AdminOrdersPage() {
   const reasonLength = refundReason.trim().length;
   const reasonValid = reasonLength >= REASON_MIN && reasonLength <= REASON_MAX;
 
-  // M6.1 B6 (I-42): the list is paged on the server. The filters are part of
-  // the list key, so a new filter loads page 1; every action reloads page 1
-  // with the same filter rather than patching the loaded rows.
+  // Superadmin Manage Order Modal
+  const [manageTarget, setManageTarget] = useState<OrderRow | null>(null);
+  const [manageDelivery, setManageDelivery] = useState<string>("pending");
+  const [managePayment, setManagePayment] = useState<string>("pending");
+  const [manageReason, setManageReason] = useState<string>("");
+  const [updatingStatus, setUpdatingStatus] = useState<boolean>(false);
+  const [manageError, setManageError] = useState<string>("");
+
+  // Quick Action: Mark Paid
+  const [markPaidTarget, setMarkPaidTarget] = useState<OrderRow | null>(null);
+  const [markingPaid, setMarkPaid] = useState<boolean>(false);
+  const [markPaidError, setMarkPaidError] = useState<string>("");
+
+  // Quick Action: Cancel
+  const [cancelTarget, setCancelTarget] = useState<OrderRow | null>(null);
+  const [cancelling, setCancelling] = useState<boolean>(false);
+  const [cancelError, setCancelError] = useState<string>("");
+
   const fetchPage = useCallback(
     async (cursor: string | null): Promise<Page<OrderRow>> => {
       if (!user) throw new Error("You are not signed in.");
@@ -109,7 +120,7 @@ export default function AdminOrdersPage() {
   const fetchOrders = list.reload;
 
   const closeModal = () => {
-    if (submitting) return; // delivered releases commission and records the delivery statistics
+    if (submitting) return;
     setPending(null);
     setModalError("");
   };
@@ -130,8 +141,6 @@ export default function AdminOrdersPage() {
 
       setToast(pending.next === "shipped" ? "Order marked shipped." : "Delivery confirmed.");
       closeModal();
-      // Re-fetch rather than patching locally: marking delivered also moves
-      // commission and delivery-statistics state, so the row is no longer ours to guess at.
       await fetchOrders();
     } catch (err: unknown) {
       setModalError(err instanceof Error ? err.message : "Couldn't update that order.");
@@ -147,7 +156,7 @@ export default function AdminOrdersPage() {
   };
 
   const closeRefund = () => {
-    if (refunding) return; // a refund reverses commission; never abandon it mid-flight
+    if (refunding) return;
     setRefundTarget(null);
     setRefundError("");
   };
@@ -172,6 +181,102 @@ export default function AdminOrdersPage() {
       setRefundError(err instanceof Error ? err.message : "Couldn't refund that order.");
     } finally {
       setRefunding(false);
+    }
+  };
+
+  const openManage = (order: OrderRow) => {
+    setManageTarget(order);
+    setManageDelivery(order.deliveryStatus || "pending");
+    setManagePayment(order.status || "pending");
+    setManageReason(order.adminNote || "");
+    setManageError("");
+  };
+
+  const closeManage = () => {
+    if (updatingStatus) return;
+    setManageTarget(null);
+    setManageError("");
+  };
+
+  const submitStatusUpdate = async () => {
+    if (!user || !manageTarget) return;
+    setUpdatingStatus(true);
+    setManageError("");
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/admin/orders/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          orderId: manageTarget.id,
+          deliveryStatus: manageDelivery,
+          paymentStatus: managePayment,
+          reason: manageReason.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update order status");
+      setToast(`Order ${manageTarget.id.slice(0, 12)} status updated.`);
+      closeManage();
+      await fetchOrders();
+    } catch (err: unknown) {
+      setManageError(err instanceof Error ? err.message : "Failed to update order status");
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
+  const submitMarkPaid = async () => {
+    if (!user || !markPaidTarget) return;
+    setMarkPaid(true);
+    setMarkPaidError("");
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/admin/orders/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          orderId: markPaidTarget.id,
+          paymentStatus: "paid",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to mark order as paid");
+      setToast(`Order ${markPaidTarget.id.slice(0, 12)} marked as paid.`);
+      setMarkPaidTarget(null);
+      await fetchOrders();
+    } catch (err: unknown) {
+      setMarkPaidError(err instanceof Error ? err.message : "Failed to mark order as paid");
+    } finally {
+      setMarkPaid(false);
+    }
+  };
+
+  const submitCancel = async () => {
+    if (!user || !cancelTarget) return;
+    setCancelling(true);
+    setCancelError("");
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/admin/orders/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          orderId: cancelTarget.id,
+          deliveryStatus: "cancelled",
+          paymentStatus: "cancelled",
+          reason: "Cancelled by superadmin",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to cancel order");
+      setToast(`Order ${cancelTarget.id.slice(0, 12)} cancelled.`);
+      setCancelTarget(null);
+      await fetchOrders();
+    } catch (err: unknown) {
+      setCancelError(err instanceof Error ? err.message : "Failed to cancel order");
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -249,41 +354,87 @@ export default function AdminOrdersPage() {
                   <OrderStatusBadge status={order.status} />
                 </Td>
                 <Td label="Delivery">
-                  <Badge variant={order.deliveryStatus === "delivered" ? "success" : "warning"}>
+                  <Badge
+                    variant={
+                      order.deliveryStatus === "delivered"
+                        ? "success"
+                        : order.deliveryStatus === "cancelled"
+                        ? "danger"
+                        : order.deliveryStatus === "shipped"
+                        ? "gold"
+                        : "warning"
+                    }
+                  >
                     {order.deliveryStatus ?? "unknown"}
                   </Badge>
                 </Td>
                 <Td label="Actions" align="right">
-                  <span className="flex gap-2 justify-end flex-wrap">
-                    {isSuperadmin && order.status === "paid" && order.deliveryStatus === "pending" && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setPending({ order, next: "shipped" })}
-                      >
-                        Mark shipped
-                      </Button>
+                  <span className="flex gap-2 justify-end flex-wrap items-center">
+                    {isSuperadmin && (
+                      <>
+                        {order.status === "pending" && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setMarkPaidTarget(order);
+                                setMarkPaidError("");
+                              }}
+                            >
+                              Mark paid
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-danger hover:text-danger"
+                              onClick={() => {
+                                setCancelTarget(order);
+                                setCancelError("");
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </>
+                        )}
+                        {order.status === "paid" && order.deliveryStatus === "pending" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setPending({ order, next: "shipped" })}
+                          >
+                            Mark shipped
+                          </Button>
+                        )}
+                        {order.status === "paid" && order.deliveryStatus === "shipped" && order.sellerId !== user?.uid && (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            onClick={() => setPending({ order, next: "delivered" })}
+                          >
+                            Confirm delivery
+                          </Button>
+                        )}
+                        {order.status === "paid" && order.deliveryStatus === "shipped" && order.sellerId === user?.uid && (
+                          <span className="text-meta text-text-muted">
+                            Your own sale
+                          </span>
+                        )}
+                        {isRefundable(order) && (
+                          <Button size="sm" variant="outline" onClick={() => openRefund(order)}>
+                            Refund
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openManage(order)}
+                        >
+                          Manage
+                        </Button>
+                      </>
                     )}
-                    {isSuperadmin && order.status === "paid" && order.deliveryStatus === "shipped" && order.sellerId !== user?.uid && (
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        onClick={() => setPending({ order, next: "delivered" })}
-                      >
-                        Confirm delivery
-                      </Button>
-                    )}
-                    {isSuperadmin && order.status === "paid" && order.deliveryStatus === "shipped" && order.sellerId === user?.uid && (
-                      <span className="text-meta text-text-muted">
-                        Your own sale — the buyer or another admin confirms
-                      </span>
-                    )}
-                    {isSuperadmin && isRefundable(order) && (
-                      <Button size="sm" variant="outline" onClick={() => openRefund(order)}>
-                        Refund
-                      </Button>
-                    )}
-                    {(!isSuperadmin || !(order.status === "paid" && order.deliveryStatus !== "delivered")) && !(isSuperadmin && isRefundable(order)) && (
+                    {!isSuperadmin && (
                       <span className="text-text-muted">—</span>
                     )}
                   </span>
@@ -305,6 +456,7 @@ export default function AdminOrdersPage() {
         />
       )}
 
+      {/* Delivery Confirmation Modal */}
       <Modal
         isOpen={pending !== null}
         onClose={closeModal}
@@ -334,6 +486,66 @@ export default function AdminOrdersPage() {
           </p>
         )}
       </Modal>
+
+      {/* Mark Paid Confirmation Modal */}
+      <Modal
+        isOpen={markPaidTarget !== null}
+        onClose={() => !markingPaid && setMarkPaidTarget(null)}
+        dismissible={!markingPaid}
+        title="Mark this order as paid?"
+        description={
+          markPaidTarget
+            ? `Order ${markPaidTarget.id.slice(0, 12)} for ${formatPaise(markPaidTarget.amountPaise)} will be marked as paid. This will also initialize pending commissions for the sponsor chain.`
+            : undefined
+        }
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setMarkPaidTarget(null)} disabled={markingPaid}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={submitMarkPaid} loading={markingPaid}>
+              Mark Paid
+            </Button>
+          </>
+        }
+      >
+        {markPaidError && (
+          <p role="alert" className="m-0 mt-3 text-body text-danger">
+            {markPaidError}
+          </p>
+        )}
+      </Modal>
+
+      {/* Cancel Order Confirmation Modal */}
+      <Modal
+        isOpen={cancelTarget !== null}
+        onClose={() => !cancelling && setCancelTarget(null)}
+        dismissible={!cancelling}
+        title="Cancel this order?"
+        description={
+          cancelTarget
+            ? `Order ${cancelTarget.id.slice(0, 12)} will be marked as cancelled.`
+            : undefined
+        }
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setCancelTarget(null)} disabled={cancelling}>
+              Keep Order
+            </Button>
+            <Button variant="danger" onClick={submitCancel} loading={cancelling}>
+              Cancel Order
+            </Button>
+          </>
+        }
+      >
+        {cancelError && (
+          <p role="alert" className="m-0 mt-3 text-body text-danger">
+            {cancelError}
+          </p>
+        )}
+      </Modal>
+
+      {/* Refund Modal */}
       <Modal
         isOpen={refundTarget !== null}
         onClose={closeRefund}
@@ -385,6 +597,145 @@ export default function AdminOrdersPage() {
           <p role="alert" className="m-0 mt-3 text-body text-danger">
             {refundError}
           </p>
+        )}
+      </Modal>
+
+      {/* Superadmin Manage Order Modal */}
+      <Modal
+        isOpen={manageTarget !== null}
+        onClose={closeManage}
+        dismissible={!updatingStatus}
+        title={`Manage Order #${manageTarget?.id.slice(0, 12)}`}
+        description="Update order delivery and payment status, or record notes."
+        actions={
+          <>
+            <Button variant="ghost" onClick={closeManage} disabled={updatingStatus}>
+              Close
+            </Button>
+            <Button variant="primary" onClick={submitStatusUpdate} loading={updatingStatus}>
+              Save Status
+            </Button>
+          </>
+        }
+      >
+        {manageTarget && (
+          <div className="mt-4 flex flex-col gap-4 text-left">
+            {/* Quick summary cards */}
+            <div className="grid grid-cols-2 gap-3 p-3 bg-surface-muted rounded-md text-meta">
+              <div>
+                <span className="text-text-muted block">Amount:</span>
+                <span className="font-semibold text-text tabular-nums">{formatPaise(manageTarget.amountPaise)}</span>
+              </div>
+              <div>
+                <span className="text-text-muted block">Current Status:</span>
+                <span className="font-semibold capitalize text-text">
+                  {manageTarget.status} / {manageTarget.deliveryStatus || "pending"}
+                </span>
+              </div>
+              <div>
+                <span className="text-text-muted block">Buyer ID:</span>
+                <span className="font-mono text-text">{manageTarget.buyerId.slice(0, 12)}</span>
+              </div>
+              <div>
+                <span className="text-text-muted block">Seller ID:</span>
+                <span className="font-mono text-text">{manageTarget.sellerId.slice(0, 12)}</span>
+              </div>
+            </div>
+
+            {/* Shipping details if available */}
+            {manageTarget.shippingAddressSnapshot && (
+              <div className="p-3 bg-surface border border-border rounded-md text-meta">
+                <span className="text-text-muted font-medium block mb-1">Shipping To:</span>
+                <p className="m-0 text-text">
+                  <span className="font-medium">{manageTarget.shippingAddressSnapshot.name}</span>{" "}
+                  {manageTarget.shippingAddressSnapshot.phone && `(${manageTarget.shippingAddressSnapshot.phone})`}
+                </p>
+                <p className="m-0 text-text-secondary">
+                  {manageTarget.shippingAddressSnapshot.street}, {manageTarget.shippingAddressSnapshot.city},{" "}
+                  {manageTarget.shippingAddressSnapshot.state} - {manageTarget.shippingAddressSnapshot.postalCode}
+                </p>
+              </div>
+            )}
+
+            {/* Items list if available */}
+            {manageTarget.items && manageTarget.items.length > 0 && (
+              <div className="border border-border rounded-md divide-y divide-border text-meta">
+                <div className="p-2 bg-surface-muted font-medium text-text-secondary">
+                  Items in Order ({manageTarget.items.length})
+                </div>
+                {manageTarget.items.map((item, idx) => (
+                  <div key={idx} className="p-2.5 flex justify-between items-center">
+                    <div>
+                      <p className="m-0 font-medium text-text">{item.nameSnapshot}</p>
+                      {item.sizeLabelSnapshot && (
+                        <span className="text-meta text-text-muted">{item.sizeLabelSnapshot}</span>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      <span className="tabular-nums font-mono text-text">
+                        Qty: {item.qty} × {formatPaise(item.pricePaiseSnapshot || item.unitPricePaiseSnapshot || 0)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Status Selectors */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <Select
+                label="Delivery Status"
+                value={manageDelivery}
+                onChange={(e) => setManageDelivery(e.target.value)}
+                disabled={updatingStatus}
+              >
+                <option value="pending">Pending (Awaiting dispatch)</option>
+                <option value="shipped">Shipped (In transit)</option>
+                <option value="delivered">Delivered (Completed)</option>
+                <option value="cancelled">Cancelled</option>
+              </Select>
+
+              <Select
+                label="Payment Status"
+                value={managePayment}
+                onChange={(e) => setManagePayment(e.target.value)}
+                disabled={updatingStatus}
+              >
+                <option value="pending">Pending Payment</option>
+                <option value="paid">Paid</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="refunded">Refunded</option>
+              </Select>
+            </div>
+
+            {/* Note on commission / delivery release */}
+            {manageDelivery === "delivered" && (
+              <p className="m-0 text-meta text-primary bg-primary-soft p-2.5 rounded-md">
+                ℹ️ Confirming delivery releases commissions to the sponsor chain and records delivery statistics.
+              </p>
+            )}
+
+            {managePayment === "paid" && manageTarget.status !== "paid" && (
+              <p className="m-0 text-meta text-primary bg-primary-soft p-2.5 rounded-md">
+                ℹ️ Marking as paid will initialize pending commissions for the sponsor chain.
+              </p>
+            )}
+
+            <Textarea
+              label="Admin Note / Reason (optional)"
+              value={manageReason}
+              onChange={(e) => setManageReason(e.target.value)}
+              placeholder="e.g. Verified payment via offline check / Delivered by local courier"
+              disabled={updatingStatus}
+              maxLength={200}
+            />
+
+            {manageError && (
+              <p role="alert" className="m-0 text-body text-danger">
+                {manageError}
+              </p>
+            )}
+          </div>
         )}
       </Modal>
     </div>

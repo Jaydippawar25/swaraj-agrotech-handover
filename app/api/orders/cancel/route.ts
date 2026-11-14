@@ -63,7 +63,8 @@ export async function POST(request: Request) {
       const orderData = orderDoc.data()!;
 
       // Authorization
-      if (orderData.buyerId !== uid && orderData.sellerId !== uid) {
+      const isSuperadmin = caller.profile.roles.includes("superadmin");
+      if (orderData.buyerId !== uid && orderData.sellerId !== uid && !isSuperadmin) {
         throw new CancelRefusal("Unauthorized. You are not the buyer or seller of this order.", 403);
       }
 
