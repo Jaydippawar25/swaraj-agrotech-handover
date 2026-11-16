@@ -157,6 +157,7 @@ export default function AdminCommissionPage() {
               <Input
                 label="Stage 1: Direct Referral Commission (%)"
                 type="number"
+                inputMode="numeric"
                 step="1"
                 min={0}
                 max={100}
@@ -178,6 +179,7 @@ export default function AdminCommissionPage() {
               <Input
                 label="Stage 2: Chain Completion Bonus (%)"
                 type="number"
+                inputMode="numeric"
                 step="1"
                 min={0}
                 max={100}
@@ -199,6 +201,7 @@ export default function AdminCommissionPage() {
               <Input
                 label="Chain Completion Depth (Active Members)"
                 type="number"
+                inputMode="numeric"
                 step="1"
                 min={1}
                 max={10}
@@ -220,6 +223,7 @@ export default function AdminCommissionPage() {
               <Input
                 label="Overall Commission Pool Cap (%)"
                 type="number"
+                inputMode="numeric"
                 step="1"
                 min={0}
                 max={100}

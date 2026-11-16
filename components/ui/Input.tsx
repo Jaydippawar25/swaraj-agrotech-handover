@@ -31,6 +31,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           className={`
             h-10 px-3 rounded-md font-sans text-body outline-none
             transition-[border-color,box-shadow] duration-fast ease-out
+            [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-inner-spin-button]:m-0
             ${
               disabled
                 ? "bg-surface-muted border border-border text-text-muted cursor-not-allowed"
