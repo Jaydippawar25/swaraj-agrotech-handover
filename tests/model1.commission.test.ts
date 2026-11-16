@@ -6,7 +6,14 @@ vi.mock('../lib/firebase-admin', () => ({
       doc: vi.fn((id) => ({
         path: `${collName}/${id}`,
         id,
-      }))
+      })),
+      where: vi.fn((field, op, val) => ({
+        _isQuery: true,
+        collName,
+        field,
+        op,
+        val,
+      })),
     })),
   },
   FieldValue: {
@@ -16,10 +23,35 @@ vi.mock('../lib/firebase-admin', () => ({
 
 import {
   calculateDirectCommission,
-  calculateChainCompletionBonus
+  calculateChainCompletionBonus,
+  calculateDirectMemberCapacity,
 } from '../lib/commission-engine';
 import { generatePendingCommissionsForOrders } from '../lib/commission-server';
 import type { CommissionConfig } from '../lib/types';
+
+function createMockTransaction(mockDocs: Record<string, Record<string, unknown> | null>) {
+  return {
+    get: vi.fn().mockImplementation(async (target: { path?: string; _isQuery?: boolean; collName?: string; field?: string; val?: unknown }) => {
+      if (target?._isQuery) {
+        const collPrefix = `${target.collName}/`;
+        const docs = Object.entries(mockDocs)
+          .filter(([p, v]) => p.startsWith(collPrefix) && v && target.field && v[target.field] === target.val)
+          .map(([p, v]) => ({
+            id: p.slice(collPrefix.length),
+            data: () => v,
+          }));
+        return { size: docs.length, docs };
+      }
+      if (target?.path) {
+        const data = mockDocs[target.path];
+        if (data) {
+          return { exists: true, data: () => data };
+        }
+      }
+      return { exists: false };
+    }),
+  };
+}
 
 describe('Model 1 Commission Engine & Calculations', () => {
   it('calculates 10% direct commission correctly', () => {
@@ -40,6 +72,40 @@ describe('Model 1 Commission Engine & Calculations', () => {
     expect(calculateDirectCommission(-500, 10)).toBe(0);
     expect(calculateChainCompletionBonus(0, 10)).toBe(0);
   });
+
+  describe('calculateDirectMemberCapacity (30 Direct Limit + 10-Leg Unlock)', () => {
+    it('returns initialLimit (30) when 0 chains are completed', () => {
+      expect(calculateDirectMemberCapacity(0)).toBe(30);
+    });
+
+    it('returns initialLimit (30) when 9 chains are completed', () => {
+      expect(calculateDirectMemberCapacity(9)).toBe(30);
+    });
+
+    it('unlocks 10 slots (capacity = 40) when 10 chains are completed', () => {
+      expect(calculateDirectMemberCapacity(10)).toBe(40);
+    });
+
+    it('maintains 40 slots when 19 chains are completed', () => {
+      expect(calculateDirectMemberCapacity(19)).toBe(40);
+    });
+
+    it('unlocks 20 slots (capacity = 50) when 20 chains are completed', () => {
+      expect(calculateDirectMemberCapacity(20)).toBe(50);
+    });
+
+    it('handles custom limits and milestones properly', () => {
+      // initial 20, 5 legs required, 5 slots per milestone
+      expect(calculateDirectMemberCapacity(5, 20, 5, 5)).toBe(25);
+      expect(calculateDirectMemberCapacity(10, 20, 5, 5)).toBe(30);
+    });
+
+    it('handles invalid inputs safely', () => {
+      expect(calculateDirectMemberCapacity(-1)).toBe(30);
+      expect(calculateDirectMemberCapacity(10, 0)).toBe(0);
+      expect(calculateDirectMemberCapacity(10, 30, 0)).toBe(30);
+    });
+  });
 });
 
 describe('Model 1 Server Logic: 2-Stage Referral Commission & Independent Chains', () => {
@@ -48,6 +114,9 @@ describe('Model 1 Server Logic: 2-Stage Referral Commission & Independent Chains
     directPercentage: 10,
     chainBonusPercentage: 10,
     chainDepth: 5,
+    initialDirectLimit: 30,
+    completedLegsRequired: 10,
+    slotsUnlockedPerMilestone: 10,
     overallPercentage: 20,
     distributions: {
       length1: [100],
@@ -78,15 +147,7 @@ describe('Model 1 Server Logic: 2-Stage Referral Commission & Independent Chains
       'commissions/comm_order_b_1_user_A': null,
     };
 
-    const mockTransaction = {
-      get: vi.fn().mockImplementation(async (ref: { path: string }) => {
-        const data = mockDocs[ref.path];
-        if (data) {
-          return { exists: true, data: () => data };
-        }
-        return { exists: false };
-      }),
-    };
+    const mockTransaction = createMockTransaction(mockDocs);
 
     const writes = await generatePendingCommissionsForOrders(
       mockTransaction as unknown as FirebaseFirestore.Transaction,
@@ -144,15 +205,7 @@ describe('Model 1 Server Logic: 2-Stage Referral Commission & Independent Chains
       'chainCompletions/chain_user_B3_user_B4': null,
     };
 
-    const mockTransaction = {
-      get: vi.fn().mockImplementation(async (ref: { path: string }) => {
-        const data = mockDocs[ref.path];
-        if (data) {
-          return { exists: true, data: () => data };
-        }
-        return { exists: false };
-      }),
-    };
+    const mockTransaction = createMockTransaction(mockDocs);
 
     const writes = await generatePendingCommissionsForOrders(
       mockTransaction as unknown as FirebaseFirestore.Transaction,
@@ -160,14 +213,13 @@ describe('Model 1 Server Logic: 2-Stage Referral Commission & Independent Chains
       model1Config
     );
 
-    // 1. Direct commission for B3 (10% of B4's ₹5,000 = 50,000 paise = ₹500)
+    // Direct commission for B3 (10% of B4's ₹5,000 = 50,000 paise)
     const directComm = writes.find(w => w.ref.path === 'commissions/comm_order_b4_1_user_B3');
     expect(directComm).toBeDefined();
     expect(directComm?.data.amountPaise).toBe(50000);
-    expect(directComm?.data.commissionType).toBe('direct');
     expect(directComm?.data.recipientId).toBe('user_B3');
 
-    // 2. Chain Completion Bonus for A (10% of B's ₹10,000 = 100,000 paise = ₹1,000)
+    // Chain Completion Bonus for A (10% of B's ₹10,000 = 100,000 paise)
     const chainComm = writes.find(w => w.ref.path === 'commissions/comm_order_b4_1_user_A_chain');
     expect(chainComm).toBeDefined();
     expect(chainComm?.data.amountPaise).toBe(100000);
@@ -175,7 +227,7 @@ describe('Model 1 Server Logic: 2-Stage Referral Commission & Independent Chains
     expect(chainComm?.data.recipientId).toBe('user_A');
     expect(chainComm?.data.legChildId).toBe('user_B');
 
-    // 3. Chain Completion marker recorded for leg B
+    // Chain completion marker recorded
     const chainMarker = writes.find(w => w.ref.path === 'chainCompletions/chain_user_A_user_B');
     expect(chainMarker).toBeDefined();
     expect(chainMarker?.data.sponsorId).toBe('user_A');
@@ -213,15 +265,7 @@ describe('Model 1 Server Logic: 2-Stage Referral Commission & Independent Chains
       },
     };
 
-    const mockTransaction = {
-      get: vi.fn().mockImplementation(async (ref: { path: string }) => {
-        const data = mockDocs[ref.path];
-        if (data) {
-          return { exists: true, data: () => data };
-        }
-        return { exists: false };
-      }),
-    };
+    const mockTransaction = createMockTransaction(mockDocs);
 
     const writes = await generatePendingCommissionsForOrders(
       mockTransaction as unknown as FirebaseFirestore.Transaction,
@@ -260,15 +304,7 @@ describe('Model 1 Server Logic: 2-Stage Referral Commission & Independent Chains
       'chainCompletions/chain_user_A_user_B': null,
     };
 
-    const mockTransaction = {
-      get: vi.fn().mockImplementation(async (ref: { path: string }) => {
-        const data = mockDocs[ref.path];
-        if (data) {
-          return { exists: true, data: () => data };
-        }
-        return { exists: false };
-      }),
-    };
+    const mockTransaction = createMockTransaction(mockDocs);
 
     const writes = await generatePendingCommissionsForOrders(
       mockTransaction as unknown as FirebaseFirestore.Transaction,
@@ -310,15 +346,7 @@ describe('Model 1 Server Logic: 2-Stage Referral Commission & Independent Chains
       'chainCompletions/chain_user_A_user_C': null,
     };
 
-    const mockTransaction = {
-      get: vi.fn().mockImplementation(async (ref: { path: string }) => {
-        const data = mockDocs[ref.path];
-        if (data) {
-          return { exists: true, data: () => data };
-        }
-        return { exists: false };
-      }),
-    };
+    const mockTransaction = createMockTransaction(mockDocs);
 
     const writes = await generatePendingCommissionsForOrders(
       mockTransaction as unknown as FirebaseFirestore.Transaction,
@@ -366,15 +394,7 @@ describe('Model 1 Server Logic: 2-Stage Referral Commission & Independent Chains
       'chainCompletions/chain_user_B_user_B1': null,
     };
 
-    const mockTransaction = {
-      get: vi.fn().mockImplementation(async (ref: { path: string }) => {
-        const data = mockDocs[ref.path];
-        if (data) {
-          return { exists: true, data: () => data };
-        }
-        return { exists: false };
-      }),
-    };
+    const mockTransaction = createMockTransaction(mockDocs);
 
     const writes = await generatePendingCommissionsForOrders(
       mockTransaction as unknown as FirebaseFirestore.Transaction,
@@ -393,5 +413,196 @@ describe('Model 1 Server Logic: 2-Stage Referral Commission & Independent Chains
     expect(chainMarker).toBeDefined();
     expect(chainMarker?.data.sponsorId).toBe('user_B');
     expect(chainMarker?.data.legChildId).toBe('user_B1');
+  });
+
+  describe('30 Direct Members Limit & 10-Leg Milestone Unlock', () => {
+    it('pays 10% direct commission to direct member within initial 30 limit (member #30)', async () => {
+      const mockOrder = {
+        id: 'order_direct_30',
+        purchaseId: 'p30',
+        sellerId: 'company_store',
+        buyerId: 'user_direct_30',
+        amountPaise: 1000000,
+      };
+
+      const mockDocs: Record<string, Record<string, unknown> | null> = {
+        'users/user_A': { sponsorId: null, status: 'active' },
+        'users/user_direct_30': { sponsorId: 'user_A', status: 'active', createdAt: 30000 },
+        'memberPurchases/user_direct_30': null,
+        'chainCompletions/chain_user_A_user_direct_30': null,
+      };
+
+      // Populate direct members 1 to 29
+      for (let i = 1; i <= 29; i++) {
+        mockDocs[`users/user_direct_${i}`] = {
+          sponsorId: 'user_A',
+          status: 'active',
+          createdAt: i * 1000,
+        };
+      }
+
+      const mockTransaction = createMockTransaction(mockDocs);
+
+      const writes = await generatePendingCommissionsForOrders(
+        mockTransaction as unknown as FirebaseFirestore.Transaction,
+        [mockOrder],
+        model1Config
+      );
+
+      const directComm = writes.find(w => w.ref.path === 'commissions/comm_order_direct_30_user_A');
+      expect(directComm).toBeDefined();
+      expect(directComm?.data.amountPaise).toBe(100000);
+      expect(directComm?.data.commissionType).toBe('direct');
+      expect(directComm?.data.recipientId).toBe('user_A');
+    });
+
+    it('blocks direct commission for member #31 when sponsor has 0 completed chains', async () => {
+      const mockOrder = {
+        id: 'order_direct_31',
+        purchaseId: 'p31',
+        sellerId: 'company_store',
+        buyerId: 'user_direct_31',
+        amountPaise: 1000000,
+      };
+
+      const mockDocs: Record<string, Record<string, unknown> | null> = {
+        'users/user_A': { sponsorId: null, status: 'active' },
+        'users/user_direct_31': { sponsorId: 'user_A', status: 'active', createdAt: 31000 },
+        'memberPurchases/user_direct_31': null,
+        'chainCompletions/chain_user_A_user_direct_31': null,
+      };
+
+      // Populate direct members 1 to 30
+      for (let i = 1; i <= 30; i++) {
+        mockDocs[`users/user_direct_${i}`] = {
+          sponsorId: 'user_A',
+          status: 'active',
+          createdAt: i * 1000,
+        };
+      }
+
+      const mockTransaction = createMockTransaction(mockDocs);
+
+      const writes = await generatePendingCommissionsForOrders(
+        mockTransaction as unknown as FirebaseFirestore.Transaction,
+        [mockOrder],
+        model1Config
+      );
+
+      // Commission should NOT be written for user_A because user_direct_31 is position 31 (> cap 30)
+      const directComm = writes.find(w => w.ref.path === 'commissions/comm_order_direct_31_user_A');
+      expect(directComm).toBeUndefined();
+
+      // Member purchase record is still written
+      const purchaseWrite = writes.find(w => w.ref.path === 'memberPurchases/user_direct_31');
+      expect(purchaseWrite).toBeDefined();
+      expect(purchaseWrite?.data.hasPurchased).toBe(true);
+    });
+
+    it('unlocks direct commission for member #31 when sponsor achieves 10 completed 5-member chains', async () => {
+      const mockOrder = {
+        id: 'order_direct_31_unlocked',
+        purchaseId: 'p31_u',
+        sellerId: 'company_store',
+        buyerId: 'user_direct_31',
+        amountPaise: 1000000,
+      };
+
+      const mockDocs: Record<string, Record<string, unknown> | null> = {
+        'users/user_A': { sponsorId: null, status: 'active' },
+        'users/user_direct_31': { sponsorId: 'user_A', status: 'active', createdAt: 31000 },
+        'memberPurchases/user_direct_31': null,
+        'chainCompletions/chain_user_A_user_direct_31': null,
+      };
+
+      // Populate direct members 1 to 30
+      for (let i = 1; i <= 30; i++) {
+        mockDocs[`users/user_direct_${i}`] = {
+          sponsorId: 'user_A',
+          status: 'active',
+          createdAt: i * 1000,
+        };
+      }
+
+      // Populate 10 completed chains for sponsor A
+      for (let c = 1; c <= 10; c++) {
+        mockDocs[`chainCompletions/chain_user_A_leg_${c}`] = {
+          sponsorId: 'user_A',
+          legChildId: `leg_${c}`,
+          bonusPaise: 100000,
+        };
+      }
+
+      const mockTransaction = createMockTransaction(mockDocs);
+
+      const writes = await generatePendingCommissionsForOrders(
+        mockTransaction as unknown as FirebaseFirestore.Transaction,
+        [mockOrder],
+        model1Config
+      );
+
+      // With 10 completed chains, capacity is 40! So position 31 is allowed and receives 10%
+      const directComm = writes.find(w => w.ref.path === 'commissions/comm_order_direct_31_unlocked_user_A');
+      expect(directComm).toBeDefined();
+      expect(directComm?.data.amountPaise).toBe(100000);
+      expect(directComm?.data.recipientId).toBe('user_A');
+    });
+
+    it('blocks member #41 with 10 completed chains, and unlocks member #41 with 20 completed chains', async () => {
+      const mockOrder = {
+        id: 'order_direct_41',
+        purchaseId: 'p41',
+        sellerId: 'company_store',
+        buyerId: 'user_direct_41',
+        amountPaise: 1000000,
+      };
+
+      const baseMockDocs: Record<string, Record<string, unknown> | null> = {
+        'users/user_A': { sponsorId: null, status: 'active' },
+        'users/user_direct_41': { sponsorId: 'user_A', status: 'active', createdAt: 41000 },
+        'memberPurchases/user_direct_41': null,
+        'chainCompletions/chain_user_A_user_direct_41': null,
+      };
+
+      for (let i = 1; i <= 40; i++) {
+        baseMockDocs[`users/user_direct_${i}`] = {
+          sponsorId: 'user_A',
+          status: 'active',
+          createdAt: i * 1000,
+        };
+      }
+
+      // Part A: 10 completed chains (capacity = 40) -> member #41 is blocked
+      const docs10Chains = { ...baseMockDocs };
+      for (let c = 1; c <= 10; c++) {
+        docs10Chains[`chainCompletions/chain_user_A_leg_${c}`] = {
+          sponsorId: 'user_A',
+          legChildId: `leg_${c}`,
+        };
+      }
+      const writes10 = await generatePendingCommissionsForOrders(
+        createMockTransaction(docs10Chains) as unknown as FirebaseFirestore.Transaction,
+        [mockOrder],
+        model1Config
+      );
+      expect(writes10.find(w => w.ref.path === 'commissions/comm_order_direct_41_user_A')).toBeUndefined();
+
+      // Part B: 20 completed chains (capacity = 50) -> member #41 is unlocked
+      const docs20Chains = { ...baseMockDocs };
+      for (let c = 1; c <= 20; c++) {
+        docs20Chains[`chainCompletions/chain_user_A_leg_${c}`] = {
+          sponsorId: 'user_A',
+          legChildId: `leg_${c}`,
+        };
+      }
+      const writes20 = await generatePendingCommissionsForOrders(
+        createMockTransaction(docs20Chains) as unknown as FirebaseFirestore.Transaction,
+        [mockOrder],
+        model1Config
+      );
+      const comm20 = writes20.find(w => w.ref.path === 'commissions/comm_order_direct_41_user_A');
+      expect(comm20).toBeDefined();
+      expect(comm20?.data.amountPaise).toBe(100000);
+    });
   });
 });

@@ -92,6 +92,36 @@ export function calculateChainCompletionBonus(
 }
 
 /**
+ * Model 1: Calculates the sponsor's total allowed direct referral capacity based on
+ * how many 5-member chains (legs) they have completed.
+ *
+ * Rules:
+ * - Starts with an initial limit (e.g. 30 direct members).
+ * - For every milestone of completed 5-member chains (e.g. every 10 completed chains),
+ *   unlocks an additional batch of direct slots (e.g. +10 slots).
+ *
+ * Examples:
+ * - 0 completed chains  -> 30 slots (members 1 to 30)
+ * - 9 completed chains  -> 30 slots (member 31 is blocked)
+ * - 10 completed chains -> 40 slots (members 31 to 40 unlocked!)
+ * - 20 completed chains -> 50 slots (members 41 to 50 unlocked!)
+ */
+export function calculateDirectMemberCapacity(
+  completedChainsCount: number,
+  initialLimit: number = 30,
+  completedLegsRequired: number = 10,
+  slotsUnlockedPerMilestone: number = 10
+): number {
+  if (!Number.isFinite(initialLimit) || initialLimit <= 0) return 0;
+  if (!Number.isFinite(completedLegsRequired) || completedLegsRequired <= 0) return initialLimit;
+  if (!Number.isFinite(slotsUnlockedPerMilestone) || slotsUnlockedPerMilestone <= 0) return initialLimit;
+
+  const validChainsCount = Math.max(0, Math.floor(completedChainsCount));
+  const milestones = Math.floor(validChainsCount / completedLegsRequired);
+  return initialLimit + (milestones * slotsUnlockedPerMilestone);
+}
+
+/**
  * Resolves the appropriate distribution array based on the chain length.
  */
 export function getDistributionForChainLength(chainLength: number, config: CommissionConfig): number[] {

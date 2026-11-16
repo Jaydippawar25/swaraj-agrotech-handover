@@ -322,6 +322,12 @@ export interface CommissionConfig {
   chainBonusPercentage?: number;
   /** Model 1: Depth of independent chain required for completion bonus (default: 5). */
   chainDepth?: number;
+  /** Model 1: Initial direct referral limit eligible for direct commission (default: 30). */
+  initialDirectLimit?: number;
+  /** Model 1: Number of completed 5-member chains required to unlock more direct referral slots (default: 10). */
+  completedLegsRequired?: number;
+  /** Model 1: Number of additional direct referral slots unlocked per milestone (default: 10). */
+  slotsUnlockedPerMilestone?: number;
   overallPercentage: number;
   distributions: {
     length1: number[];

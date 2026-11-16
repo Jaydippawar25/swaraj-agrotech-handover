@@ -5,7 +5,8 @@ import {
   calculateCommissionPool, 
   getDistributionForChainLength,
   calculateDirectCommission,
-  calculateChainCompletionBonus
+  calculateChainCompletionBonus,
+  calculateDirectMemberCapacity
 } from './commission-engine';
 
 /**
@@ -226,6 +227,7 @@ export async function generatePendingCommissionsForOrders(
   const userDocCache = new Map<string, FirebaseFirestore.DocumentData | null>();
   const memberPurchasesCache = new Map<string, FirebaseFirestore.DocumentData | null>();
   const completedChainsInTxn = new Set<string>();
+  const sponsorQuotaCache = new Map<string, { completedChainsCount: number; sortedDirectUids: string[] }>();
 
   for (const order of orders) {
     const basePaise = orderCommissionBasePaise(order, privateBases);
@@ -277,7 +279,59 @@ export async function generatePendingCommissionsForOrders(
     const directChainDoc = await transaction.get(directChainRef);
     const legConcluded = directChainDoc.exists || completedChainsInTxn.has(directChainMarkerId);
 
-    if (!legConcluded && directSponsor.status === 'active' && directPercentage > 0) {
+    // Direct referral quota check:
+    // By default, sponsor earns 10% on first 30 direct members.
+    // Completing 10 legs of 5-member chains unlocks +10 additional direct member slots.
+    let sponsorQuota = sponsorQuotaCache.get(directSponsor.uid);
+    if (!sponsorQuota) {
+      // 1. Fetch completed chains count for directSponsor
+      const compChainsSnap = await transaction.get(
+        db.collection('chainCompletions').where('sponsorId', '==', directSponsor.uid)
+      );
+      let completedChainsCount = compChainsSnap?.size ?? (compChainsSnap?.docs?.length ?? 0);
+      for (const compId of completedChainsInTxn) {
+        if (compId.startsWith(`chain_${directSponsor.uid}_`)) {
+          completedChainsCount++;
+        }
+      }
+
+      // 2. Fetch direct referrals of directSponsor to calculate buyer's position
+      const directUsersSnap = await transaction.get(
+        db.collection('users').where('sponsorId', '==', directSponsor.uid)
+      );
+      const docs = directUsersSnap?.docs || [];
+      const sortedDirects = docs.map((d: FirebaseFirestore.DocumentSnapshot) => {
+        const dData = d.data();
+        let ts = 0;
+        if (dData?.createdAt?.toMillis) ts = dData.createdAt.toMillis();
+        else if (typeof dData?.createdAt === 'number') ts = dData.createdAt;
+        else if (typeof dData?.createdAt === 'string') ts = new Date(dData.createdAt).getTime();
+        return { uid: d.id, ts };
+      }).sort((a: { ts: number }, b: { ts: number }) => a.ts - b.ts);
+
+      sponsorQuota = {
+        completedChainsCount,
+        sortedDirectUids: sortedDirects.map((d: { uid: string }) => d.uid),
+      };
+      sponsorQuotaCache.set(directSponsor.uid, sponsorQuota);
+    }
+
+    const bDirectIdx = sponsorQuota.sortedDirectUids.indexOf(buyerId);
+    const buyerDirectPosition = bDirectIdx !== -1 ? bDirectIdx + 1 : sponsorQuota.sortedDirectUids.length + 1;
+
+    const initialDirectLimit = commissionConfigData.initialDirectLimit ?? 30;
+    const completedLegsRequired = commissionConfigData.completedLegsRequired ?? 10;
+    const slotsUnlockedPerMilestone = commissionConfigData.slotsUnlockedPerMilestone ?? 10;
+    const directCapacity = calculateDirectMemberCapacity(
+      sponsorQuota.completedChainsCount,
+      initialDirectLimit,
+      completedLegsRequired,
+      slotsUnlockedPerMilestone
+    );
+
+    const isDirectQuotaAllowed = buyerDirectPosition <= directCapacity;
+
+    if (!legConcluded && isDirectQuotaAllowed && directSponsor.status === 'active' && directPercentage > 0) {
       const directPaise = calculateDirectCommission(basePaise, directPercentage);
       if (directPaise > 0) {
         const directCommId = `comm_${order.id}_${directSponsor.uid}`;
@@ -306,6 +360,8 @@ export async function generatePendingCommissionsForOrders(
                 model: 'model1',
                 commissionType: 'direct',
                 directPercentage,
+                directPosition: buyerDirectPosition,
+                directCapacity,
               }
             }
           });

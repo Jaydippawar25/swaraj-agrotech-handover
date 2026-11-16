@@ -36,6 +36,9 @@ export async function GET(request: Request) {
         directPercentage: 10,
         chainBonusPercentage: 10,
         chainDepth: 5,
+        initialDirectLimit: 30,
+        completedLegsRequired: 10,
+        slotsUnlockedPerMilestone: 10,
         overallPercentage: 20,
         distributions: DEFAULT_DISTRIBUTIONS,
       });
@@ -47,6 +50,9 @@ export async function GET(request: Request) {
       directPercentage: typeof data?.directPercentage === "number" ? data.directPercentage : 10,
       chainBonusPercentage: typeof data?.chainBonusPercentage === "number" ? data.chainBonusPercentage : 10,
       chainDepth: typeof data?.chainDepth === "number" ? data.chainDepth : 5,
+      initialDirectLimit: typeof data?.initialDirectLimit === "number" ? data.initialDirectLimit : 30,
+      completedLegsRequired: typeof data?.completedLegsRequired === "number" ? data.completedLegsRequired : 10,
+      slotsUnlockedPerMilestone: typeof data?.slotsUnlockedPerMilestone === "number" ? data.slotsUnlockedPerMilestone : 10,
       overallPercentage: typeof data?.overallPercentage === "number" ? data.overallPercentage : 20,
       distributions: data?.distributions || DEFAULT_DISTRIBUTIONS,
     });
@@ -74,6 +80,9 @@ export async function POST(request: Request) {
       directPercentage = 10,
       chainBonusPercentage = 10,
       chainDepth = 5,
+      initialDirectLimit = 30,
+      completedLegsRequired = 10,
+      slotsUnlockedPerMilestone = 10,
       overallPercentage = 20,
       distributions = DEFAULT_DISTRIBUTIONS,
     } = body;
@@ -102,6 +111,17 @@ export async function POST(request: Request) {
     // Chain depth validation
     if (typeof chainDepth !== "number" || !Number.isFinite(chainDepth) || chainDepth < 1 || chainDepth > 10 || !Number.isInteger(chainDepth)) {
       return NextResponse.json({ error: "Invalid chainDepth. Must be an integer between 1 and 10." }, { status: 400 });
+    }
+
+    // Direct capacity and milestone validations
+    if (typeof initialDirectLimit !== "number" || !Number.isFinite(initialDirectLimit) || initialDirectLimit < 1 || initialDirectLimit > 1000 || !Number.isInteger(initialDirectLimit)) {
+      return NextResponse.json({ error: "Invalid initialDirectLimit. Must be an integer between 1 and 1000." }, { status: 400 });
+    }
+    if (typeof completedLegsRequired !== "number" || !Number.isFinite(completedLegsRequired) || completedLegsRequired < 1 || completedLegsRequired > 100 || !Number.isInteger(completedLegsRequired)) {
+      return NextResponse.json({ error: "Invalid completedLegsRequired. Must be an integer between 1 and 100." }, { status: 400 });
+    }
+    if (typeof slotsUnlockedPerMilestone !== "number" || !Number.isFinite(slotsUnlockedPerMilestone) || slotsUnlockedPerMilestone < 1 || slotsUnlockedPerMilestone > 100 || !Number.isInteger(slotsUnlockedPerMilestone)) {
+      return NextResponse.json({ error: "Invalid slotsUnlockedPerMilestone. Must be an integer between 1 and 100." }, { status: 400 });
     }
 
     // Overall percentage Validation
@@ -146,6 +166,9 @@ export async function POST(request: Request) {
       directPercentage,
       chainBonusPercentage,
       chainDepth,
+      initialDirectLimit,
+      completedLegsRequired,
+      slotsUnlockedPerMilestone,
       overallPercentage,
       distributions: {
         length1: distributions.length1,

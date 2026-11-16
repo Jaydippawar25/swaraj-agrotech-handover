@@ -34,6 +34,9 @@ export default function AdminCommissionPage() {
   const [directPercentage, setDirectPercentage] = useState("10");
   const [chainBonusPercentage, setChainBonusPercentage] = useState("10");
   const [chainDepth, setChainDepth] = useState("5");
+  const [initialDirectLimit, setInitialDirectLimit] = useState("30");
+  const [completedLegsRequired, setCompletedLegsRequired] = useState("10");
+  const [slotsUnlockedPerMilestone, setSlotsUnlockedPerMilestone] = useState("10");
   const [overallPercentage, setOverallPercentage] = useState("20");
   const [distributions, setDistributions] = useState<Record<string, string[]>>({
     length1: ["100"],
@@ -56,6 +59,9 @@ export default function AdminCommissionPage() {
           if (data.directPercentage !== undefined) setDirectPercentage(String(data.directPercentage));
           if (data.chainBonusPercentage !== undefined) setChainBonusPercentage(String(data.chainBonusPercentage));
           if (data.chainDepth !== undefined) setChainDepth(String(data.chainDepth));
+          if (data.initialDirectLimit !== undefined) setInitialDirectLimit(String(data.initialDirectLimit));
+          if (data.completedLegsRequired !== undefined) setCompletedLegsRequired(String(data.completedLegsRequired));
+          if (data.slotsUnlockedPerMilestone !== undefined) setSlotsUnlockedPerMilestone(String(data.slotsUnlockedPerMilestone));
           if (data.overallPercentage !== undefined) setOverallPercentage(String(data.overallPercentage));
           if (data.distributions) {
             const loaded: Record<string, string[]> = {};
@@ -79,8 +85,24 @@ export default function AdminCommissionPage() {
   const chainBonusValid = parsePercent(chainBonusPercentage) !== null;
   const parsedDepth = Number(chainDepth);
   const chainDepthValid = Number.isInteger(parsedDepth) && parsedDepth >= 1 && parsedDepth <= 10;
+  
+  const parsedInitialLimit = Number(initialDirectLimit);
+  const initialLimitValid = Number.isInteger(parsedInitialLimit) && parsedInitialLimit >= 1 && parsedInitialLimit <= 1000;
+  
+  const parsedLegsReq = Number(completedLegsRequired);
+  const legsReqValid = Number.isInteger(parsedLegsReq) && parsedLegsReq >= 1 && parsedLegsReq <= 100;
+  
+  const parsedSlotsUnlocked = Number(slotsUnlockedPerMilestone);
+  const slotsUnlockedValid = Number.isInteger(parsedSlotsUnlocked) && parsedSlotsUnlocked >= 1 && parsedSlotsUnlocked <= 100;
 
-  const allValid = overallValid && directValid && chainBonusValid && chainDepthValid;
+  const allValid =
+    overallValid &&
+    directValid &&
+    chainBonusValid &&
+    chainDepthValid &&
+    initialLimitValid &&
+    legsReqValid &&
+    slotsUnlockedValid;
 
   const handleSave = async () => {
     if (!allValid) return;
@@ -98,6 +120,9 @@ export default function AdminCommissionPage() {
           directPercentage: Number(directPercentage),
           chainBonusPercentage: Number(chainBonusPercentage),
           chainDepth: Number(chainDepth),
+          initialDirectLimit: Number(initialDirectLimit),
+          completedLegsRequired: Number(completedLegsRequired),
+          slotsUnlockedPerMilestone: Number(slotsUnlockedPerMilestone),
           overallPercentage: Number(overallPercentage),
           distributions: Object.fromEntries(
             Object.entries(distributions).map(([key, arr]) => [key, arr.map(Number)])
@@ -121,6 +146,9 @@ export default function AdminCommissionPage() {
   const directErrorId = `${errorIdBase}-direct`;
   const chainBonusErrorId = `${errorIdBase}-bonus`;
   const chainDepthErrorId = `${errorIdBase}-depth`;
+  const initialLimitErrorId = `${errorIdBase}-initlimit`;
+  const legsReqErrorId = `${errorIdBase}-legsreq`;
+  const slotsUnlockedErrorId = `${errorIdBase}-slotsunlocked`;
 
   return (
     <>
@@ -240,12 +268,78 @@ export default function AdminCommissionPage() {
                 </p>
               )}
             </div>
+
+            <div>
+              <Input
+                label="Initial Direct Member Limit"
+                type="number"
+                inputMode="numeric"
+                step="1"
+                min={1}
+                max={1000}
+                value={initialDirectLimit}
+                error={!initialLimitValid}
+                aria-describedby={initialLimitValid ? undefined : initialLimitErrorId}
+                onChange={e => setInitialDirectLimit(e.target.value)}
+              />
+              {!initialLimitValid ? (
+                <p id={initialLimitErrorId} className="text-danger text-meta mt-1.5">Enter an integer from 1 to 1000 (default: 30).</p>
+              ) : (
+                <p className="text-text-secondary text-xs mt-1.5">
+                  Direct members who earn 10% direct commission before chain milestone unlock (default: 30).
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Input
+                label="Completed 5-Member Chains Required"
+                type="number"
+                inputMode="numeric"
+                step="1"
+                min={1}
+                max={100}
+                value={completedLegsRequired}
+                error={!legsReqValid}
+                aria-describedby={legsReqValid ? undefined : legsReqErrorId}
+                onChange={e => setCompletedLegsRequired(e.target.value)}
+              />
+              {!legsReqValid ? (
+                <p id={legsReqErrorId} className="text-danger text-meta mt-1.5">Enter an integer from 1 to 100 (default: 10).</p>
+              ) : (
+                <p className="text-text-secondary text-xs mt-1.5">
+                  Number of completed 5-member chains required to unlock the next batch of direct members (default: 10).
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Input
+                label="Direct Member Slots Unlocked per Milestone"
+                type="number"
+                inputMode="numeric"
+                step="1"
+                min={1}
+                max={100}
+                value={slotsUnlockedPerMilestone}
+                error={!slotsUnlockedValid}
+                aria-describedby={slotsUnlockedValid ? undefined : slotsUnlockedErrorId}
+                onChange={e => setSlotsUnlockedPerMilestone(e.target.value)}
+              />
+              {!slotsUnlockedValid ? (
+                <p id={slotsUnlockedErrorId} className="text-danger text-meta mt-1.5">Enter an integer from 1 to 100 (default: 10).</p>
+              ) : (
+                <p className="text-text-secondary text-xs mt-1.5">
+                  Additional direct members unlocked for each milestone of completed chains achieved (default: 10).
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Model 1 Educational Flow Summary */}
           <div className="bg-surface-secondary/60 rounded-lg p-4 border border-border/60">
             <h3 className="text-xs font-bold uppercase tracking-wider text-text-secondary mb-2">How Model 1 Works in Swaraj Agrotech</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div className="p-3 bg-surface rounded-md border border-border/40">
                 <div className="font-semibold text-primary mb-1">1. Direct Commission (10%)</div>
                 <p className="text-text-secondary">
@@ -262,6 +356,12 @@ export default function AdminCommissionPage() {
                 <div className="font-semibold text-primary mb-1">3. Independent Chains</div>
                 <p className="text-text-secondary">
                   A can refer multiple direct members (B, C, D, E, F...). Each referral starts an independent 5-member chain with its own 20% cycle!
+                </p>
+              </div>
+              <div className="p-3 bg-surface rounded-md border border-border/40">
+                <div className="font-semibold text-primary mb-1">4. 30-Direct Cap & Milestone Unlock</div>
+                <p className="text-text-secondary">
+                  A earns 10% on direct referrals 1 to 30. Member 31+ is locked until A completes 10 full 5-member chains, which unlocks the next 10 members (31 to 40).
                 </p>
               </div>
             </div>
