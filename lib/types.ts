@@ -13,6 +13,9 @@ export interface UserProfile {
   sponsorInviteToken: string;
   /** Set by PATCH /api/me/profile and the admin user PATCH. Additive (M5.1b). */
   updatedAt?: Timestamp | string | number;
+  /** Model 1: tracks whether user has made at least one qualifying product purchase. */
+  hasPurchased?: boolean;
+  qualifyingPurchasePaise?: number;
 }
 
 export interface Invite {
@@ -311,6 +314,14 @@ export interface BankDetailsView {
 }
 
 export interface CommissionConfig {
+  /** Model selector: "model1" for Swaraj 2-stage (10% direct + 10% 5-person chain bonus), "legacy" for multi-split. Defaults to "model1". */
+  model?: "model1" | "legacy";
+  /** Model 1: Direct referral commission percentage (default: 10). */
+  directPercentage?: number;
+  /** Model 1: Chain completion bonus percentage (default: 10). */
+  chainBonusPercentage?: number;
+  /** Model 1: Depth of independent chain required for completion bonus (default: 5). */
+  chainDepth?: number;
   overallPercentage: number;
   distributions: {
     length1: number[];
@@ -346,8 +357,29 @@ export interface CommissionRecord {
   reversedAt: Timestamp | string | number | null;
   snapshot: {
     overallPercentage: number;
-    distributionUsed: number[];
+    distributionUsed?: number[];
+    model?: string;
+    commissionType?: "direct" | "chain_completion";
+    legChildId?: string;
+    directPercentage?: number;
+    bonusPercentage?: number;
+    chainDepth?: number;
   };
+  /** Model 1: Commission category. */
+  commissionType?: "direct" | "chain_completion";
+  /** Model 1: The direct child user ID whose leg triggered the chain completion bonus. */
+  legChildId?: string;
+}
+
+export interface ChainCompletionRecord {
+  id: string; // `chain_${sponsorId}_${legChildId}`
+  sponsorId: string;
+  legChildId: string;
+  completedAt: Timestamp | string | number;
+  triggerOrderId: string;
+  triggerBuyerId: string;
+  bonusPaise: number;
+  qualifyingBasePaise: number;
 }
 
 

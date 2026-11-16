@@ -63,6 +63,35 @@ export function calculateCommissionPool(orderTotalPaise: number, overallPercenta
 }
 
 /**
+ * Model 1: Calculates direct referral commission (Stage 1).
+ * Paid to the direct sponsor when a member makes a qualifying purchase.
+ * Default: 10% of the commission base paise.
+ */
+export function calculateDirectCommission(
+  basePaise: number,
+  directPercentage: number = 10
+): number {
+  if (!Number.isFinite(basePaise) || basePaise <= 0) return 0;
+  if (!Number.isFinite(directPercentage) || directPercentage <= 0) return 0;
+  return Math.floor((basePaise * directPercentage) / 100);
+}
+
+/**
+ * Model 1: Calculates chain completion bonus (Stage 2).
+ * Paid to the sponsor when an independent 5-person active chain completes
+ * under a direct referral leg.
+ * Calculated as 10% of the direct referral member's qualifying purchase paise.
+ */
+export function calculateChainCompletionBonus(
+  directMemberQualifyingPaise: number,
+  chainBonusPercentage: number = 10
+): number {
+  if (!Number.isFinite(directMemberQualifyingPaise) || directMemberQualifyingPaise <= 0) return 0;
+  if (!Number.isFinite(chainBonusPercentage) || chainBonusPercentage <= 0) return 0;
+  return Math.floor((directMemberQualifyingPaise * chainBonusPercentage) / 100);
+}
+
+/**
  * Resolves the appropriate distribution array based on the chain length.
  */
 export function getDistributionForChainLength(chainLength: number, config: CommissionConfig): number[] {

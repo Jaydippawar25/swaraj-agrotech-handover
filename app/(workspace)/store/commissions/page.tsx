@@ -83,7 +83,15 @@ export default function StoreCommissionsPage() {
                        <Badge variant="danger">Reversed</Badge>}
                     </Td>
                     <Td>
-                      <span className="text-sm">{c.sponsorPosition === 1 ? 'Seller' : `Sponsor L${c.sponsorPosition - 1}`}</span>
+                      <span className="text-sm font-medium">
+                        {c.commissionType === "chain_completion"
+                          ? "10% Chain Bonus (5-Level)"
+                          : c.commissionType === "direct"
+                          ? "10% Direct Referral"
+                          : c.sponsorPosition === 1
+                          ? "Seller"
+                          : `Sponsor L${c.sponsorPosition - 1}`}
+                      </span>
                     </Td>
                     <Td align="right">
                       {formatCataloguePaise(c.orderTotalPaise)}
