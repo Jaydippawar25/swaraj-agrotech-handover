@@ -11,17 +11,17 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: "system",
+  theme: "light",
   setTheme: () => {},
   isDark: false,
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("system");
+  const [theme, setThemeState] = useState<Theme>("light");
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
-    const storedTheme = localStorage.getItem("swaraj-theme") as Theme | null;
+    const storedTheme = (localStorage.getItem("swaraj-theme") as Theme | null) || "light";
     if (storedTheme) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setThemeState(storedTheme);
@@ -54,11 +54,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme);
-    if (newTheme === "system") {
-      localStorage.removeItem("swaraj-theme");
-    } else {
-      localStorage.setItem("swaraj-theme", newTheme);
-    }
+    localStorage.setItem("swaraj-theme", newTheme);
   };
 
   return (
