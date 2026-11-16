@@ -375,6 +375,7 @@ function YearPanel({
   const [alert, setAlert] = useState<{ text: string; recheck?: boolean; offerClose?: boolean } | null>(null);
   const [confirm, setConfirm] = useState<null | "approve" | "discard" | "close">(null);
   const [closeReason, setCloseReason] = useState("");
+  const [payoutAction, setPayoutAction] = useState<"give" | "skip">("give");
 
   if (data.years.length === 0) {
     const first = data.currentFy;
@@ -396,6 +397,8 @@ function YearPanel({
     setInputs({ fy: next, netProfit: wholeRupees(yearFor(next)?.netProfitPaise ?? null) });
     setErrors({});
     setAlert(null);
+    setPayoutAction("give");
+    setCloseReason("");
   };
   const url = `/api/admin/admin-pool/years/${fy}`;
 
@@ -516,7 +519,14 @@ function YearPanel({
   if (year && isLocked(year)) {
     return (
       <Card className="gap-4">
-        <h2 className="m-0 text-title text-text">Pay a year</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="m-0 text-title text-text">Yearly Pool Status</h2>
+          {year.status === "approved" ? (
+            <Badge variant="success">Commission Paid (10%)</Badge>
+          ) : (
+            <Badge variant="danger">Commission Not Paid</Badge>
+          )}
+        </div>
         {yearSelect}
         <p className="m-0 inline-flex items-center gap-2 text-body text-text">
           <LockIcon />
@@ -540,46 +550,153 @@ function YearPanel({
 
   return (
     <Card className="gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="m-0 text-title text-text">Pay a year</h2>
-        {year?.status === "draft" && <Badge variant="silver">Draft</Badge>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <h2 className="m-0 text-title text-text">Pay a year</h2>
+          {year?.status === "draft" && <Badge variant="silver">Draft</Badge>}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {yearSelect}
-        <Input
-          label="Net profit (₹)"
-          inputMode="numeric"
-          value={inputs.netProfit}
-          onChange={(e) => setInputs({ ...inputs, netProfit: e.target.value })}
-          disabled={busy !== null}
-          error={Boolean(errors.netProfit)}
-          helperText={errors.netProfit ?? hint("Whole rupees. Enter the year's net profit from the accounts.")}
-        />
+      {/* Superadmin Decision: Give vs Do Not Give Action Switch */}
+      <div className="flex flex-col gap-2">
+        <label className="text-label text-text font-semibold">Superadmin Decision for {fyLabel(fy)}</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setPayoutAction("give")}
+            disabled={busy !== null}
+            className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all ${
+              payoutAction === "give"
+                ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/40 shadow-sm"
+                : "border-border bg-surface hover:bg-surface-secondary text-text-secondary"
+            }`}
+          >
+            <span
+              className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center shrink-0 ${
+                payoutAction === "give" ? "border-primary bg-primary text-white" : "border-border"
+              }`}
+            >
+              {payoutAction === "give" && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+            </span>
+            <div>
+              <div className="text-sm font-bold text-text flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-primary inline-block" />
+                Give 10% Commission
+              </div>
+              <div className="text-xs text-text-secondary mt-0.5">
+                Calculate the 10% pool from Net Profit and distribute to Special Admins by band.
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPayoutAction("skip")}
+            disabled={busy !== null}
+            className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all ${
+              payoutAction === "skip"
+                ? "border-danger bg-danger/10 text-danger ring-1 ring-danger/40 shadow-sm"
+                : "border-border bg-surface hover:bg-surface-secondary text-text-secondary"
+            }`}
+          >
+            <span
+              className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center shrink-0 ${
+                payoutAction === "skip" ? "border-danger bg-danger text-white" : "border-border"
+              }`}
+            >
+              {payoutAction === "skip" && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+            </span>
+            <div>
+              <div className="text-sm font-bold text-text flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-danger inline-block" />
+                Do Not Give Commission
+              </div>
+              <div className="text-xs text-text-secondary mt-0.5">
+                Close this financial year without paying. ₹0 distributed to Special Admins.
+              </div>
+            </div>
+          </button>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 justify-end">
-        <Button variant="outline" onClick={saveDraft} loading={busy === "save"} disabled={busy !== null} className="min-h-11 md:min-h-10">
-          Save draft
-        </Button>
-        <Button
-          variant={year?.status === "draft" && !preview ? "primary" : "outline"}
-          onClick={updatePreview}
-          loading={busy === "preview"}
-          disabled={busy !== null}
-          className="min-h-11 md:min-h-10"
-        >
-          {busy === "preview" ? "Checking…" : "Update preview"}
-        </Button>
-        {year?.status === "draft" && (
-          <Button variant="ghost" onClick={() => setConfirm("discard")} disabled={busy !== null} className="min-h-11 md:min-h-10">
-            Discard draft
-          </Button>
-        )}
-        <Button variant="ghost" onClick={() => setConfirm("close")} disabled={busy !== null} className="min-h-11 md:min-h-10">
-          Close without paying
-        </Button>
-      </div>
+      {payoutAction === "give" ? (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {yearSelect}
+            <Input
+              label="Net profit (₹)"
+              inputMode="numeric"
+              value={inputs.netProfit}
+              onChange={(e) => setInputs({ ...inputs, netProfit: e.target.value })}
+              disabled={busy !== null}
+              error={Boolean(errors.netProfit)}
+              helperText={errors.netProfit ?? hint("Whole rupees. Enter the year's net profit from the accounts.")}
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2 justify-end">
+            <Button variant="outline" onClick={saveDraft} loading={busy === "save"} disabled={busy !== null} className="min-h-11 md:min-h-10">
+              Save draft
+            </Button>
+            <Button
+              variant={year?.status === "draft" && !preview ? "primary" : "outline"}
+              onClick={updatePreview}
+              loading={busy === "preview"}
+              disabled={busy !== null}
+              className="min-h-11 md:min-h-10"
+            >
+              {busy === "preview" ? "Checking…" : "Update preview"}
+            </Button>
+            {year?.status === "draft" && (
+              <Button variant="ghost" onClick={() => setConfirm("discard")} disabled={busy !== null} className="min-h-11 md:min-h-10">
+                Discard draft
+              </Button>
+            )}
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-col gap-4 border border-danger/30 bg-danger/5 rounded-xl p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {yearSelect}
+            <div>
+              <label className="text-label text-text font-semibold block mb-1">Decision Summary</label>
+              <div className="text-xs text-danger font-medium p-2.5 bg-danger/10 border border-danger/20 rounded-md">
+                Closing without payout. ₹0 will be paid to Special admins.
+              </div>
+            </div>
+          </div>
+
+          <Textarea
+            label="Reason for not giving commission"
+            value={closeReason}
+            onChange={(e) => setCloseReason(e.target.value)}
+            disabled={busy !== null}
+            aria-required="true"
+            placeholder="e.g. Profits reinvested in business expansion or annual bonus skipped for this FY."
+            helperText={hint("Required (1 to 200 characters). This reason will be permanently recorded.")}
+          />
+
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setPayoutAction("give")}
+              disabled={busy !== null}
+              className="min-h-11 md:min-h-10"
+            >
+              Switch back to Give Commission
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => setConfirm("close")}
+              disabled={closeReason.trim().length < 1 || closeReason.trim().length > 200 || busy !== null}
+              loading={busy === "close"}
+              className="min-h-11 md:min-h-10"
+            >
+              Close {fyLabel(fy)} without paying
+            </Button>
+          </div>
+        </div>
+      )}
 
       {alert && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md border border-border px-4 py-3">
@@ -590,14 +707,14 @@ function YearPanel({
             </Button>
           )}
           {alert.offerClose && (
-            <Button variant="outline" size="sm" onClick={() => setConfirm("close")} className="min-h-11 md:min-h-8">
-              Close without paying
+            <Button variant="outline" size="sm" onClick={() => setPayoutAction("skip")} className="min-h-11 md:min-h-8">
+              Switch to Do Not Give
             </Button>
           )}
         </div>
       )}
 
-      {preview && (
+      {payoutAction === "give" && preview && (
         <motion.section
           key={preview.previewedAt}
           variants={chartFade}
@@ -662,7 +779,7 @@ function YearPanel({
         onClose={() => busy === null && setConfirm(null)}
         dismissible={busy === null}
         title={`Close ${fyLabel(fy)} without paying?`}
-        description="Nobody is paid for this year, and it is then locked: it can't be paid later. The reason is recorded."
+        description={`Nobody will be paid for ${fyLabel(fy)}, and this financial year will be permanently locked.`}
         actions={
           <>
             <Button variant="ghost" onClick={() => setConfirm(null)} disabled={busy !== null} className="min-h-11 md:min-h-10">
@@ -675,19 +792,14 @@ function YearPanel({
               disabled={closeReason.trim().length < 1 || closeReason.trim().length > 200}
               className="min-h-11 md:min-h-10"
             >
-              Close without paying
+              Confirm: Close without paying
             </Button>
           </>
         }
       >
-        <Textarea
-          label="Reason"
-          value={closeReason}
-          onChange={(e) => setCloseReason(e.target.value)}
-          disabled={busy !== null}
-          aria-required="true"
-          helperText={hint("1 to 200 characters. Recorded with the year.")}
-        />
+        <p className="text-body text-text-secondary m-0">
+          Reason recorded: <span className="font-semibold text-text">&ldquo;{closeReason}&rdquo;</span>
+        </p>
       </Modal>
     </Card>
   );
