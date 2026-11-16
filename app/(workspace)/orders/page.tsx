@@ -16,6 +16,7 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
+import { ProductImage } from "@/components/ProductImage";
 import { ConfirmReceivedAction } from "@/components/ConfirmReceivedAction";
 import { formatPaise } from "@/lib/money";
 import { gstMetaLine } from "@/lib/gst";
@@ -52,6 +53,24 @@ export default function MyOrdersPage() {
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const [productImages, setProductImages] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!db) return;
+    const unsub = onSnapshot(
+      collection(db, "products"),
+      (snapshot) => {
+        const map: Record<string, string> = {};
+        snapshot.forEach((d) => {
+          const data = d.data();
+          if (data.imageUrl) map[d.id] = data.imageUrl;
+        });
+        setProductImages(map);
+      },
+      (err) => console.error("Products error:", err)
+    );
+    return () => unsub();
+  }, []);
 
   useEffect(() => {
     if (authLoading || !user || !db) return;
@@ -174,19 +193,26 @@ export default function MyOrdersPage() {
                 {order.items.map((item) => (
                   <div
                     key={`${item.productId}_${item.sizeId ?? "standard"}`}
-                    className="flex justify-between items-center gap-4 py-2 border-b border-border last:border-0"
+                    className="flex justify-between items-center gap-4 py-2.5 border-b border-border last:border-0"
                   >
-                    <div className="min-w-0">
-                      <p className="m-0 text-body text-text truncate">{item.nameSnapshot}</p>
-                      {/* M6.4 E3b (UX §2.5): the size and pack; an order from before M6.4 has none. */}
-                      {orderLineMeta(item) && <p className="m-0 text-meta text-text-secondary">{orderLineMeta(item)}</p>}
-                      <p className="m-0 text-meta text-text-muted tabular-nums">
-                        {item.qty} × {formatPaise(item.pricePaiseSnapshot)}
-                      </p>
-                      {/* M6.4 E2 (UX §2.5, Q26): only when the line's GST is above 0. */}
-                      {gstMetaLine(item.gstBp) && <p className="m-0 text-meta text-text-muted">{gstMetaLine(item.gstBp)}</p>}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <ProductImage
+                        src={productImages[item.productId]}
+                        alt={item.nameSnapshot || "Product"}
+                        className="w-12 h-12 rounded-lg shrink-0 border border-border bg-surface"
+                      />
+                      <div className="min-w-0">
+                        <p className="m-0 text-body font-medium text-text truncate">{item.nameSnapshot}</p>
+                        {/* M6.4 E3b (UX §2.5): the size and pack; an order from before M6.4 has none. */}
+                        {orderLineMeta(item) && <p className="m-0 text-meta text-text-secondary">{orderLineMeta(item)}</p>}
+                        <p className="m-0 text-meta text-text-muted tabular-nums">
+                          {item.qty} × {formatPaise(item.pricePaiseSnapshot)}
+                        </p>
+                        {/* M6.4 E2 (UX §2.5, Q26): only when the line's GST is above 0. */}
+                        {gstMetaLine(item.gstBp) && <p className="m-0 text-meta text-text-muted">{gstMetaLine(item.gstBp)}</p>}
+                      </div>
                     </div>
-                    <span className="tabular-nums text-text shrink-0">
+                    <span className="tabular-nums font-semibold text-text shrink-0">
                       {formatPaise(item.pricePaiseSnapshot * item.qty)}
                     </span>
                   </div>

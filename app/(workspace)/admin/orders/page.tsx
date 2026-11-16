@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { collection, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -16,6 +18,7 @@ import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
 import { Toast } from "@/components/ui/Toast";
+import { ProductImage } from "@/components/ProductImage";
 import { formatCataloguePaise } from "@/lib/catalogue-price";
 import { formatPaise } from "@/lib/money";
 import { LoadMore } from "@/components/lists/LoadMore";
@@ -97,6 +100,30 @@ export default function AdminOrdersPage() {
   const [selectedUnified, setSelectedUnified] = useState<UnifiedOrderStatus>("pending");
   const [updatingStatus, setUpdatingStatus] = useState<boolean>(false);
   const [manageError, setManageError] = useState<string>("");
+
+  // Product images lookup
+  const [productImages, setProductImages] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!db) return;
+    const unsub = onSnapshot(
+      collection(db, "products"),
+      (snapshot) => {
+        const map: Record<string, string> = {};
+        snapshot.forEach((d) => {
+          const data = d.data();
+          if (data.imageUrl) {
+            map[d.id] = data.imageUrl;
+          }
+        });
+        setProductImages(map);
+      },
+      (err) => {
+        console.error("Products error in AdminOrdersPage:", err);
+      }
+    );
+    return () => unsub();
+  }, []);
 
   const fetchPage = useCallback(
     async (cursor: string | null): Promise<Page<OrderRow>> => {
@@ -275,55 +302,81 @@ export default function AdminOrdersPage() {
         <Table>
           <Thead>
             <Tr>
-              <Th>Order</Th>
-              <Th>Date</Th>
-              <Th>Buyer</Th>
-              <Th>Seller</Th>
-              <Th align="right">Total</Th>
-              <Th>Payment</Th>
-              <Th>Delivery</Th>
-              <Th align="right">Actions</Th>
+              <Th className="@sm:!px-3">Order</Th>
+              <Th className="@sm:!px-3">Product</Th>
+              <Th className="@sm:!px-3">Buyer</Th>
+              <Th className="@sm:!px-3">Seller</Th>
+              <Th align="right" className="@sm:!px-3">Total</Th>
+              <Th className="@sm:!px-3">Status</Th>
+              <Th align="right" className="@sm:!px-3">Actions</Th>
             </Tr>
           </Thead>
           <Tbody>
             {orders.map((order) => (
               <Tr key={order.id}>
-                <Td label="Order">
-                  <span className="font-mono text-meta text-text-secondary">{order.id.slice(0, 12)}</span>
+                <Td label="Order" className="@sm:!px-3">
+                  <div className="flex flex-col text-left">
+                    <span className="font-mono text-meta font-medium text-text">{order.id.slice(0, 12)}</span>
+                    <span className="text-meta text-text-muted">
+                      {order.createdAt ? new Date(order.createdAt).toLocaleDateString("en-IN") : "—"}
+                    </span>
+                  </div>
                 </Td>
-                <Td label="Date">
-                  <span className="text-text-secondary">
-                    {order.createdAt ? new Date(order.createdAt).toLocaleDateString("en-IN") : "—"}
-                  </span>
+                <Td label="Product" className="@sm:!px-3">
+                  {order.items && order.items.length > 0 ? (
+                    <div className="flex flex-col gap-2">
+                      {order.items.map((item, idx) => (
+                        <div key={idx} className="flex items-center gap-2.5 text-left">
+                          <ProductImage
+                            src={productImages[item.productId]}
+                            alt={item.nameSnapshot || "Product"}
+                            className="w-9 h-9 rounded-md shrink-0 border border-border bg-surface-muted"
+                          />
+                          <div className="min-w-0 flex flex-col">
+                            <span className="font-medium text-text text-body truncate max-w-40" title={item.nameSnapshot}>
+                              {item.nameSnapshot || "Product"}
+                            </span>
+                            <span className="text-meta text-text-secondary">
+                              {item.sizeLabelSnapshot ? `${item.sizeLabelSnapshot} · ` : ""}
+                              {item.packSize && item.packSize > 1 ? `Pack of ${item.packSize} × ` : ""}
+                              Qty: {item.qty}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-text-muted text-meta">—</span>
+                  )}
                 </Td>
-                <Td label="Buyer">
+                <Td label="Buyer" className="@sm:!px-3">
                   <span className="font-mono text-meta text-text-secondary">{order.buyerId.slice(0, 8)}</span>
                 </Td>
-                <Td label="Seller">
+                <Td label="Seller" className="@sm:!px-3">
                   <span className="font-mono text-meta text-text-secondary">{order.sellerId.slice(0, 8)}</span>
                 </Td>
-                <Td label="Total" align="right">
-                  <span className="font-display tabular-nums text-text">{formatPaise(order.amountPaise)}</span>
+                <Td label="Total" align="right" className="@sm:!px-3">
+                  <span className="font-display tabular-nums text-text font-medium">{formatPaise(order.amountPaise)}</span>
                 </Td>
-                <Td label="Payment">
-                  <OrderStatusBadge status={order.status} />
+                <Td label="Status" className="@sm:!px-3">
+                  <div className="flex flex-col gap-1 items-start">
+                    <OrderStatusBadge status={order.status} />
+                    <Badge
+                      variant={
+                        order.deliveryStatus === "delivered"
+                          ? "success"
+                          : order.deliveryStatus === "cancelled"
+                          ? "danger"
+                          : order.deliveryStatus === "shipped"
+                          ? "gold"
+                          : "warning"
+                      }
+                    >
+                      {order.deliveryStatus ?? "unknown"}
+                    </Badge>
+                  </div>
                 </Td>
-                <Td label="Delivery">
-                  <Badge
-                    variant={
-                      order.deliveryStatus === "delivered"
-                        ? "success"
-                        : order.deliveryStatus === "cancelled"
-                        ? "danger"
-                        : order.deliveryStatus === "shipped"
-                        ? "gold"
-                        : "warning"
-                    }
-                  >
-                    {order.deliveryStatus ?? "unknown"}
-                  </Badge>
-                </Td>
-                <Td label="Actions" align="right">
+                <Td label="Actions" align="right" className="@sm:!px-3">
                   {isSuperadmin ? (
                     <Button
                       size="sm"
@@ -626,12 +679,21 @@ export default function AdminOrdersPage() {
               <div className="p-3 flex flex-col gap-2.5">
                 {manageTarget.items && manageTarget.items.length > 0 ? (
                   manageTarget.items.map((item, idx) => (
-                    <div key={idx} className="flex justify-between items-start sm:items-center gap-2 text-meta">
-                      <div className="min-w-0 flex-1">
-                        <p className="m-0 font-medium text-text text-body break-words">{item.nameSnapshot}</p>
-                        <span className="text-text-muted">
-                          {item.sizeLabelSnapshot ? `${item.sizeLabelSnapshot} · ` : ""}Qty: {item.qty}
-                        </span>
+                    <div key={idx} className="flex justify-between items-center gap-3 text-meta">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <ProductImage
+                          src={productImages[item.productId]}
+                          alt={item.nameSnapshot || "Product"}
+                          className="w-12 h-12 rounded-lg shrink-0 border border-border bg-surface-muted"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="m-0 font-medium text-text text-body break-words">{item.nameSnapshot}</p>
+                          <span className="text-text-muted">
+                            {item.sizeLabelSnapshot ? `${item.sizeLabelSnapshot} · ` : ""}
+                            {item.packSize && item.packSize > 1 ? `Pack of ${item.packSize} × ` : ""}
+                            Qty: {item.qty}
+                          </span>
+                        </div>
                       </div>
                       <span className="font-semibold tabular-nums text-text text-body shrink-0 ml-2">
                         {formatPaise(item.pricePaiseSnapshot || item.unitPricePaiseSnapshot || 0)}

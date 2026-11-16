@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { doc, onSnapshot } from "firebase/firestore";
+import { collection, doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Order } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Toast } from "@/components/ui/Toast";
+import { ProductImage } from "@/components/ProductImage";
 import { ConfirmReceivedAction } from "@/components/ConfirmReceivedAction";
 import { formatCataloguePaise } from "@/lib/catalogue-price";
 import { gstMetaLine } from "@/lib/gst";
@@ -22,6 +23,24 @@ export default function OrderTrackingPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [productImages, setProductImages] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!db) return;
+    const unsub = onSnapshot(
+      collection(db, "products"),
+      (snapshot) => {
+        const map: Record<string, string> = {};
+        snapshot.forEach((d) => {
+          const data = d.data();
+          if (data.imageUrl) map[d.id] = data.imageUrl;
+        });
+        setProductImages(map);
+      },
+      (err) => console.error("Products error in OrderTrackingPage:", err)
+    );
+    return () => unsub();
+  }, []);
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -153,18 +172,25 @@ export default function OrderTrackingPage() {
             <div className="bg-surface border border-border rounded-xl p-4">
               {order.items.map(item => (
                 <div key={`${item.productId}_${item.sizeId ?? "standard"}`} className="flex justify-between items-center py-3 border-b border-border last:border-0">
-                  <div>
-                    <div className="font-medium text-sm">{item.nameSnapshot}</div>
-                    <div className="text-xs text-text-secondary mt-1">Seller ID: {order.sellerId}</div>
-                    {/* M6.4 E3b (UX §2.5): the size and pack; an order from before M6.4 has none. */}
-                    {orderLineMeta(item) && <div className="text-xs text-text-secondary">{orderLineMeta(item)}</div>}
-                    <div className="text-xs text-text-secondary tabular-nums">
-                      {item.qty} × {formatCataloguePaise(item.pricePaiseSnapshot)}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <ProductImage
+                      src={productImages[item.productId]}
+                      alt={item.nameSnapshot || "Product"}
+                      className="w-12 h-12 rounded-lg shrink-0 border border-border bg-surface-muted"
+                    />
+                    <div>
+                      <div className="font-medium text-sm text-text">{item.nameSnapshot}</div>
+                      <div className="text-xs text-text-secondary mt-0.5">Seller ID: {order.sellerId}</div>
+                      {/* M6.4 E3b (UX §2.5): the size and pack; an order from before M6.4 has none. */}
+                      {orderLineMeta(item) && <div className="text-xs text-text-secondary">{orderLineMeta(item)}</div>}
+                      <div className="text-xs text-text-secondary tabular-nums">
+                        {item.qty} × {formatCataloguePaise(item.pricePaiseSnapshot)}
+                      </div>
+                      {/* M6.4 E2 (UX §2.5, Q26): only when the line's GST is above 0. */}
+                      {gstMetaLine(item.gstBp) && <div className="text-xs text-text-secondary">{gstMetaLine(item.gstBp)}</div>}
                     </div>
-                    {/* M6.4 E2 (UX §2.5, Q26): only when the line's GST is above 0. */}
-                    {gstMetaLine(item.gstBp) && <div className="text-xs text-text-secondary">{gstMetaLine(item.gstBp)}</div>}
                   </div>
-                  <div className="font-semibold text-right">{formatCataloguePaise(item.pricePaiseSnapshot * item.qty)}</div>
+                  <div className="font-semibold text-right text-text tabular-nums">{formatCataloguePaise(item.pricePaiseSnapshot * item.qty)}</div>
                 </div>
               ))}
               <div className="flex justify-between items-center pt-4 mt-2 font-bold text-lg border-t border-border">
