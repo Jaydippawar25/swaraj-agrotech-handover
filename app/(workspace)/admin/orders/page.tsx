@@ -375,7 +375,7 @@ export default function AdminOrdersPage() {
           </>
         }
       >
-        <div className="mt-4 flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5">
           <Textarea
             label="Reason (required)"
             value={refundReason}
@@ -423,32 +423,32 @@ export default function AdminOrdersPage() {
         }
       >
         {manageTarget && (
-          <div className="mt-4 flex flex-col gap-4 text-left">
+          <div className="flex flex-col gap-4 text-left">
             {/* Visual Lifecycle Stepper */}
             {currentStep > 0 && (
-              <div className="flex items-center justify-between px-3 py-2.5 bg-surface-muted border border-border rounded-lg text-meta">
-                <div className={`flex items-center gap-1.5 font-medium ${currentStep >= 1 ? "text-primary" : "text-text-muted"}`}>
+              <div className="flex items-center justify-between px-2.5 sm:px-3 py-2 sm:py-2.5 bg-surface-muted border border-border rounded-lg text-xs sm:text-meta overflow-x-auto">
+                <div className={`flex items-center gap-1 sm:gap-1.5 font-medium shrink-0 ${currentStep >= 1 ? "text-primary" : "text-text-muted"}`}>
                   <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${currentStep >= 1 ? "bg-primary text-white" : "bg-border text-text-muted"}`}>
                     1
                   </span>
                   <span>Pending</span>
                 </div>
-                <div className={`flex-1 h-0.5 mx-2 ${currentStep >= 2 ? "bg-primary" : "bg-border"}`} />
-                <div className={`flex items-center gap-1.5 font-medium ${currentStep >= 2 ? "text-primary" : "text-text-muted"}`}>
+                <div className={`flex-1 min-w-2 h-0.5 mx-1 sm:mx-2 ${currentStep >= 2 ? "bg-primary" : "bg-border"}`} />
+                <div className={`flex items-center gap-1 sm:gap-1.5 font-medium shrink-0 ${currentStep >= 2 ? "text-primary" : "text-text-muted"}`}>
                   <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${currentStep >= 2 ? "bg-primary text-white" : "bg-border text-text-muted"}`}>
                     2
                   </span>
                   <span>Paid</span>
                 </div>
-                <div className={`flex-1 h-0.5 mx-2 ${currentStep >= 3 ? "bg-primary" : "bg-border"}`} />
-                <div className={`flex items-center gap-1.5 font-medium ${currentStep >= 3 ? "text-primary" : "text-text-muted"}`}>
+                <div className={`flex-1 min-w-2 h-0.5 mx-1 sm:mx-2 ${currentStep >= 3 ? "bg-primary" : "bg-border"}`} />
+                <div className={`flex items-center gap-1 sm:gap-1.5 font-medium shrink-0 ${currentStep >= 3 ? "text-primary" : "text-text-muted"}`}>
                   <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${currentStep >= 3 ? "bg-primary text-white" : "bg-border text-text-muted"}`}>
                     3
                   </span>
                   <span>Shipped</span>
                 </div>
-                <div className={`flex-1 h-0.5 mx-2 ${currentStep >= 4 ? "bg-primary" : "bg-border"}`} />
-                <div className={`flex items-center gap-1.5 font-medium ${currentStep >= 4 ? "text-primary" : "text-text-muted"}`}>
+                <div className={`flex-1 min-w-2 h-0.5 mx-1 sm:mx-2 ${currentStep >= 4 ? "bg-primary" : "bg-border"}`} />
+                <div className={`flex items-center gap-1 sm:gap-1.5 font-medium shrink-0 ${currentStep >= 4 ? "text-primary" : "text-text-muted"}`}>
                   <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${currentStep >= 4 ? "bg-primary text-white" : "bg-border text-text-muted"}`}>
                     4
                   </span>
@@ -469,10 +469,10 @@ export default function AdminOrdersPage() {
                 <p className="m-0 text-meta text-text-secondary">
                   If the client paid offline, mark this order as paid to prepare it for shipping and generate team commissions.
                 </p>
-                <div className="flex gap-2 pt-1">
+                <div className="flex flex-wrap sm:flex-nowrap gap-2 pt-1">
                   <Button
                     variant="primary"
-                    className="flex-1"
+                    className="flex-1 w-full sm:w-auto"
                     onClick={() => applyUnifiedStatus("paid")}
                     loading={updatingStatus}
                   >
@@ -480,6 +480,7 @@ export default function AdminOrdersPage() {
                   </Button>
                   <Button
                     variant="danger"
+                    className="w-full sm:w-auto"
                     onClick={() => applyUnifiedStatus("cancelled")}
                     loading={updatingStatus}
                   >
@@ -500,10 +501,10 @@ export default function AdminOrdersPage() {
                 <p className="m-0 text-meta text-text-secondary">
                   Package the items and click below once the order has been dispatched.
                 </p>
-                <div className="flex gap-2 pt-1 items-center">
+                <div className="flex flex-wrap sm:flex-nowrap gap-2 pt-1 items-stretch sm:items-center">
                   <Button
                     variant="primary"
-                    className="flex-1"
+                    className="flex-1 w-full sm:w-auto"
                     onClick={() => applyUnifiedStatus("shipped")}
                     loading={updatingStatus}
                   >
@@ -512,6 +513,7 @@ export default function AdminOrdersPage() {
                   {isRefundable(manageTarget) && (
                     <Button
                       variant="outline"
+                      className="w-full sm:w-auto"
                       onClick={() => openRefund(manageTarget)}
                     >
                       Refund
@@ -519,7 +521,7 @@ export default function AdminOrdersPage() {
                   )}
                   <Button
                     variant="ghost"
-                    className="text-danger hover:text-danger hover:bg-danger/10"
+                    className="text-danger hover:text-danger hover:bg-danger/10 w-full sm:w-auto"
                     onClick={() => applyUnifiedStatus("cancelled")}
                     loading={updatingStatus}
                   >
@@ -540,10 +542,10 @@ export default function AdminOrdersPage() {
                 <p className="m-0 text-meta text-text-secondary">
                   Order is on the way. Confirm delivery once the customer receives the package.
                 </p>
-                <div className="flex gap-2 pt-1 items-center">
+                <div className="flex flex-wrap sm:flex-nowrap gap-2 pt-1 items-stretch sm:items-center">
                   <Button
                     variant="primary"
-                    className="flex-1"
+                    className="flex-1 w-full sm:w-auto"
                     onClick={() => applyUnifiedStatus("delivered")}
                     loading={updatingStatus}
                   >
@@ -552,6 +554,7 @@ export default function AdminOrdersPage() {
                   {isRefundable(manageTarget) && (
                     <Button
                       variant="outline"
+                      className="w-full sm:w-auto"
                       onClick={() => openRefund(manageTarget)}
                     >
                       Refund
@@ -597,7 +600,7 @@ export default function AdminOrdersPage() {
             {/* Customer Shipping Address Card */}
             {manageTarget.shippingAddressSnapshot && (
               <div className="p-3 bg-surface border border-border rounded-lg text-body flex flex-col gap-1">
-                <div className="flex justify-between items-center">
+                <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-1">
                   <span className="font-semibold text-text">
                     📍 {manageTarget.shippingAddressSnapshot.name}
                   </span>
@@ -607,7 +610,7 @@ export default function AdminOrdersPage() {
                     </span>
                   )}
                 </div>
-                <p className="m-0 text-meta text-text-secondary">
+                <p className="m-0 text-meta text-text-secondary break-words">
                   {manageTarget.shippingAddressSnapshot.street}, {manageTarget.shippingAddressSnapshot.city},{" "}
                   {manageTarget.shippingAddressSnapshot.state} - {manageTarget.shippingAddressSnapshot.postalCode}
                 </p>
@@ -623,14 +626,14 @@ export default function AdminOrdersPage() {
               <div className="p-3 flex flex-col gap-2.5">
                 {manageTarget.items && manageTarget.items.length > 0 ? (
                   manageTarget.items.map((item, idx) => (
-                    <div key={idx} className="flex justify-between items-center text-meta">
-                      <div>
-                        <p className="m-0 font-medium text-text text-body">{item.nameSnapshot}</p>
+                    <div key={idx} className="flex justify-between items-start sm:items-center gap-2 text-meta">
+                      <div className="min-w-0 flex-1">
+                        <p className="m-0 font-medium text-text text-body break-words">{item.nameSnapshot}</p>
                         <span className="text-text-muted">
                           {item.sizeLabelSnapshot ? `${item.sizeLabelSnapshot} · ` : ""}Qty: {item.qty}
                         </span>
                       </div>
-                      <span className="font-semibold tabular-nums text-text text-body">
+                      <span className="font-semibold tabular-nums text-text text-body shrink-0 ml-2">
                         {formatPaise(item.pricePaiseSnapshot || item.unitPricePaiseSnapshot || 0)}
                       </span>
                     </div>
@@ -638,7 +641,7 @@ export default function AdminOrdersPage() {
                 ) : (
                   <div className="flex justify-between items-center text-meta">
                     <span className="text-text font-medium">Order Items</span>
-                    <span className="font-semibold tabular-nums text-text text-body">
+                    <span className="font-semibold tabular-nums text-text text-body shrink-0 ml-2">
                       {formatPaise(manageTarget.amountPaise)}
                     </span>
                   </div>
@@ -646,7 +649,7 @@ export default function AdminOrdersPage() {
               </div>
               <div className="px-3 py-2.5 bg-surface-muted border-t border-border flex justify-between items-center">
                 <span className="font-semibold text-text">Total Order Amount</span>
-                <span className="font-display font-bold text-lg text-primary tabular-nums">
+                <span className="font-display font-bold text-lg text-primary tabular-nums shrink-0 ml-2">
                   {formatPaise(manageTarget.amountPaise)}
                 </span>
               </div>
@@ -654,7 +657,7 @@ export default function AdminOrdersPage() {
 
             {/* Manual Status Selector */}
             <div className="pt-2 border-t border-border flex flex-col gap-2">
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center flex-wrap gap-2">
                 <label htmlFor="unified-status-select" className="text-meta font-medium text-text-secondary">
                   Change status manually:
                 </label>
