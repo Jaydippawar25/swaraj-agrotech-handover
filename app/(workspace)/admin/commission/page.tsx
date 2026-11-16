@@ -35,7 +35,6 @@ export default function AdminCommissionPage() {
   const [chainBonusPercentage, setChainBonusPercentage] = useState("10");
   const [chainDepth, setChainDepth] = useState("5");
   const [overallPercentage, setOverallPercentage] = useState("20");
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const [distributions, setDistributions] = useState<Record<string, string[]>>({
     length1: ["100"],
     length2: ["60", "40"],
@@ -75,31 +74,13 @@ export default function AdminCommissionPage() {
     if (!authLoading) fetchConfig();
   }, [authLoading, user, profile]);
 
-  const handleDistributionChange = (lengthKey: string, index: number, value: string) => {
-    setDistributions((prev: Record<string, string[]>) => {
-      const newArr = [...prev[lengthKey]];
-      newArr[index] = value;
-      return { ...prev, [lengthKey]: newArr };
-    });
-  };
-
   const overallValid = parsePercent(overallPercentage) !== null;
   const directValid = parsePercent(directPercentage) !== null;
   const chainBonusValid = parsePercent(chainBonusPercentage) !== null;
   const parsedDepth = Number(chainDepth);
   const chainDepthValid = Number.isInteger(parsedDepth) && parsedDepth >= 1 && parsedDepth <= 10;
-  
-  const distributionsValid = Object.values(distributions).every((arr) => {
-    const parsed = arr.map(parsePercent);
-    return parsed.every((v) => v !== null) && parsed.reduce((a: number, b) => a + (b ?? 0), 0) === 100;
-  });
 
-  const allValid =
-    overallValid &&
-    directValid &&
-    chainBonusValid &&
-    chainDepthValid &&
-    (model === "model1" ? true : distributionsValid);
+  const allValid = overallValid && directValid && chainBonusValid && chainDepthValid;
 
   const handleSave = async () => {
     if (!allValid) return;
@@ -281,73 +262,6 @@ export default function AdminCommissionPage() {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Collapsible Advanced / Legacy Multi-Tier Distributions */}
-        <div className="bg-surface border border-border p-6 rounded-xl mb-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold">Advanced / Multi-Split Distribution Settings</h2>
-              <p className="text-text-secondary text-xs mt-0.5">
-                Legacy chain-length percentage splits (length 1 through length 5). Maintained for compatibility.
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowAdvanced(!showAdvanced)}
-            >
-              {showAdvanced ? "Hide Advanced" : "Show Advanced"}
-            </Button>
-          </div>
-
-          {showAdvanced && (
-            <div className="mt-6 pt-6 border-t border-border space-y-6">
-              {[1, 2, 3, 4, 5].map(len => {
-                const key = `length${len}`;
-                const arr = distributions[key] || [];
-                const parsed = arr.map(parsePercent);
-                const valuesValid = parsed.every((v) => v !== null);
-                const sum = parsed.reduce((a: number, b) => a + (b ?? 0), 0);
-                const showSumError = valuesValid && sum !== 100;
-                return (
-                  <div key={key} className={`bg-surface-secondary/40 border ${!valuesValid || sum !== 100 ? 'border-danger' : 'border-border'} p-5 rounded-lg`}>
-                    <div className="flex justify-between items-center mb-3">
-                      <h3 className="text-sm font-semibold">{len} Person Chain Distribution</h3>
-                      <span className={`text-xs font-bold ${!valuesValid || sum !== 100 ? 'text-danger' : 'text-success'}`}>
-                        Total: {valuesValid ? `${sum}%` : '—'}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                      {arr.map((val: string, i: number) => {
-                        const invalid = parsed[i] === null;
-                        const errorId = `${errorIdBase}-${key}-${i}`;
-                        return (
-                          <div key={i}>
-                            <Input
-                              label={i === 0 ? "Seller (%)" : `Sponsor ${i} (%)`}
-                              type="number"
-                              step="1"
-                              min={0}
-                              max={100}
-                              value={val}
-                              error={invalid}
-                              aria-describedby={invalid ? errorId : undefined}
-                              onChange={e => handleDistributionChange(key, i, e.target.value)}
-                            />
-                            {invalid && (
-                              <p id={errorId} className="text-danger text-meta mt-1.5">{PERCENT_ERROR}</p>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {showSumError && <p className="text-danger text-xs mt-2">Distribution must total exactly 100%.</p>}
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </div>
 
         <div className="flex justify-end mb-6">
