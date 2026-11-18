@@ -11,6 +11,8 @@ import { moreIcon, navIcon } from "@/components/layout/navIcons";
 import { isNavItemActive, mobileTabsFor, navFor, type NavItem } from "@/lib/workspaces";
 import { backdropVariants, sheetVariants } from "@/lib/motion";
 import { useFocusTrap } from "@/components/hooks/useFocusTrap";
+import { useLanguage } from "@/components/LanguageProvider";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 
 /**
  * Mobile navigation (M5.1b, plan §5.1).
@@ -31,6 +33,7 @@ export function MobileNav({
   const router = useRouter();
   const { profile, signOut } = useAuth();
   const { active, canSwitch } = useWorkspace();
+  const { t } = useLanguage();
 
   const tabs = mobileTabsFor(active, profile?.roles);
   const groups = navFor(active, profile?.roles);
@@ -68,7 +71,7 @@ export function MobileNav({
         }`}
       >
         {navIcon(item.href)}
-        <span>{item.tabLabel ?? item.label}</span>
+        <span>{t(item.tabLabel ?? item.label)}</span>
       </Link>
     );
   };
@@ -86,7 +89,7 @@ export function MobileNav({
         }`}
       >
         {navIcon(item.href)}
-        <span>{item.label}</span>
+        <span>{t(item.label)}</span>
       </Link>
     );
   };
@@ -110,7 +113,7 @@ export function MobileNav({
           }`}
         >
           {moreIcon}
-          <span>More</span>
+          <span>{t("More")}</span>
         </button>
       </nav>
 
@@ -150,10 +153,17 @@ export function MobileNav({
                 aria-hidden="true"
               />
 
+              <div className="mb-4 px-1">
+                <p className="text-meta font-semibold text-text-muted uppercase tracking-wider mb-2">
+                  {t("Language")}
+                </p>
+                <LanguageSwitch variant="buttons" />
+              </div>
+
               {canSwitch && (
                 <div className="mb-4">
                   <p className="text-meta font-semibold text-text-muted uppercase tracking-wider mb-2 px-1">
-                    Workspace
+                    {t("Workspace")}
                   </p>
                   <WorkspaceSwitch idPrefix="sw-sheet" />
                 </div>
@@ -166,7 +176,7 @@ export function MobileNav({
                   <div key={group.group || `group-${index}`} className="mb-4">
                     {group.group && (
                       <p className="text-meta font-semibold text-text-muted uppercase tracking-wider mb-2 px-1">
-                        {group.group}
+                        {t(group.group)}
                       </p>
                     )}
                     <div className="flex flex-col gap-1">{items.map(sheetLink)}</div>
@@ -188,7 +198,7 @@ export function MobileNav({
                   <polyline points="16 17 21 12 16 7" />
                   <line x1="21" y1="12" x2="9" y2="12" />
                 </svg>
-                Sign out
+                {t("Sign out")}
               </button>
             </motion.div>
           </motion.div>

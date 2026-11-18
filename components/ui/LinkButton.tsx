@@ -1,7 +1,10 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import type { ButtonSize, ButtonVariant } from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/buttonStyles";
+import { useLanguage } from "@/components/LanguageProvider";
 
 /**
  * A `Link` styled as a button (M5.1b, plan §7.9).
@@ -27,9 +30,12 @@ export function LinkButton({
   children,
   ...props
 }: LinkButtonProps) {
+  const { t } = useLanguage();
+  const renderedChildren = typeof children === "string" ? t(children) : children;
+
   return (
     <Link {...props} className={buttonClasses({ variant, size, className })}>
-      {children}
+      {renderedChildren}
     </Link>
   );
 }

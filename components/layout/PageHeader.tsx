@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { useLanguage } from "@/components/LanguageProvider";
 
 /**
  * The single page heading (M5.1b, plan §5.1 / §5.6).
@@ -25,13 +28,18 @@ export function PageHeader({
   actionInline?: boolean;
   className?: string;
 }) {
+  const { t } = useLanguage();
+
+  const renderedTitle = typeof title === "string" ? t(title) : title;
+  const renderedDescription = typeof description === "string" ? t(description) : description;
+
   if (actionInline) {
     return (
       <div className={`flex flex-row items-start justify-between gap-3 mb-8 ${className}`}>
         <div className="min-w-0">
-          <h1 className="m-0 font-display text-display text-text">{title}</h1>
-          {description && (
-            <p className="m-0 mt-2 text-body text-text-secondary max-w-2xl">{description}</p>
+          <h1 className="m-0 font-display text-display text-text">{renderedTitle}</h1>
+          {renderedDescription && (
+            <p className="m-0 mt-2 text-body text-text-secondary max-w-2xl">{renderedDescription}</p>
           )}
         </div>
         {action && <div className="shrink-0">{action}</div>}
@@ -43,9 +51,9 @@ export function PageHeader({
       className={`flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-8 ${className}`}
     >
       <div className="min-w-0">
-        <h1 className="m-0 font-display text-display text-text">{title}</h1>
-        {description && (
-          <p className="m-0 mt-2 text-body text-text-secondary max-w-2xl">{description}</p>
+        <h1 className="m-0 font-display text-display text-text">{renderedTitle}</h1>
+        {renderedDescription && (
+          <p className="m-0 mt-2 text-body text-text-secondary max-w-2xl">{renderedDescription}</p>
         )}
       </div>
       {action && (

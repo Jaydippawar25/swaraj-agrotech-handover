@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { useLanguage } from "@/components/LanguageProvider";
 
 type Align = "left" | "right" | "center";
 
@@ -53,17 +56,23 @@ export function Tr({ children, className = "" }: { children: React.ReactNode; cl
 }
 
 export function Th({ children, className = "", align = "left" }: { children: React.ReactNode; className?: string; align?: Align }) {
+  const { t } = useLanguage();
+  const renderedChildren = typeof children === "string" ? t(children) : children;
+
   return (
     <th
       scope="col"
       className={`px-5 py-2.75 text-meta font-medium text-text-secondary border-b border-border ${TH_ALIGN[align]} ${className}`}
     >
-      {children}
+      {renderedChildren}
     </th>
   );
 }
 
 export function Td({ children, className = "", align = "left", label }: { children: React.ReactNode; className?: string; align?: Align; label?: string }) {
+  const { t } = useLanguage();
+  const renderedLabel = label ? t(label) : label;
+
   return (
     <td className={`
       flex @sm:table-cell justify-between items-center @sm:items-start @sm:align-middle
@@ -71,7 +80,7 @@ export function Td({ children, className = "", align = "left", label }: { childr
       border-none @sm:border-solid @sm:border-b @sm:border-border
       text-right ${TD_ALIGN[align]} ${className}
     `}>
-      {label && <span className="@sm:hidden text-meta font-medium text-text-muted text-left">{label}</span>}
+      {renderedLabel && <span className="@sm:hidden text-meta font-medium text-text-muted text-left">{renderedLabel}</span>}
       <div className="@sm:contents">{children}</div>
     </td>
   );

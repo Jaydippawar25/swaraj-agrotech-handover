@@ -19,6 +19,8 @@ import { WORKSPACE_LABEL } from "@/lib/workspaces";
 import type { BankDetailsView } from "@/lib/types";
 import { SpecialAdminLine } from "@/components/ranks/SpecialAdminLine";
 import { roleSetBadges } from "@/lib/users/users-view";
+import { useLanguage } from "@/components/LanguageProvider";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 
 /**
  * Account settings (M5.1b, plan §7.2 — closes I-17 and I-18, decision D5).
@@ -52,18 +54,20 @@ export default function SettingsPage() {
   const router = useRouter();
   const { active, canSwitch } = useWorkspace();
   const { theme, setTheme } = useTheme();
+  const { t } = useLanguage();
 
   const isClientCapable = Array.isArray(profile?.roles) && profile.roles.includes("client");
   const [toast, setToast] = useState<string | null>(null);
 
   const sections = useMemo(
     () => [
-      { id: "profile", label: "Profile" },
-      ...(isClientCapable ? [{ id: "bank", label: "Bank details" }] : []),
-      { id: "appearance", label: "Appearance" },
-      { id: "account", label: "Account" },
+      { id: "profile", label: t("Profile") },
+      ...(isClientCapable ? [{ id: "bank", label: t("Bank details") }] : []),
+      { id: "language", label: t("Language") },
+      { id: "appearance", label: t("Appearance") },
+      { id: "account", label: t("Account") },
     ],
-    [isClientCapable]
+    [isClientCapable, t]
   );
 
   const onProfileSaved = useCallback((name: string) => setToast(`Name updated to ${name}.`), []);
@@ -71,7 +75,7 @@ export default function SettingsPage() {
 
   return (
     <div className="w-full">
-      <PageHeader title="Settings" description="Your profile, payouts and how the app looks." />
+      <PageHeader title={t("Settings")} description={t("Your profile, payouts and how the app looks.")} />
 
       {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
 
@@ -96,8 +100,15 @@ export default function SettingsPage() {
 
           {isClientCapable && <BankSection onSaved={onBankSaved} />}
 
+          <section id="language" className="scroll-mt-24">
+            <SectionHeading title={t("Language")} description={t("Choose your preferred language.")} />
+            <Card>
+              <LanguageSwitch variant="buttons" />
+            </Card>
+          </section>
+
           <section id="appearance" className="scroll-mt-24">
-            <SectionHeading title="Appearance" description="Applies to this browser." />
+            <SectionHeading title={t("Appearance")} description={t("Applies to this browser.")} />
             <Card>
               <div role="radiogroup" aria-label="Theme" className="flex flex-wrap gap-2">
                 {(["light", "system", "dark"] as const).map((option) => (
@@ -113,12 +124,12 @@ export default function SettingsPage() {
                       focus-visible:outline-none focus-visible:shadow-focus-ring
                       ${
                         theme === option
-                          ? "border-primary bg-primary-soft text-primary"
+                          ? "border-primary bg-primary-soft text-primary font-semibold"
                           : "border-border bg-surface text-text-secondary hover:text-text hover:bg-surface-muted"
                       }
                     `}
                   >
-                    {option}
+                    {t(option === "light" ? "Light" : option === "dark" ? "Dark" : "System")}
                   </button>
                 ))}
               </div>
@@ -126,17 +137,17 @@ export default function SettingsPage() {
           </section>
 
           <section id="account" className="scroll-mt-24">
-            <SectionHeading title="Account" description="Where you are working, and how to leave." />
+            <SectionHeading title={t("Account")} description={t("Where you are working, and how to leave.")} />
             <Card>
               <div className="flex flex-col gap-6">
                 <div>
-                  <p className="m-0 text-meta text-text-muted">Current workspace</p>
-                  <p className="m-0 mt-1 text-title text-text">{WORKSPACE_LABEL[active]}</p>
+                  <p className="m-0 text-meta text-text-muted">{t("Current workspace")}</p>
+                  <p className="m-0 mt-1 text-title text-text">{t(WORKSPACE_LABEL[active])}</p>
                 </div>
 
                 {canSwitch && (
                   <div>
-                    <p className="m-0 mb-2 text-meta text-text-muted">Switch workspace</p>
+                    <p className="m-0 mb-2 text-meta text-text-muted">{t("Switch workspace")}</p>
                     <WorkspaceSwitch idPrefix="sw-settings" className="max-w-55" />
                   </div>
                 )}
@@ -149,7 +160,7 @@ export default function SettingsPage() {
                       router.replace("/login");
                     }}
                   >
-                    Sign out
+                    {t("Sign out")}
                   </Button>
                 </div>
               </div>

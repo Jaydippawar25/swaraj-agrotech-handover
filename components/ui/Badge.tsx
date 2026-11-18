@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export type BadgeVariant = "gold" | "silver" | "platinum" | "success" | "warning" | "danger";
 export type BadgeSize = "default" | "sm";
@@ -14,6 +17,9 @@ export function Badge({
   children: React.ReactNode;
   icon?: React.ReactNode;
 }) {
+  const { t } = useLanguage();
+  const renderedChildren = typeof children === "string" ? t(children) : children;
+
   let classes = "inline-flex items-center rounded-full font-semibold text-meta";
 
   if (size === "default") classes += " h-6.5 px-2.5 gap-1.5";
@@ -29,7 +35,7 @@ export function Badge({
   return (
     <span className={classes}>
       {icon}
-      {children}
+      {renderedChildren}
     </span>
   );
 }

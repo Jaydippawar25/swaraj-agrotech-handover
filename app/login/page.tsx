@@ -9,11 +9,14 @@ import { useTheme } from "@/components/ThemeProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import Link from "next/link";
+import { useLanguage } from "@/components/LanguageProvider";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 
 export default function LoginPage() {
   const router = useRouter();
   const { user, profile, loading: authLoading, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
+  const { t } = useLanguage();
 
   // Email State
   const [email, setEmail] = useState("");
@@ -84,52 +87,55 @@ export default function LoginPage() {
           style={{ background: "radial-gradient(ellipse at center, var(--glow-soft) 0%, transparent 70%)" }}
         />
 
-        <div
-          role="group"
-          aria-label="Theme"
-          className="absolute top-5 right-5 flex items-center gap-0.5 p-0.75 border border-border rounded-md bg-surface"
-        >
-          <button
-            type="button"
-            onClick={() => setTheme("light")}
-            aria-pressed={theme === "light"}
-            title="Light"
-            className={`inline-flex items-center justify-center w-7.5 h-6.5 border-none rounded-sm cursor-pointer transition-colors duration-fast ${
-              theme === "light" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
-            }`}
+        <div className="absolute top-5 right-5 flex items-center gap-2">
+          <LanguageSwitch />
+          <div
+            role="group"
+            aria-label="Theme"
+            className="flex items-center gap-0.5 p-0.75 border border-border rounded-md bg-surface"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTheme("system")}
-            aria-pressed={theme === "system"}
-            title="System"
-            className={`inline-flex items-center justify-center w-7.5 h-6.5 border-none rounded-sm cursor-pointer transition-colors duration-fast ${
-              theme === "system" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
-            }`}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="4" width="18" height="12" rx="2" />
-              <path d="M9 20h6" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTheme("dark")}
-            aria-pressed={theme === "dark"}
-            title="Dark"
-            className={`inline-flex items-center justify-center w-7.5 h-6.5 border-none rounded-sm cursor-pointer transition-colors duration-fast ${
-              theme === "dark" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
-            }`}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-          </button>
+            <button
+              type="button"
+              onClick={() => setTheme("light")}
+              aria-pressed={theme === "light"}
+              title="Light"
+              className={`inline-flex items-center justify-center w-7.5 h-6.5 border-none rounded-sm cursor-pointer transition-colors duration-fast ${
+                theme === "light" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
+              }`}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme("system")}
+              aria-pressed={theme === "system"}
+              title="System"
+              className={`inline-flex items-center justify-center w-7.5 h-6.5 border-none rounded-sm cursor-pointer transition-colors duration-fast ${
+                theme === "system" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
+              }`}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="12" rx="2" />
+                <path d="M9 20h6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme("dark")}
+              aria-pressed={theme === "dark"}
+              title="Dark"
+              className={`inline-flex items-center justify-center w-7.5 h-6.5 border-none rounded-sm cursor-pointer transition-colors duration-fast ${
+                theme === "dark" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
+              }`}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div className="w-full max-w-100 flex z-10">
@@ -145,12 +151,12 @@ export default function LoginPage() {
                 </span>
                 <span className="font-display text-[19px] font-semibold tracking-[-0.01em] text-text">Swaraj Agrotech</span>
               </div>
-              <p className="m-0 text-[13px] leading-normal text-text-secondary">Sign in to manage your orders and shipments.</p>
+              <p className="m-0 text-[13px] leading-normal text-text-secondary">{t("Sign in to manage your orders and shipments.")}</p>
             </div>
 
               <div className="flex flex-col gap-4 animate-[sw-fade-in_220ms_ease-out]">
                 <Input 
-                  label="Email"
+                  label={t("Email")}
                   type="email" 
                   name="email"
                   autoComplete="email" 
@@ -161,7 +167,7 @@ export default function LoginPage() {
                 />
                 <div className="flex flex-col gap-1">
                   <Input 
-                    label="Password"
+                    label={t("Password")}
                     type="password" 
                     name="password"
                     autoComplete="current-password" 
@@ -171,7 +177,7 @@ export default function LoginPage() {
                   />
                   <div className="flex justify-end">
                     <Link href="/forgot-password" className="text-[12px] font-medium text-text-secondary hover:text-text no-underline">
-                      Forgot password?
+                      {t("Forgot password?")}
                     </Link>
                   </div>
                 </div>
@@ -188,7 +194,7 @@ export default function LoginPage() {
                 )}
 
                 <Button type="submit" variant="primary" className="w-full mt-2" disabled={loading || authLoading}>
-                  {loading || (authLoading && user) ? "Logging in..." : "Log in"}
+                  {loading || (authLoading && user) ? t("Logging in...") : t("Log in")}
                 </Button>
               </div>
           </form>

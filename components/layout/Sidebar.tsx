@@ -10,6 +10,7 @@ import { WorkspaceSwitch } from "@/components/workspace/WorkspaceSwitch";
 import { navIcon } from "@/components/layout/navIcons";
 import { isNavItemActive, navFor, type NavItem } from "@/lib/workspaces";
 import { SIDEBAR_ACTIVE_LAYOUT_ID, transitionBase } from "@/lib/motion";
+import { useLanguage } from "@/components/LanguageProvider";
 
 /**
  * Desktop navigation rail (M5.1b, plan §5.1).
@@ -21,20 +22,22 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   const pathname = usePathname() ?? "/";
   const { profile } = useAuth();
   const { active, isSuperadmin, canSwitch } = useWorkspace();
+  const { t } = useLanguage();
 
   const groups = navFor(active, profile?.roles);
 
   // The rail header names the workspace the user is in.
-  const workspaceName = active === "admin" ? (isSuperadmin ? "Superadmin" : "Special Admin") : "Client";
+  const workspaceName = active === "admin" ? (isSuperadmin ? t("Superadmin") : t("Special Admin")) : t("Client");
 
   const renderItem = (item: NavItem) => {
     const isActive = isNavItemActive(item, pathname);
+    const label = t(item.label);
     return (
       <Link
         key={item.href}
         href={item.href}
         aria-current={isActive ? "page" : undefined}
-        title={collapsed ? item.label : undefined}
+        title={collapsed ? label : undefined}
         className={`
           group relative flex items-center gap-2.5 h-9.5 px-2.5 rounded-lg no-underline text-label
           transition-[background,color] duration-fast ease-out
@@ -65,7 +68,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
           <span className={isActive ? "text-sidebar-active-text" : "text-sidebar-text-muted group-hover:text-sidebar-text transition-colors"}>
             {navIcon(item.href)}
           </span>
-          {!collapsed && <span className="whitespace-nowrap">{item.label}</span>}
+          {!collapsed && <span className="whitespace-nowrap">{label}</span>}
         </span>
       </Link>
     );
@@ -113,7 +116,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
             <>
               <div className={`mt-4 mb-1 px-2.5 ${collapsed ? "hidden" : "block"} shrink-0`}>
                 <span className="text-meta font-semibold text-sidebar-text-muted/70 uppercase tracking-wider">
-                  {group.group}
+                  {t(group.group)}
                 </span>
               </div>
               {collapsed && <div className="h-px bg-sidebar-border mx-2 mt-3 mb-2 shrink-0" aria-hidden="true" />}
@@ -135,14 +138,14 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         <button
           type="button"
           onClick={onToggle}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
           className="flex items-center gap-2.5 h-9.5 px-2.5 border-none rounded-lg bg-transparent text-sidebar-text-muted font-sans text-label font-medium cursor-pointer transition-[background,color] duration-fast ease-out hover:bg-sidebar-surface/70 hover:text-sidebar-text text-left focus-visible:outline-none focus-visible:shadow-focus-ring"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="3" />
             <path d={collapsed ? "M14.5 4v16" : "M9.5 4v16"} />
           </svg>
-          {!collapsed && <span className="whitespace-nowrap">Collapse</span>}
+          {!collapsed && <span className="whitespace-nowrap">{t("Collapse sidebar")}</span>}
         </button>
       </div>
     </nav>

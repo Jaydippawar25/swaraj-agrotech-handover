@@ -8,12 +8,15 @@ import { useAuth } from "@/components/AuthProvider";
 import { useCart } from "@/components/CartProvider";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { WorkspaceSwitch } from "@/components/workspace/WorkspaceSwitch";
+import { useLanguage } from "@/components/LanguageProvider";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 
 export function TopBar() {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const { profile, signOut } = useAuth();
   const { active, canSwitch } = useWorkspace();
+  const { t } = useLanguage();
   const { cart } = useCart();
   const cartCount = active === "client" ? (cart?.items?.length ?? 0) : 0;
   const isClientCapable = Array.isArray(profile?.roles) && profile.roles.includes("client");
@@ -73,7 +76,7 @@ export function TopBar() {
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.35-4.35" />
         </svg>
-        <span className="truncate">Search catalog, orders...</span>
+        <span className="truncate">{t("Search catalog, orders...")}</span>
       </div>
 
       <div className="ml-auto flex items-center gap-2">
@@ -95,6 +98,9 @@ export function TopBar() {
               )}
            </Link>
         </div>
+
+        <LanguageSwitch />
+
         <div
           role="group"
           aria-label="Theme"
@@ -172,7 +178,7 @@ export function TopBar() {
               </div>
               {canSwitch && (
                 <div className="px-2.5 pb-2.5 mb-1.5 border-b border-border">
-                  <p className="text-meta text-text-muted mb-1.5">Workspace</p>
+                  <p className="text-meta text-text-muted mb-1.5">{t("Workspace")}</p>
                   <WorkspaceSwitch idPrefix="sw-topbar" />
                 </div>
               )}
@@ -182,7 +188,7 @@ export function TopBar() {
                 onClick={() => setMenuOpen(false)}
                 className="flex items-center h-8.5 px-2.5 rounded-sm no-underline text-text text-label transition-colors duration-fast hover:bg-surface-muted focus-visible:outline-none focus-visible:shadow-focus-ring"
               >
-                Profile
+                {t("Profile")}
               </Link>
               {isClientCapable && (
                 <Link
@@ -191,7 +197,7 @@ export function TopBar() {
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center h-8.5 px-2.5 rounded-sm no-underline text-text text-label transition-colors duration-fast hover:bg-surface-muted focus-visible:outline-none focus-visible:shadow-focus-ring"
                 >
-                  Bank details
+                  {t("Bank details")}
                 </Link>
               )}
               <div className="h-px bg-border my-1.5 mx-1" />
@@ -204,7 +210,7 @@ export function TopBar() {
                 }}
                 className="flex items-center w-full h-8.5 px-2.5 border-none rounded-sm bg-transparent text-danger font-sans text-label text-left cursor-pointer transition-colors duration-fast hover:bg-[color-mix(in_oklab,var(--danger)_10%,transparent)]"
               >
-                Sign out
+                {t("Sign out")}
               </button>
             </div>
           )}

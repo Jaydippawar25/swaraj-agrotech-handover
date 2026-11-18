@@ -16,6 +16,7 @@ import { Toast } from "@/components/ui/Toast";
 import { SpecialAdminBadge } from "@/components/ranks/RankBits";
 import { staggerContainer, staggerItem } from "@/lib/motion";
 import { fyLabel } from "@/lib/fy";
+import { useLanguage } from "@/components/LanguageProvider";
 
 /**
  * Admin / Superadmin overview (M5.1b §7.1 — closes I-05 and I-06).
@@ -72,6 +73,7 @@ interface AttentionItem {
 export default function AdminOverviewPage() {
   const { user } = useAuth();
   const { isSuperadmin } = useWorkspace();
+  const { t } = useLanguage();
 
   const [data, setData] = useState<Overview | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -210,9 +212,10 @@ export default function AdminOverviewPage() {
   const attention: AttentionItem[] = [];
   if (data) {
     if (data.ordersAwaitingDispatch > 0) {
+      const phrase = data.ordersAwaitingDispatch === 1 ? t("order awaiting dispatch") : t("orders awaiting dispatch");
       attention.push({
         key: "dispatch",
-        label: `${data.ordersAwaitingDispatch} ${plural(data.ordersAwaitingDispatch, "order")} awaiting dispatch`,
+        label: `${data.ordersAwaitingDispatch} ${phrase}`,
         // Both params (Q8): the count is paid AND deliveryStatus==pending, so the
         // link must filter on both. With status alone the list also showed shipped
         // orders, so the figure and the page disagreed.
@@ -221,34 +224,37 @@ export default function AdminOverviewPage() {
       });
     }
     if (isSuperadmin && pendingRankRewards !== null && pendingRankRewards > 0) {
+      const phrase = pendingRankRewards === 1 ? t("rank reward waiting for approval") : t("rank rewards waiting for approval");
       attention.push({
         key: "rank-rewards",
-        label: `${pendingRankRewards} rank ${plural(pendingRankRewards, "reward")} waiting for approval`,
+        label: `${pendingRankRewards} ${phrase}`,
         href: "/admin/rank-rewards",
         tone: "warning",
-        note: "money and gifts",
+        note: t("money and gifts"),
       });
     }
     if (isSuperadmin && data.config?.poolNotRunYear) {
       attention.push({
         key: "admin-pool",
-        label: `${fyLabel(data.config.poolNotRunYear)} Special admin pool not run yet`,
+        label: `${fyLabel(data.config.poolNotRunYear)} ${t("Special admin pool not run yet")}`,
         href: "/admin/admin-pool",
         tone: "neutral",
       });
     }
     if (data.pendingInvites > 0) {
+      const phrase = data.pendingInvites === 1 ? t("pending invite") : t("pending invites");
       attention.push({
         key: "invites",
-        label: `${data.pendingInvites} pending ${plural(data.pendingInvites, "invite")}`,
+        label: `${data.pendingInvites} ${phrase}`,
         href: "/admin/invites",
         tone: "neutral",
       });
     }
     if (data.suspendedUsers > 0) {
+      const phrase = data.suspendedUsers === 1 ? t("suspended account") : t("suspended accounts");
       attention.push({
         key: "suspended",
-        label: `${data.suspendedUsers} suspended ${plural(data.suspendedUsers, "account")}`,
+        label: `${data.suspendedUsers} ${phrase}`,
         href: "/admin/users",
         tone: "danger",
       });
@@ -260,18 +266,18 @@ export default function AdminOverviewPage() {
       <PageHeader
         title={
           <span className="inline-flex items-center gap-2.5">
-            Overview
+            {t("Overview")}
             {!isSuperadmin && <SpecialAdminBadge />}
           </span>
         }
         description={
           !isSuperadmin
-            ? "What needs attention in your Special Admin network today."
-            : "What needs attention today."
+            ? t("What needs attention in your Special Admin network today.")
+            : t("What needs attention today.")
         }
         action={
           isSuperadmin ? (
-            <LinkButton href="/admin/products" variant="primary">Manage products</LinkButton>
+            <LinkButton href="/admin/products" variant="primary">{t("Manage products")}</LinkButton>
           ) : undefined
         }
       />
@@ -305,26 +311,26 @@ export default function AdminOverviewPage() {
           {/* Needs attention */}
           <section aria-labelledby="sw-attention-heading">
             <h2 id="sw-attention-heading" className="m-0 mb-4 text-title text-text">
-              Needs attention
+              {t("Needs attention")}
             </h2>
 
             {dueDeliveries && dueCount > 0 && (
               <div className="flex flex-wrap items-center gap-3 min-h-11 px-4 py-3 mb-2 rounded-md border border-border bg-surface text-body text-text">
                 <span aria-hidden="true" className="w-2 h-2 rounded-full shrink-0 bg-warning" />
                 <span className="min-w-0">
-                  {dueCount} {dueCount === 1 ? "delivery" : "deliveries"} due for auto-confirm
+                  {dueCount} {dueCount === 1 ? t("delivery due for auto-confirm") : t("deliveries due for auto-confirm")}
                   <span className="text-meta text-text-muted">
                     {" "}· shipped {dueDeliveries.autoConfirmDays}+ {dueDeliveries.autoConfirmDays === 1 ? "day" : "days"} ago, not yet confirmed by the buyer
                   </span>
                 </span>
                 <Button size="sm" variant="primary" className="ml-auto" onClick={() => setReleaseOpen(true)}>
-                  Release now
+                  {t("Release now")}
                 </Button>
               </div>
             )}
 
             {attention.length === 0 && dueCount === 0 ? (
-              <p className="m-0 text-body text-text-secondary">Nothing needs you right now.</p>
+              <p className="m-0 text-body text-text-secondary">{t("Nothing needs you right now.")}</p>
             ) : attention.length > 0 && (
               <motion.ul
                 variants={staggerContainer}
@@ -353,7 +359,7 @@ export default function AdminOverviewPage() {
           {/* Counts */}
           <section aria-labelledby="sw-counts-heading">
             <h2 id="sw-counts-heading" className="m-0 mb-4 text-title text-text">
-              At a glance
+              {t("At a glance")}
             </h2>
             <motion.div
               variants={staggerContainer}
@@ -382,33 +388,33 @@ export default function AdminOverviewPage() {
           {isSuperadmin && data.config && (
             <section aria-labelledby="sw-config-heading">
               <h2 id="sw-config-heading" className="m-0 mb-4 text-title text-text">
-                Configuration health
+                {t("Configuration health")}
               </h2>
               <div className="flex flex-col gap-2">
                 {data.config.commissionValid ? (
                   <ConfigRow
                     tone="ok"
-                    label="Commission is configured"
+                    label={t("Commission is configured")}
                     href="/admin/commission"
-                    action="Review"
+                    action={t("Review")}
                   />
                 ) : (
                   <ConfigRow
                     tone="danger"
-                    label="Checkout is disabled until commission is configured"
+                    label={t("Checkout is disabled until commission is configured")}
                     href="/admin/commission"
-                    action="Configure"
+                    action={t("Configure")}
                   />
                 )}
                 <ConfigRow
                   tone={data.config.rankSteps > 0 ? "ok" : "warning"}
                   label={
                     data.config.rankSteps > 0
-                      ? `${data.config.rankSteps} rank ${plural(data.config.rankSteps, "step")} configured`
-                      : "No ranks configured"
+                      ? `${data.config.rankSteps} ${data.config.rankSteps === 1 ? t("rank step configured") : t("rank steps configured")}`
+                      : t("No ranks configured")
                   }
                   href="/admin/settings/ranks"
-                  action={data.config.rankSteps > 0 ? "Review" : "Configure"}
+                  action={data.config.rankSteps > 0 ? t("Review") : t("Configure")}
                 />
               </div>
             </section>

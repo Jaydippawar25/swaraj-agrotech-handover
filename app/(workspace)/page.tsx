@@ -14,6 +14,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { HomeRankCard } from "@/components/ranks/HomeRankCard";
 import { db } from "@/lib/firebase";
 import { formatPaise } from "@/lib/money";
+import { useLanguage } from "@/components/LanguageProvider";
 
 /**
  * Role landing and client home (M5.1b, plan §6.3 and §7.6).
@@ -43,6 +44,7 @@ export default function HomePage() {
   const { user, profile } = useAuth();
   const { active } = useWorkspace();
   const router = useRouter();
+  const { t } = useLanguage();
 
   const goingToAdmin = active === "admin";
 
@@ -128,8 +130,8 @@ export default function HomePage() {
   return (
     <div className="w-full">
       <PageHeader
-        title={firstName ? `Welcome, ${firstName}` : "Home"}
-        description="Your money, orders and rank at a glance."
+        title={firstName ? `${t("Welcome")}, ${firstName}` : t("Home")}
+        description={t("Your money, orders and rank at a glance.")}
       />
 
       {state === "loading" && (
@@ -158,7 +160,7 @@ export default function HomePage() {
           <Card>
             <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="m-0 text-meta text-text-muted">Available balance</p>
+                <p className="m-0 text-meta text-text-muted">{t("Available balance")}</p>
                 <p className="m-0 mt-2 font-display text-money tabular-nums text-text">
                   {formatPaise(data.balancePaise)}
                 </p>
@@ -166,11 +168,11 @@ export default function HomePage() {
 
               {data.hasBankDetails ? (
                 <LinkButton href="/wallet" variant="primary">
-                  Withdraw
+                  {t("Withdraw")}
                 </LinkButton>
               ) : (
                 <LinkButton href="/settings#bank" variant="outline">
-                  Add bank details to withdraw
+                  {t("Add bank details to withdraw")}
                 </LinkButton>
               )}
             </div>
@@ -184,9 +186,9 @@ export default function HomePage() {
 
           {/* M6.1 B5: the earnings tiles link to the full reports. */}
           <div className="flex items-center justify-between gap-3 -mb-3">
-            <h2 className="m-0 text-title text-text">Earnings at a glance</h2>
+            <h2 className="m-0 text-title text-text">{t("Earnings at a glance")}</h2>
             <LinkButton href="/store/reports" variant="ghost" size="sm" className="min-h-11 md:min-h-0">
-              View reports
+              {t("View reports")}
             </LinkButton>
           </div>
 
@@ -204,13 +206,13 @@ export default function HomePage() {
 
           <div className="flex flex-wrap gap-3">
             <LinkButton href="/products" variant="outline">
-              Browse products
+              {t("Browse products")}
             </LinkButton>
             <LinkButton href="/store" variant="outline">
-              My store
+              {t("My store")}
             </LinkButton>
             <LinkButton href="/store/rank" variant="outline">
-              Rank
+              {t("Rank")}
             </LinkButton>
           </div>
         </div>
