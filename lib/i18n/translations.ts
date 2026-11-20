@@ -180,6 +180,106 @@ export const TRANSLATIONS: TranslationDictionary = {
   "suspended accounts": { en: "suspended accounts", mr: "निलंबित खाती", hi: "निलंबित खाते" },
   "order awaiting dispatch": { en: "order awaiting dispatch", mr: "ऑर्डर पाठवणे बाकी", hi: "ऑर्डर भेजना बाकी" },
   "orders awaiting dispatch": { en: "orders awaiting dispatch", mr: "ऑर्डर्स पाठवणे बाकी", hi: "ऑर्डर्स भेजना बाकी" },
+
+  // Landing & Invite Page
+  "Exclusive Partner Invitation": { en: "Exclusive Partner Invitation", mr: "विशेष भागीदार आमंत्रण", hi: "विशेष भागीदार निमंत्रण" },
+  "Empowering India's Farmers & Rural Agri-Entrepreneurs": { en: "Empowering India's Farmers & Rural Agri-Entrepreneurs", mr: "शेतकरी आणि ग्रामीण कृषी उद्योजकांचे सक्षमीकरण", hi: "किसानों और ग्रामीण कृषि उद्यमियों का सशक्तिकरण" },
+  "Join our fast-growing agricultural network. Access certified bio-fertilizers & crop care, earn generous multi-level team commissions, and build a lasting business.": {
+    en: "Join our fast-growing agricultural network. Access certified bio-fertilizers & crop care, earn generous multi-level team commissions, and build a lasting business.",
+    mr: "आमच्या वेगाने वाढणाऱ्या कृषी नेटवर्कमध्ये सामील व्हा. प्रमाणित सेंद्रिय खते आणि पीक संरक्षण मिळवा, आकर्षक कमिशन मिळवा आणि आपला व्यवसाय वाढवा.",
+    hi: "हमारे तेजी से बढ़ते कृषि नेटवर्क से जुड़ें। प्रमाणित जैव-उर्वरक और फसल सुरक्षा प्राप्त करें, आकर्षक टीम कमीशन कमाएं और अपना व्यवसाय बढ़ाएं।"
+  },
+  "You're invited by": { en: "You're invited by", mr: "तुम्हाला आमंत्रित केले आहे:", hi: "आपको आमंत्रित किया है:" },
+  "Verified Sponsor": { en: "Verified Sponsor", mr: "सत्यापित प्रायोजक", hi: "सत्यापित प्रायोजक" },
+  "Accept Invitation & Join": { en: "Accept Invitation & Join", mr: "आमंत्रण स्वीकारा आणि सामील व्हा", hi: "निमंत्रण स्वीकारें और जुड़ें" },
+  "How It Works": { en: "How It Works", mr: "हे कसे कार्य करते", hi: "यह कैसे काम करता है" },
+  "Why Join Swaraj Agrotech?": { en: "Why Join Swaraj Agrotech?", mr: "स्वराज अ‍ॅग्रोटेक का निवडावे?", hi: "स्वराज एग्रोटेक क्यों चुनें?" },
+  "Wholesale Direct Products": { en: "Wholesale Direct Products", mr: "थेट घाऊक उत्पादने", hi: "प्रत्यक्ष थोक उत्पाद" },
+  "Direct access to certified bio-stimulants, fertilizers, and crop protection products with high retailer margins.": {
+    en: "Direct access to certified bio-stimulants, fertilizers, and crop protection products with high retailer margins.",
+    mr: "उत्कृष्ट रिटेलर नफ्यासह प्रमाणित बायो-स्टिम्युलंट्स, खते आणि पीक संरक्षण उत्पादने थेट मिळवा.",
+    hi: "उच्च खुदरा मार्जिन के साथ प्रमाणित जैव-उत्तेजक, उर्वरक और फसल सुरक्षा उत्पादों तक सीधी पहुंच।"
+  },
+  "Multi-Tier Team Commission": { en: "Multi-Tier Team Commission", mr: "मल्टी-टियर टीम कमिशन", hi: "मल्टी-टियर टीम कमीशन" },
+  "Earn lucrative commissions from your own product sales plus recurring income from your partner network downline.": {
+    en: "Earn lucrative commissions from your own product sales plus recurring income from your partner network downline.",
+    mr: "स्वतःच्या विक्रीवर आकर्षक कमिशन मिळवा तसेच आपल्या भागीदार नेटवर्कमधून नियमित उत्पन्न मिळवा.",
+    hi: "अपनी खुद की बिक्री पर आकर्षक कमीशन कमाएं और अपने पार्टनर नेटवर्क से नियमित आय प्राप्त करें।"
+  },
+  "Profit Pool & Rank Rewards": { en: "Profit Pool & Rank Rewards", mr: "प्रॉफिट पूल आणि रँक रिवॉर्ड्स", hi: "प्रॉफ़िट पूल और रैंक पुरस्कार" },
+  "Unlock annual Special Admin net profit pools, performance milestone rewards, and rank bonuses as you grow.": {
+    en: "Unlock annual Special Admin net profit pools, performance milestone rewards, and rank bonuses as you grow.",
+    mr: "जसा तुमचा व्यवसाय वाढेल तसे वार्षिक स्पेशल अ‍ॅडमिन प्रॉफिट पूल, परफॉर्मन्स रिवॉर्ड्स आणि रँक बोनस मिळवा.",
+    hi: "जैसे-जैसे आप आगे बढ़ेंगे, वार्षिक विशेष एडमिन लाभ पूल, प्रदर्शन पुरस्कार और रैंक बोनस प्राप्त करें।"
+  },
+  "AI Crop Disease Scanner": { en: "AI Crop Disease Scanner", mr: "एआय पीक रोग स्कॅनर", hi: "एआई फसल रोग स्कैनर" },
+  "Equip yourself with smart AI diagnostics. Help farmers identify crop leaf diseases instantly with smartphone camera.": {
+    en: "Equip yourself with smart AI diagnostics. Help farmers identify crop leaf diseases instantly with smartphone camera.",
+    mr: "स्मार्ट AI तंत्रज्ञानाने सुसज्ज व्हा. स्मार्टफोन कॅमेऱ्याने शेतकऱ्यांना पीक रोग त्वरित ओळखण्यास मदत करा.",
+    hi: "स्मार्ट एआई डायग्नोस्टिक्स का लाभ उठाएं। स्मार्टफोन कैमरे से किसानों को फसल रोगों की पहचान करने में मदद करें।"
+  },
+  "Instant Bank Payouts": { en: "Instant Bank Payouts", mr: "झटपट बँक पेआउट्स", hi: "त्वरित बैंक भुगतान" },
+  "Withdraw your hard-earned commissions directly into your bank account with complete transparency.": {
+    en: "Withdraw your hard-earned commissions directly into your bank account with complete transparency.",
+    mr: "तुमचे कमिशन पूर्ण पारदर्शकतेसह थेट बँक खात्यात त्वरित जमा करा.",
+    hi: "पूरी पारदर्शिता के साथ अपने कमीशन को सीधे अपने बैंक खाते में निकालें।"
+  },
+  "Reliable Logistics": { en: "Reliable Logistics", mr: "विश्वासार्ह वितरण सेवा", hi: "विश्वसनीय वितरण सेवा" },
+  "Speedy dispatch and dependable delivery across rural & urban pin codes straight to your destination.": {
+    en: "Speedy dispatch and dependable delivery across rural & urban pin codes straight to your destination.",
+    mr: "ग्रामीण आणि शहरी भागांत जलद आणि सुरक्षित डिलिव्हरी सेवा.",
+    hi: "ग्रामीण और शहरी क्षेत्रों में आपके पते पर त्वरित और सुरक्षित डिलीवरी।"
+  },
+  "Create Account & Join": { en: "Create Account & Join", mr: "खाते तयार करा आणि सामील व्हा", hi: "खाता बनाएं और जुड़ें" },
+  "Log In to Existing Account": { en: "Log In to Existing Account", mr: "अस्तित्वात असलेल्या खात्यात लॉग इन करा", hi: "मौजूदा खाते में लॉग इन करें" },
+  "Log in to accept invite": { en: "Log in to accept invite", mr: "आमंत्रण स्वीकारण्यासाठी लॉग इन करा", hi: "निमंत्रण स्वीकारने के लिए लॉग इन करें" },
+  "Full name": { en: "Full name", mr: "पूर्ण नाव", hi: "पूरा नाम" },
+  "Phone number": { en: "Phone number", mr: "फोन नंबर", hi: "फ़ोन नंबर" },
+  "Confirm password": { en: "Confirm password", mr: "पासवर्डची खात्री करा", hi: "पासवर्ड की पुष्टि करें" },
+  "Create account": { en: "Create account", mr: "खाते तयार करा", hi: "खाता बनाएं" },
+  "Creating account...": { en: "Creating account...", mr: "खाते तयार होत आहे...", hi: "खाता बन रहा है..." },
+  "Already have an account?": { en: "Already have an account?", mr: "आधीच खाते आहे का?", hi: "क्या आपके पास पहले से खाता है?" },
+  "Don't have an account?": { en: "Don't have an account?", mr: "खाते नाही का?", hi: "खाता नहीं है?" },
+  "Back to log in": { en: "Back to log in", mr: "लॉग इन वर परत जा", hi: "लॉग इन पर वापस जाएं" },
+  "This invite link isn't valid": { en: "This invite link isn't valid", mr: "ही आमंत्रण लिंक अवैध आहे", hi: "यह निमंत्रण लिंक अमान्य है" },
+  "This invite has expired": { en: "This invite has expired", mr: "या आमंत्रणाची मुदत संपली आहे", hi: "इस निमंत्रण की समय सीमा समाप्त हो गई है" },
+  "This invite has already been used": { en: "This invite has already been used", mr: "हे आमंत्रण आधीच वापरले गेले आहे", hi: "यह निमंत्रण पहले ही उपयोग किया जा चुका है" },
+  "Ask your sponsor to send you a new invite.": { en: "Ask your sponsor to send you a new invite.", mr: "नवीन आमंत्रणासाठी आपल्या प्रायोजकाशी संपर्क साधा.", hi: "नए निमंत्रण के लिए अपने प्रायोजक से संपर्क करें।" },
+  "Each invite works once. Ask your sponsor for a new one.": { en: "Each invite works once. Ask your sponsor for a new one.", mr: "प्रत्येक आमंत्रण एकदाच वापरता येते. नवीन आमंत्रण मागवा.", hi: "प्रत्येक निमंत्रण एक बार काम करता है। नया निमंत्रण मांगें।" },
+  "Checking your invite…": { en: "Checking your invite…", mr: "तुमचे आमंत्रण तपासत आहे…", hi: "आपका निमंत्रण जांचा जा रहा है…" },
+  "You're joining": { en: "You're joining", mr: "तुम्ही सामील होत आहात:", hi: "आप जुड़ रहे हैं:" },
+  "team": { en: "team", mr: "संघ", hi: "टीम" },
+  "Swaraj Agrotech Partner": { en: "Swaraj Agrotech Partner", mr: "स्वराज अ‍ॅग्रोटेक भागीदार", hi: "स्वराज एग्रोटेक पार्टनर" },
+  "Step 1": { en: "Step 1", mr: "पायरी १", hi: "चरण १" },
+  "Step 2": { en: "Step 2", mr: "पायरी २", hi: "चरण २" },
+  "Step 3": { en: "Step 3", mr: "पायरी ३", hi: "चरण ३" },
+  "Accept & Register": { en: "Accept & Register", mr: "स्वीकारा आणि नोंदणी करा", hi: "स्वीकारें और पंजीकरण करें" },
+  "Sign up with this invite link in under 1 minute.": { en: "Sign up with this invite link in under 1 minute.", mr: "या आमंत्रण लिंकद्वारे १ मिनिटांत नोंदणी पूर्ण करा.", hi: "इस निमंत्रण लिंक के माध्यम से १ मिनट में पंजीकरण पूरा करें।" },
+  "Explore Wholesale Catalogue": { en: "Explore Wholesale Catalogue", mr: "घाऊक कॅटलॉग पहा", hi: "थोक कैटलॉग देखें" },
+  "Browse certified products at direct partner pricing.": { en: "Browse certified products at direct partner pricing.", mr: "थेट भागीदार दरात प्रमाणित शेती उत्पादने पहा.", hi: "सीधे पार्टनर कीमतों पर प्रमाणित कृषि उत्पाद देखें।" },
+  "Sell, Grow & Earn": { en: "Sell, Grow & Earn", mr: "विक्री करा, नेटवर्क वाढवा आणि कमवा", hi: "बेचें, नेटवर्क बढ़ाएं और कमाएं" },
+  "Supply local farmers, build your downline & withdraw anytime.": { en: "Supply local farmers, build your downline & withdraw anytime.", mr: "शेतकऱ्यांना उत्पादने द्या, संघ तयार करा आणि हवी तेव्हा रक्कम काढा.", hi: "किसानों को उत्पाद दें, टीम बनाएं और कभी भी राशि निकालें।" },
+  "Active Partners & Farmers": { en: "Active Partners & Farmers", mr: "सक्रिय शेतकरी व भागीदार", hi: "सक्रिय किसान और पार्टनर" },
+  "Certified Quality Products": { en: "Certified Quality Products", mr: "प्रमाणित दर्जेदार उत्पादने", hi: "प्रमाणित गुणवत्ता उत्पाद" },
+  "Partner Commission Payouts": { en: "Partner Commission Payouts", mr: "कमिशन पेआउट्स", hi: "कमीशन भुगतान" },
+  "Delivery Coverage": { en: "Delivery Coverage", mr: "डिलिव्हरी नेटवर्क", hi: "वितरण नेटवर्क" },
+  "Official Invitation": { en: "Official Invitation", mr: "अधिकधिकृत आमंत्रण", hi: "आधिकारिक निमंत्रण" },
+  "All Maharashtra & Beyond": { en: "All Maharashtra & Beyond", mr: "संपूर्ण महाराष्ट्र आणि पुढे", hi: "संपूर्ण महाराष्ट्र और आगे" },
+  "Ready to Start? Complete Your Registration Below": { en: "Ready to Start? Complete Your Registration Below", mr: "सुरू करण्यास सज्ज? खालील नोंदणी पूर्ण करा", hi: "शुरू करने के लिए तैयार? नीचे अपना पंजीकरण पूरा करें" },
+  "Start in 3 Simple Steps": { en: "Start in 3 Simple Steps", mr: "३ सोप्या पायऱ्यांमध्ये सुरुवात करा", hi: "३ आसान चरणों में शुरुआत करें" },
+  "A modern, transparent ecosystem built specifically to support local agribusiness and farming communities.": {
+    en: "A modern, transparent ecosystem built specifically to support local agribusiness and farming communities.",
+    mr: "स्थानिक कृषी व्यवसाय आणि शेतकरी समुदायांना पाठबळ देण्यासाठी तयार केलेली एक आधुनिक, पारदर्शक प्रणाली.",
+    hi: "स्थानीय कृषि व्यवसाय और किसान समुदायों का समर्थन करने के लिए विशेष रूप से निर्मित एक आधुनिक, पारदर्शी प्रणाली।"
+  },
+  "Modern agricultural commerce, empowering Indian farmers and rural partners with quality products and technology.": {
+    en: "Modern agricultural commerce, empowering Indian farmers and rural partners with quality products and technology.",
+    mr: "आधुनिक कृषी व्यापार, भारतीय शेतकरी आणि ग्रामीण भागीदारांना दर्जेदार उत्पादने आणि तंत्रज्ञानासह सक्षम बनवणे.",
+    hi: "आधुनिक कृषि व्यापार, गुणवत्तापूर्ण उत्पादों और प्रौद्योगिकी के साथ भारतीय किसानों और ग्रामीण भागीदारों को सशक्त बनाना।"
+  },
+  "At least 8 characters": { en: "At least 8 characters", mr: "किमान ८ अक्षरे", hi: "कम से कम ८ अक्षर" },
+  "Hide": { en: "Hide", mr: "लपवा", hi: "छिपाएं" },
+  "Show": { en: "Show", mr: "दाखवा", hi: "दिखाएं" },
 };
 
 export const LANGUAGE_OPTIONS: { id: Language; label: string; nativeLabel: string }[] = [

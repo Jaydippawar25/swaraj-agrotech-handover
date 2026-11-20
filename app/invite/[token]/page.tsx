@@ -1,41 +1,59 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useParams } from "next/navigation";
+import React, { useState, useEffect, useRef } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { doc, getDoc, runTransaction, serverTimestamp, Timestamp } from "firebase/firestore";
-import { createUserWithEmailAndPassword, signOut as firebaseSignOut } from "firebase/auth";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+} from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { Invite } from "@/lib/types";
 import { useTheme } from "@/components/ThemeProvider";
+import { useLanguage } from "@/components/LanguageProvider";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PhoneInput } from "@/components/ui/PhoneInput";
-import Link from "next/link";
 
 type InviteStatus = "loading" | "valid" | "invalid" | "expired" | "consumed" | "error";
 
-function InviteForm() {
+export default function InviteLandingPage() {
   const params = useParams();
+  const router = useRouter();
   const token = params.token as string;
+
+  const { theme, setTheme } = useTheme();
+  const { t } = useLanguage();
 
   const [inviteStatus, setInviteStatus] = useState<InviteStatus>(token ? "loading" : "invalid");
   const [inviteData, setInviteData] = useState<Invite | null>(null);
 
-  const [loading, setLoading] = useState(false);
+  // Registration state
+  const [activeTab, setActiveTab] = useState<"register" | "login">("register");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // Login state for existing users
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState("");
+
+  const formSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!token) return;
 
     if (!db || !auth) {
-      // Defer state update to avoid cascading render warning
       Promise.resolve().then(() => setInviteStatus("error"));
       return;
     }
@@ -71,16 +89,20 @@ function InviteForm() {
     checkInvite();
   }, [token]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const scrollToForm = () => {
+    formSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth || !db || !inviteData) return;
 
     if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+      setError(t("Password must be at least 8 characters."));
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords don't match.");
+      setError(t("Passwords don't match."));
       return;
     }
 
@@ -119,7 +141,7 @@ function InviteForm() {
         transaction.update(inviteRef, {
           status: "consumed",
           consumedBy: uid,
-          consumedAt: serverTimestamp()
+          consumedAt: serverTimestamp(),
         });
 
         // Set user profile
@@ -133,7 +155,7 @@ function InviteForm() {
           status: "active",
           createdBy: currentInvite.createdBy ?? "",
           createdAt: serverTimestamp(),
-          sponsorInviteToken: token
+          sponsorInviteToken: token,
         });
       });
 
@@ -142,7 +164,7 @@ function InviteForm() {
       window.location.assign("/");
     } catch (err: unknown) {
       setLoading(false);
-      
+
       const code = (err as { code?: string }).code;
       if (code === "auth/email-already-in-use") {
         setError("That email is already in use. Please log in or use a different email.");
@@ -153,11 +175,16 @@ function InviteForm() {
       }
 
       const msg = (err as { message?: string }).message;
-      if (msg === "Invite is no longer pending." || msg === "Invite has expired." || msg === "Invite not found.") {
+      if (
+        msg === "Invite is no longer pending." ||
+        msg === "Invite has expired." ||
+        msg === "Invite not found."
+      ) {
         setError(msg);
       } else {
-        // Transaction failed or some other error (orphaned auth account case)
-        setError("We created your login but couldn't finish setting up your account. Please try again or ask your sponsor for help.");
+        setError(
+          "We created your login but couldn't finish setting up your account. Please try again or ask your sponsor for help."
+        );
       }
 
       // If we created the auth account but transaction failed, sign them out immediately
@@ -167,8 +194,33 @@ function InviteForm() {
     }
   };
 
-  const getInitials = (name: string) => {
-    const parts = name.trim().split(/\s+/);
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!auth) return;
+
+    setLoginError("");
+    setLoginLoading(true);
+
+    try {
+      await signInWithEmailAndPassword(auth, loginEmail, loginPassword);
+      router.push("/");
+    } catch (err: unknown) {
+      setLoginLoading(false);
+      const code = (err as { code?: string }).code;
+      if (
+        code === "auth/invalid-credential" ||
+        code === "auth/user-not-found" ||
+        code === "auth/wrong-password"
+      ) {
+        setLoginError("That email and password don't match. Try again or reset your password.");
+      } else {
+        setLoginError("Something went wrong. Please try again.");
+      }
+    }
+  };
+
+  const getInitials = (n: string) => {
+    const parts = n.trim().split(/\s+/);
     if (!parts.length || !parts[0]) return "?";
     if (parts.length >= 2 && parts[1]) {
       return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -176,228 +228,679 @@ function InviteForm() {
     return parts[0].substring(0, 2).toUpperCase();
   };
 
-  if (inviteStatus === "loading") {
-    return (
-      <div className="flex items-center justify-center py-10 animate-[sw-fade-in_220ms_ease-out]">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-8 h-8 rounded-full border-2 border-border border-t-primary animate-spin"></div>
-          <span className="text-[13px] text-text-secondary">Checking your invite…</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (inviteStatus !== "valid") {
-    let heading = "Sign-up isn't available right now";
-    let body = "Please try again later.";
-    
-    if (inviteStatus === "invalid") {
-      heading = "This invite link isn't valid";
-      body = "Ask your sponsor to send you a new invite.";
-    } else if (inviteStatus === "expired") {
-      heading = "This invite has expired";
-      body = "Ask your sponsor to send you a new invite.";
-    } else if (inviteStatus === "consumed") {
-      heading = "This invite has already been used";
-      body = "Each invite works once. Ask your sponsor for a new one.";
-    }
-
-    return (
-      <div className="flex flex-col gap-6 text-center animate-[sw-fade-in_220ms_ease-out]">
-        <div className="flex flex-col items-center gap-3">
-          <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] text-danger">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-          </span>
-          <h2 className="m-0 text-[19px] font-display font-semibold text-text">
-            {heading}
-          </h2>
-          <p className="m-0 text-[13px] leading-[1.5] text-text-secondary text-balance">
-            {body}
-          </p>
-        </div>
-
-        <Link href="/login" className="mt-2 inline-flex items-center justify-center h-10 px-4 rounded-[11px] bg-surface border border-border text-text font-semibold text-[14px] no-underline hover:bg-surface-muted transition-colors">
-          Back to log in
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-6 animate-[sw-fade-in_220ms_ease-out]">
-      <div className="flex items-center gap-3 p-3 bg-surface border border-border rounded-[14px]">
-        <div className="w-10 h-10 rounded-full bg-primary-soft text-primary flex items-center justify-center font-bold text-[14px] shrink-0">
-          {getInitials(inviteData?.sponsorName || "")}
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[13px] font-medium text-text">You&apos;re joining {inviteData?.sponsorName}&apos;s team</span>
-          <span className="text-[12px] text-text-secondary">Swaraj Agrotech Partner</span>
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <Input 
-          label="Full name" 
-          value={name} 
-          onChange={(e) => setName(e.target.value)} 
-          maxLength={80}
-          required 
-        />
-        <Input 
-          label="Email" 
-          type="email" 
-          value={email} 
-          onChange={(e) => setEmail(e.target.value)} 
-          required 
-        />
-        <PhoneInput 
-          label="Phone number" 
-          value={phone} 
-          onChange={(e) => setPhone(e.target.value)} 
-        />
-
-        <div className="flex flex-col gap-4 pt-2">
-          <div className="relative">
-            <Input 
-              label="Password"
-              type={showPassword ? "text" : "password"} 
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (error) setError("");
-              }}
-              required
-            />
-            <button 
-              type="button" 
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-[34px] border-none bg-transparent text-text-muted hover:text-text cursor-pointer"
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-              {showPassword ? "Hide" : "Show"}
-            </button>
-            <span className="text-[11px] text-text-muted mt-1 block">At least 8 characters</span>
-          </div>
-
-          <div className="relative">
-            <Input 
-              label="Confirm password"
-              type={showPassword ? "text" : "password"} 
-              value={confirmPassword}
-              onChange={(e) => {
-                setConfirmPassword(e.target.value);
-                if (error) setError("");
-              }}
-              required
-            />
-            {error && (
-              <span className="text-[12px] text-danger mt-1 block">{error}</span>
-            )}
-          </div>
-        </div>
-
-        <Button type="submit" variant="primary" className="w-full mt-2" disabled={loading}>
-          {loading ? "Creating account..." : "Create account"}
-        </Button>
-      </form>
-
-      <div className="text-center mt-2 border-t border-border pt-5">
-        <span className="text-[13px] text-text-secondary">Already have an account? </span>
-        <Link href="/login" className="text-[14px] font-semibold text-text hover:text-primary no-underline">
-          Log in.
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-export default function InvitePage() {
-  const { theme, setTheme } = useTheme();
-
-  return (
-    <div className="relative flex items-center justify-center min-h-screen p-6 overflow-hidden bg-bg text-text font-sans">
-      <div 
-        aria-hidden="true" 
-        className="absolute left-1/2 top-1/2 w-[min(760px,140vw)] h-[min(760px,140vw)] -translate-x-1/2 -translate-y-[58%] pointer-events-none blur-[28px]"
-        style={{ background: "radial-gradient(circle at center, var(--glow) 0%, transparent 68%)" }}
-      />
-      <div 
-        aria-hidden="true" 
-        className="absolute left-1/2 top-1/2 w-[min(1180px,190vw)] h-[min(900px,150vw)] -translate-x-1/2 -translate-y-[12%] pointer-events-none blur-[48px]"
-        style={{ background: "radial-gradient(ellipse at center, var(--glow-soft) 0%, transparent 70%)" }}
-      />
-
+    <div className="min-h-screen bg-bg text-text font-sans relative selection:bg-primary selection:text-primary-fg">
+      {/* Ambient background glows */}
       <div
-        role="group"
-        aria-label="Theme"
-        className="absolute top-5 right-5 flex items-center gap-[2px] p-[3px] border border-border rounded-[11px] bg-surface"
-      >
-        <button
-          type="button"
-          onClick={() => setTheme("light")}
-          aria-pressed={theme === "light"}
-          title="Light"
-          className={`inline-flex items-center justify-center w-[30px] h-[26px] border-none rounded-[8px] cursor-pointer transition-colors duration-fast ${
-            theme === "light" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
-          }`}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTheme("system")}
-          aria-pressed={theme === "system"}
-          title="System"
-          className={`inline-flex items-center justify-center w-[30px] h-[26px] border-none rounded-[8px] cursor-pointer transition-colors duration-fast ${
-            theme === "system" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
-          }`}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="4" width="18" height="12" rx="2" />
-            <path d="M9 20h6" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTheme("dark")}
-          aria-pressed={theme === "dark"}
-          title="Dark"
-          className={`inline-flex items-center justify-center w-[30px] h-[26px] border-none rounded-[8px] cursor-pointer transition-colors duration-fast ${
-            theme === "dark" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
-          }`}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-        </button>
-      </div>
+        aria-hidden="true"
+        className="fixed left-1/2 top-0 w-[min(1000px,160vw)] h-[600px] -translate-x-1/2 pointer-events-none blur-[90px] opacity-40 dark:opacity-20 z-0"
+        style={{
+          background: "radial-gradient(ellipse at top, var(--glow) 0%, transparent 70%)",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="fixed right-0 bottom-0 w-[600px] h-[600px] pointer-events-none blur-[120px] opacity-25 dark:opacity-10 z-0"
+        style={{
+          background: "radial-gradient(circle at bottom right, var(--terracotta) 0%, transparent 60%)",
+        }}
+      />
 
-      <div className="w-full max-w-[400px] flex z-10 py-10">
-        <div className="w-full flex flex-col gap-6 glass rounded-[18px] py-8 px-7 font-sans text-text relative animate-[sw-dialog-in_320ms_cubic-bezier(0.2,0.6,0.2,1)_both]">
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-[10px]">
-              <span className="inline-flex items-center justify-center w-8 h-8 flex-none border border-border rounded-[10px] text-primary bg-surface">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 22V8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  <path d="M12 8C12 4 15 2 19 2C19 6 16 8 12 8Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-                  <path d="M12 14C12 11 9 9 5 9C5 13 8 14 12 14Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      {/* ── Top Navigation Bar ── */}
+      <header className="sticky top-0 z-40 w-full glass border-b border-border transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Brand Logo */}
+          <Link href="/" className="flex items-center gap-2.5 no-underline group">
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-primary text-primary-fg shadow-sm transition-transform duration-fast group-hover:scale-105">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="7" r="3" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M12 21V10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                <path
+                  d="M12 11C12 7 16 6 20 6C20 10 17 12 12 12Z"
+                  fill="currentColor"
+                  fillOpacity="0.4"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M12 15C12 12 9 11 5 11C5 15 8 16 12 16Z"
+                  fill="currentColor"
+                  fillOpacity="0.4"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span className="font-display text-xl font-bold tracking-tight text-text">
+              Swaraj Agrotech
+            </span>
+          </Link>
+
+          {/* Quick Nav Links (desktop) */}
+          <nav className="hidden md:flex items-center gap-7 text-meta font-medium text-text-secondary">
+            <a href="#benefits" className="hover:text-text transition-colors no-underline">
+              {t("Why Join Swaraj Agrotech?")}
+            </a>
+            <a href="#how-it-works" className="hover:text-text transition-colors no-underline">
+              {t("How It Works")}
+            </a>
+            <a href="#stats" className="hover:text-text transition-colors no-underline">
+              {t("At a glance")}
+            </a>
+          </nav>
+
+          {/* Action Cluster */}
+          <div className="flex items-center gap-2.5">
+            <LanguageSwitch />
+
+            {/* Theme switcher */}
+            <div
+              role="group"
+              aria-label="Theme"
+              className="flex items-center gap-0.5 p-0.75 border border-border rounded-md bg-surface"
+            >
+              <button
+                type="button"
+                onClick={() => setTheme("light")}
+                aria-pressed={theme === "light"}
+                title="Light"
+                className={`inline-flex items-center justify-center w-7.5 h-6.5 border-none rounded-sm cursor-pointer transition-colors duration-fast ${
+                  theme === "light" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
+                }`}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
                 </svg>
-              </span>
-              <span className="font-display text-[19px] font-semibold tracking-[-0.01em] text-text">Swaraj Agrotech</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme("system")}
+                aria-pressed={theme === "system"}
+                title="System"
+                className={`inline-flex items-center justify-center w-7.5 h-6.5 border-none rounded-sm cursor-pointer transition-colors duration-fast ${
+                  theme === "system" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
+                }`}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path d="M9 20h6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme("dark")}
+                aria-pressed={theme === "dark"}
+                title="Dark"
+                className={`inline-flex items-center justify-center w-7.5 h-6.5 border-none rounded-sm cursor-pointer transition-colors duration-fast ${
+                  theme === "dark" ? "bg-surface-muted text-text" : "bg-transparent text-text-muted"
+                }`}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              </button>
+            </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setActiveTab("login");
+                scrollToForm();
+              }}
+              className="hidden sm:inline-flex"
+            >
+              {t("Log in")}
+            </Button>
+
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setActiveTab("register");
+                scrollToForm();
+              }}
+            >
+              {t("Accept Invitation & Join")}
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* ── Main Content Container ── */}
+      <main className="relative z-10">
+        {/* ── Hero Section ── */}
+        <section className="relative pt-12 pb-16 md:pt-20 md:pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
+          {/* Verified Invitation Pill */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-soft border border-primary/20 text-primary text-meta font-semibold mb-6 animate-[sw-fade-in_300ms_ease-out]">
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            <span>{t("Exclusive Partner Invitation")}</span>
+          </div>
+
+          {/* Display Heading */}
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-text max-w-4xl mx-auto leading-[1.15]">
+            {t("Empowering India's Farmers & Rural Agri-Entrepreneurs")}
+          </h1>
+
+          {/* Subheading */}
+          <p className="mt-5 text-base sm:text-lg text-text-secondary max-w-2xl mx-auto leading-relaxed">
+            {t(
+              "Join our fast-growing agricultural network. Access certified bio-fertilizers & crop care, earn generous multi-level team commissions, and build a lasting business."
+            )}
+          </p>
+
+          {/* Sponsor Card (Dynamic from invite link) */}
+          <div className="mt-8 max-w-lg mx-auto p-4 sm:p-5 rounded-2xl glass border border-border/80 shadow-sm flex items-center justify-between gap-4 text-left">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-12 h-12 rounded-full bg-primary-soft border border-primary/20 text-primary flex items-center justify-center font-bold text-lg shrink-0">
+                {inviteStatus === "loading" ? (
+                  <span className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  getInitials(inviteData?.sponsorName || "Swaraj")
+                )}
+              </div>
+              <div className="min-w-0 flex flex-col">
+                <span className="text-meta text-text-muted">{t("You're invited by")}</span>
+                <span className="text-body font-semibold text-text truncate">
+                  {inviteData?.sponsorName || "Swaraj Agrotech"}
+                </span>
+                <span className="text-meta text-text-secondary flex items-center gap-1">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-primary">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  {t("Verified Sponsor")}
+                </span>
+              </div>
+            </div>
+
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setActiveTab("register");
+                scrollToForm();
+              }}
+              className="shrink-0"
+            >
+              {t("Accept & Register")}
+            </Button>
+          </div>
+
+          {/* Action CTAs */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+            <Button
+              variant="primary"
+              size="default"
+              onClick={() => {
+                setActiveTab("register");
+                scrollToForm();
+              }}
+              className="h-12 px-6 text-base font-semibold shadow-md"
+            >
+              <span>{t("Accept Invitation & Join")}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-2">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </Button>
+
+            <a
+              href="#benefits"
+              className="inline-flex items-center justify-center h-12 px-6 rounded-md border border-border bg-surface text-text font-medium text-base hover:bg-surface-muted transition-colors no-underline"
+            >
+              {t("Why Join Swaraj Agrotech?")}
+            </a>
+          </div>
+        </section>
+
+        {/* ── Key Highlights / Trust Strip ── */}
+        <section id="stats" className="border-y border-border bg-surface/50 py-10 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+            <div className="flex flex-col gap-1">
+              <span className="font-display text-3xl sm:text-4xl font-bold text-primary tracking-tight">10,000+</span>
+              <span className="text-meta text-text-secondary font-medium">{t("Active Partners & Farmers")}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="font-display text-3xl sm:text-4xl font-bold text-terracotta tracking-tight">100%</span>
+              <span className="text-meta text-text-secondary font-medium">{t("Certified Quality Products")}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="font-display text-3xl sm:text-4xl font-bold text-primary tracking-tight">Multi-Tier</span>
+              <span className="text-meta text-text-secondary font-medium">{t("Partner Commission Payouts")}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="font-display text-3xl sm:text-4xl font-bold text-terracotta tracking-tight">24-48 hrs</span>
+              <span className="text-meta text-text-secondary font-medium">{t("Delivery Coverage")}</span>
             </div>
           </div>
-          
-          <InviteForm />
+        </section>
+
+        {/* ── Value Pillars Section ── */}
+        <section id="benefits" className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="text-center max-w-3xl mx-auto mb-14">
+            <span className="text-meta font-semibold text-terracotta uppercase tracking-wider">
+              {t("Overview")}
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-text mt-2">
+              {t("Why Join Swaraj Agrotech?")}
+            </h2>
+            <p className="mt-3 text-text-secondary text-base">
+              {t("A modern, transparent ecosystem built specifically to support local agribusiness and farming communities.")}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Feature 1 */}
+            <div className="p-6 rounded-2xl bg-surface border border-border shadow-xs hover:border-primary/40 transition-[border-color,box-shadow] flex flex-col gap-3">
+              <div className="w-11 h-11 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                  <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                </svg>
+              </div>
+              <h3 className="font-display text-lg font-bold text-text m-0">
+                {t("Wholesale Direct Products")}
+              </h3>
+              <p className="text-meta text-text-secondary leading-relaxed m-0">
+                {t(
+                  "Direct access to certified bio-stimulants, fertilizers, and crop protection products with high retailer margins."
+                )}
+              </p>
+            </div>
+
+            {/* Feature 2 */}
+            <div className="p-6 rounded-2xl bg-surface border border-border shadow-xs hover:border-primary/40 transition-[border-color,box-shadow] flex flex-col gap-3">
+              <div className="w-11 h-11 rounded-xl bg-terracotta-soft text-terracotta flex items-center justify-center shrink-0">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </div>
+              <h3 className="font-display text-lg font-bold text-text m-0">
+                {t("Multi-Tier Team Commission")}
+              </h3>
+              <p className="text-meta text-text-secondary leading-relaxed m-0">
+                {t(
+                  "Earn lucrative commissions from your own product sales plus recurring income from your partner network downline."
+                )}
+              </p>
+            </div>
+
+            {/* Feature 3 */}
+            <div className="p-6 rounded-2xl bg-surface border border-border shadow-xs hover:border-primary/40 transition-[border-color,box-shadow] flex flex-col gap-3">
+              <div className="w-11 h-11 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="8" r="6" />
+                  <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+                </svg>
+              </div>
+              <h3 className="font-display text-lg font-bold text-text m-0">
+                {t("Profit Pool & Rank Rewards")}
+              </h3>
+              <p className="text-meta text-text-secondary leading-relaxed m-0">
+                {t(
+                  "Unlock annual Special Admin net profit pools, performance milestone rewards, and rank bonuses as you grow."
+                )}
+              </p>
+            </div>
+
+            {/* Feature 4 */}
+            <div className="p-6 rounded-2xl bg-surface border border-border shadow-xs hover:border-primary/40 transition-[border-color,box-shadow] flex flex-col gap-3">
+              <div className="w-11 h-11 rounded-xl bg-terracotta-soft text-terracotta flex items-center justify-center shrink-0">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="m16 16-1.5-1.5" />
+                </svg>
+              </div>
+              <h3 className="font-display text-lg font-bold text-text m-0">
+                {t("AI Crop Disease Scanner")}
+              </h3>
+              <p className="text-meta text-text-secondary leading-relaxed m-0">
+                {t(
+                  "Equip yourself with smart AI diagnostics. Help farmers identify crop leaf diseases instantly with smartphone camera."
+                )}
+              </p>
+            </div>
+
+            {/* Feature 5 */}
+            <div className="p-6 rounded-2xl bg-surface border border-border shadow-xs hover:border-primary/40 transition-[border-color,box-shadow] flex flex-col gap-3">
+              <div className="w-11 h-11 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2" />
+                  <line x1="2" y1="10" x2="22" y2="10" />
+                </svg>
+              </div>
+              <h3 className="font-display text-lg font-bold text-text m-0">
+                {t("Instant Bank Payouts")}
+              </h3>
+              <p className="text-meta text-text-secondary leading-relaxed m-0">
+                {t(
+                  "Withdraw your hard-earned commissions directly into your bank account with complete transparency."
+                )}
+              </p>
+            </div>
+
+            {/* Feature 6 */}
+            <div className="p-6 rounded-2xl bg-surface border border-border shadow-xs hover:border-primary/40 transition-[border-color,box-shadow] flex flex-col gap-3">
+              <div className="w-11 h-11 rounded-xl bg-terracotta-soft text-terracotta flex items-center justify-center shrink-0">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="1" y="3" width="15" height="13" />
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                  <circle cx="5.5" cy="18.5" r="2.5" />
+                  <circle cx="18.5" cy="18.5" r="2.5" />
+                </svg>
+              </div>
+              <h3 className="font-display text-lg font-bold text-text m-0">
+                {t("Reliable Logistics")}
+              </h3>
+              <p className="text-meta text-text-secondary leading-relaxed m-0">
+                {t(
+                  "Speedy dispatch and dependable delivery across rural & urban pin codes straight to your destination."
+                )}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── How It Works (3 Steps) ── */}
+        <section id="how-it-works" className="py-16 bg-surface-muted/50 border-y border-border px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center max-w-2xl mx-auto mb-12">
+              <span className="text-meta font-semibold text-primary uppercase tracking-wider">
+                {t("How It Works")}
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-text mt-2">
+                {t("Start in 3 Simple Steps")}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+              {/* Step 1 */}
+              <div className="flex flex-col items-center text-center p-6 rounded-xl bg-surface border border-border">
+                <span className="w-10 h-10 rounded-full bg-primary text-primary-fg font-bold text-base flex items-center justify-center mb-4">
+                  1
+                </span>
+                <h3 className="font-display text-lg font-bold text-text m-0 mb-2">
+                  {t("Accept & Register")}
+                </h3>
+                <p className="text-meta text-text-secondary leading-relaxed m-0">
+                  {t("Sign up with this invite link in under 1 minute.")}
+                </p>
+              </div>
+
+              {/* Step 2 */}
+              <div className="flex flex-col items-center text-center p-6 rounded-xl bg-surface border border-border">
+                <span className="w-10 h-10 rounded-full bg-terracotta text-primary-fg font-bold text-base flex items-center justify-center mb-4">
+                  2
+                </span>
+                <h3 className="font-display text-lg font-bold text-text m-0 mb-2">
+                  {t("Explore Wholesale Catalogue")}
+                </h3>
+                <p className="text-meta text-text-secondary leading-relaxed m-0">
+                  {t("Browse certified products at direct partner pricing.")}
+                </p>
+              </div>
+
+              {/* Step 3 */}
+              <div className="flex flex-col items-center text-center p-6 rounded-xl bg-surface border border-border">
+                <span className="w-10 h-10 rounded-full bg-primary text-primary-fg font-bold text-base flex items-center justify-center mb-4">
+                  3
+                </span>
+                <h3 className="font-display text-lg font-bold text-text m-0 mb-2">
+                  {t("Sell, Grow & Earn")}
+                </h3>
+                <p className="text-meta text-text-secondary leading-relaxed m-0">
+                  {t("Supply local farmers, build your downline & withdraw anytime.")}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Interactive Onboarding Form Section (#join) ── */}
+        <section ref={formSectionRef} id="join" className="py-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto scroll-mt-12">
+          <div className="text-center mb-8">
+            <span className="text-meta font-semibold text-primary uppercase tracking-wider">
+              {t("Official Invitation")}
+            </span>
+            <h2 className="font-display text-3xl font-bold text-text mt-1">
+              {t("Ready to Start? Complete Your Registration Below")}
+            </h2>
+          </div>
+
+          <div className="glass border border-border rounded-2xl p-6 sm:p-9 shadow-lg">
+            {inviteStatus === "loading" && (
+              <div className="flex flex-col items-center justify-center py-12 gap-3">
+                <div className="w-9 h-9 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                <span className="text-meta text-text-secondary">{t("Checking your invite…")}</span>
+              </div>
+            )}
+
+            {inviteStatus !== "loading" && inviteStatus !== "valid" && (
+              <div className="flex flex-col items-center text-center py-6 gap-4">
+                <div className="w-14 h-14 rounded-full bg-[color-mix(in_oklab,var(--danger)_12%,transparent)] text-danger flex items-center justify-center">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-display font-bold text-text m-0">
+                  {inviteStatus === "invalid" && t("This invite link isn't valid")}
+                  {inviteStatus === "expired" && t("This invite has expired")}
+                  {inviteStatus === "consumed" && t("This invite has already been used")}
+                  {inviteStatus === "error" && t("Sign-up isn't available right now")}
+                </h3>
+                <p className="text-meta text-text-secondary max-w-md m-0">
+                  {inviteStatus === "consumed"
+                    ? t("Each invite works once. Ask your sponsor for a new one.")
+                    : t("Ask your sponsor to send you a new invite.")}
+                </p>
+                <div className="pt-4 flex gap-3">
+                  <Link
+                    href="/login"
+                    className="inline-flex items-center justify-center h-10 px-5 rounded-md bg-primary text-primary-fg font-semibold text-meta no-underline shadow-xs hover:bg-primary-hover transition-colors"
+                  >
+                    {t("Back to log in")}
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {inviteStatus === "valid" && (
+              <div className="flex flex-col gap-6">
+                {/* Sponsor Confirmation Banner */}
+                <div className="flex items-center gap-3 p-3.5 bg-surface rounded-xl border border-border">
+                  <div className="w-11 h-11 rounded-full bg-primary-soft text-primary font-bold text-base flex items-center justify-center shrink-0">
+                    {getInitials(inviteData?.sponsorName || "")}
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-body font-semibold text-text truncate">
+                      {t("You're joining")} {inviteData?.sponsorName}&apos;s {t("team")}
+                    </span>
+                    <span className="text-meta text-text-muted">{t("Swaraj Agrotech Partner")}</span>
+                  </div>
+                </div>
+
+                {/* Form Mode Toggle */}
+                <div className="grid grid-cols-2 p-1 bg-surface-muted rounded-lg border border-border">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("register")}
+                    className={`py-2 text-meta font-semibold rounded-md border-none cursor-pointer transition-colors ${
+                      activeTab === "register" ? "bg-surface text-text shadow-xs" : "bg-transparent text-text-muted hover:text-text"
+                    }`}
+                  >
+                    {t("Create Account & Join")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("login")}
+                    className={`py-2 text-meta font-semibold rounded-md border-none cursor-pointer transition-colors ${
+                      activeTab === "login" ? "bg-surface text-text shadow-xs" : "bg-transparent text-text-muted hover:text-text"
+                    }`}
+                  >
+                    {t("Log In to Existing Account")}
+                  </button>
+                </div>
+
+                {/* Registration Form */}
+                {activeTab === "register" && (
+                  <form onSubmit={handleRegister} className="flex flex-col gap-4 animate-[sw-fade-in_200ms_ease-out]">
+                    <Input
+                      label={t("Full name")}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      maxLength={80}
+                      required
+                      placeholder="e.g. Ramesh Patil"
+                    />
+
+                    <Input
+                      label={t("Email")}
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      placeholder="you@example.com"
+                    />
+
+                    <PhoneInput
+                      label={t("Phone number")}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="9876543210"
+                    />
+
+                    <div className="relative">
+                      <Input
+                        label={t("Password")}
+                        type={showPassword ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          if (error) setError("");
+                        }}
+                        required
+                        placeholder="••••••••"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-[32px] border-none bg-transparent text-text-muted hover:text-text cursor-pointer text-xs font-medium"
+                      >
+                        {showPassword ? t("Hide") : t("Show")}
+                      </button>
+                      <span className="text-meta text-text-muted mt-1 block">
+                        {t("At least 8 characters")}
+                      </span>
+                    </div>
+
+                    <Input
+                      label={t("Confirm password")}
+                      type={showPassword ? "text" : "password"}
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        if (error) setError("");
+                      }}
+                      required
+                      placeholder="••••••••"
+                    />
+
+                    {error && (
+                      <div className="flex items-start gap-2 p-3 rounded-md bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] text-meta text-danger">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0">
+                          <circle cx="12" cy="12" r="10" />
+                          <line x1="12" y1="8" x2="12" y2="12" />
+                          <line x1="12" y1="16" x2="12.01" y2="16" />
+                        </svg>
+                        <span>{error}</span>
+                      </div>
+                    )}
+
+                    <Button type="submit" variant="primary" className="w-full mt-2 h-11 text-base font-semibold" disabled={loading}>
+                      {loading ? t("Creating account...") : t("Create account")}
+                    </Button>
+                  </form>
+                )}
+
+                {/* Inline Login Form (for existing users who clicked the link) */}
+                {activeTab === "login" && (
+                  <form onSubmit={handleLogin} className="flex flex-col gap-4 animate-[sw-fade-in_200ms_ease-out]">
+                    <Input
+                      label={t("Email")}
+                      type="email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      required
+                      placeholder="you@example.com"
+                    />
+
+                    <div className="flex flex-col gap-1">
+                      <Input
+                        label={t("Password")}
+                        type="password"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        required
+                        placeholder="••••••••"
+                      />
+                      <div className="flex justify-end">
+                        <Link href="/forgot-password" className="text-meta text-text-muted hover:text-text no-underline">
+                          {t("Forgot password?")}
+                        </Link>
+                      </div>
+                    </div>
+
+                    {loginError && (
+                      <div className="flex items-start gap-2 p-3 rounded-md bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] text-meta text-danger">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0">
+                          <circle cx="12" cy="12" r="10" />
+                          <line x1="12" y1="8" x2="12" y2="12" />
+                          <line x1="12" y1="16" x2="12.01" y2="16" />
+                        </svg>
+                        <span>{loginError}</span>
+                      </div>
+                    )}
+
+                    <Button type="submit" variant="primary" className="w-full mt-2 h-11 text-base font-semibold" disabled={loginLoading}>
+                      {loginLoading ? t("Logging in...") : t("Log in")}
+                    </Button>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
+
+      {/* ── Footer ── */}
+      <footer className="border-t border-border bg-surface py-12 px-4 sm:px-6 lg:px-8 text-center relative z-10">
+        <div className="max-w-7xl mx-auto flex flex-col items-center gap-4">
+          <div className="flex items-center gap-2">
+            <span className="w-7 h-7 rounded-lg bg-primary text-primary-fg inline-flex items-center justify-center font-bold text-xs">
+              S
+            </span>
+            <span className="font-display font-semibold text-text text-base">Swaraj Agrotech</span>
+          </div>
+          <p className="text-meta text-text-muted max-w-md m-0">
+            {t("Modern agricultural commerce, empowering Indian farmers and rural partners with quality products and technology.")}
+          </p>
+          <span className="text-meta text-text-muted">
+            &copy; {new Date().getFullYear()} Swaraj Agrotech. All rights reserved.
+          </span>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }
-
