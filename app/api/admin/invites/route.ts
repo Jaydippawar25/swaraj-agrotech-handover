@@ -70,38 +70,76 @@ export async function GET(req: NextRequest) {
     const snapshot = await invitesRef.limit(limited.limit + 1).get();
     const { page, nextCursor } = pageOf(snapshot.docs, limited.limit);
 
-    // Resolve member display names for consumed invites in one batch getAll (SI-18, SI-36).
-    const consumedUids = [
-      ...new Set(
-        page
-          .map((doc) => doc.data())
-          .filter((d) => d.status === "consumed" && typeof d.consumedBy === "string" && isWellFormedCursor(d.consumedBy))
-          .map((d) => d.consumedBy as string)
-      ),
-    ];
+    // Collect all UIDs that need resolution: consumedBy (joined member), createdBy (creator), sponsorId (sponsor)
+    const consumedUids = page
+      .map((doc) => doc.data())
+      .filter((d) => d.status === "consumed" && typeof d.consumedBy === "string" && isWellFormedCursor(d.consumedBy))
+      .map((d) => d.consumedBy as string);
 
-    const memberNames = new Map<string, string>();
-    if (consumedUids.length > 0) {
-      const userSnaps = await db.getAll(...consumedUids.map((id) => db.collection("users").doc(id)));
+    const createdUids = page
+      .map((doc) => doc.data())
+      .filter((d) => typeof d.createdBy === "string" && isWellFormedCursor(d.createdBy))
+      .map((d) => d.createdBy as string);
+
+    const sponsorUids = page
+      .map((doc) => doc.data())
+      .filter((d) => typeof d.sponsorId === "string" && isWellFormedCursor(d.sponsorId))
+      .map((d) => d.sponsorId as string);
+
+    const allUids = [...new Set([...consumedUids, ...createdUids, ...sponsorUids])];
+
+    const usersMap = new Map<string, { name: string; email: string; status: string; roles: string[] }>();
+    if (allUids.length > 0) {
+      const userSnaps = await db.getAll(...allUids.map((id) => db.collection("users").doc(id)));
       for (const snap of userSnaps) {
         if (snap.exists) {
           const data = snap.data();
           const name = typeof data?.name === "string" ? data.name.trim() : "";
-          if (name) memberNames.set(snap.id, name);
+          const email = typeof data?.email === "string" ? data.email.trim() : "";
+          const status = typeof data?.status === "string" ? data.status.trim() : "active";
+          const roles = Array.isArray(data?.roles) ? data.roles : [];
+          usersMap.set(snap.id, { name, email, status, roles });
         }
       }
     }
 
     const invites = page.map((doc) => {
       const data = doc.data();
+
+      // Consumed user (the member who joined)
+      const consumedUser =
+        data.status === "consumed" && typeof data.consumedBy === "string"
+          ? usersMap.get(data.consumedBy)
+          : null;
       const consumedByName =
         data.status === "consumed" && typeof data.consumedBy === "string"
-          ? memberNames.get(data.consumedBy) || "A member"
+          ? consumedUser?.name || "A member"
           : null;
+      const consumedByStatus = consumedUser?.status ?? null;
+      const consumedByEmail = consumedUser?.email ?? null;
+
+      // Creator user (which member/admin created the invite link)
+      const createdUser =
+        typeof data.createdBy === "string" ? usersMap.get(data.createdBy) : null;
+      const createdByName = createdUser?.name || createdUser?.email || null;
+      const createdByStatus = createdUser?.status ?? null;
+      const createdByRole = createdUser?.roles?.[0] ?? null;
+
+      // Sponsor user
+      const sponsorUser =
+        typeof data.sponsorId === "string" ? usersMap.get(data.sponsorId) : null;
+      const sponsorStatus = sponsorUser?.status ?? null;
+
       return {
         ...data,
         token: doc.id,
         consumedByName,
+        consumedByStatus,
+        consumedByEmail,
+        createdByName,
+        createdByStatus,
+        createdByRole,
+        sponsorStatus,
       };
     });
 

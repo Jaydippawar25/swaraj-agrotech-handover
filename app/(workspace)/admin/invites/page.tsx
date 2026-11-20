@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
+import { useLanguage } from "@/components/LanguageProvider";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Badge } from "@/components/ui/Badge";
@@ -64,7 +66,15 @@ interface InviteRow {
   status?: "pending" | "consumed";
   sponsorName?: string;
   sponsorId?: string | null;
+  sponsorStatus?: "active" | "suspended" | null;
   consumedByName?: string | null;
+  consumedByStatus?: "active" | "suspended" | null;
+  consumedByEmail?: string | null;
+  consumedBy?: string | null;
+  createdByName?: string | null;
+  createdByStatus?: "active" | "suspended" | null;
+  createdByRole?: string | null;
+  createdBy?: string;
   consumedAt?: number | { _seconds?: number } | null;
   expiresAt?: number | { _seconds?: number } | null;
 }
@@ -74,6 +84,7 @@ type LoadState = "loading" | "ready" | "error";
 interface ChosenSponsor {
   uid: string;
   label: string;
+  status?: string | null;
 }
 
 function FieldSpinner() {
@@ -98,6 +109,7 @@ const INVITE_ROLE_NAME: Record<"client" | "admin", string> = {
 
 export default function InvitesPage() {
   const { user, profile } = useAuth();
+  const { t } = useLanguage();
 
   const [toast, setToast] = useState<string | null>(null);
   const [creating, setCreating] = useState<string | null>(null);
@@ -285,11 +297,12 @@ export default function InvitesPage() {
         <Table>
           <Thead>
             <Tr>
-              <Th>Token</Th>
-              <Th>Role</Th>
-              <Th>Status</Th>
-              <Th>Sponsor</Th>
-              <Th align="right">Actions</Th>
+              <Th>{t("Token")}</Th>
+              <Th>{t("Role")}</Th>
+              <Th>{t("Created by")}</Th>
+              <Th>{t("Status & Member")}</Th>
+              <Th>{t("Sponsor")}</Th>
+              <Th align="right">{t("Actions")}</Th>
             </Tr>
           </Thead>
           <Tbody>
@@ -301,7 +314,7 @@ export default function InvitesPage() {
 
               return (
                 <Tr key={i.token}>
-                  <Td label="Token">
+                  <Td label={t("Token")}>
                     <div className="flex items-center gap-1.5">
                       <span
                         className="font-mono text-meta font-medium text-text bg-surface-subtle px-2 py-0.5 rounded border border-border inline-block select-all"
@@ -311,42 +324,88 @@ export default function InvitesPage() {
                       </span>
                     </div>
                   </Td>
-                  <Td label="Role">
+                  <Td label={t("Role")}>
                     <Badge variant={i.role === "admin" ? "silver" : "success"}>
                       {INVITE_ROLE_NAME[i.role === "admin" ? "admin" : "client"]}
                     </Badge>
                   </Td>
-                  <Td label="Status">
+                  <Td label={t("Created by")}>
+                    <div className="flex flex-col gap-0.5 items-start">
+                      <span className="text-body font-medium text-text">
+                        {i.createdByName || (i.createdBy ? (i.createdBy === user?.uid ? "You" : "Admin") : "—")}
+                      </span>
+                      {i.createdByStatus && (
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <Badge variant={i.createdByStatus === "suspended" ? "danger" : "platinum"} size="sm">
+                            {i.createdByStatus === "suspended" ? t("Suspended") : t("Active")}
+                          </Badge>
+                          {i.createdByRole && (
+                            <span className="text-meta text-text-muted capitalize">
+                              {i.createdByRole}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </Td>
+                  <Td label={t("Status & Member")}>
                     {i.status === "consumed" ? (
-                      <div className="flex flex-col gap-0.5 items-start">
-                        <Badge variant="success">Joined</Badge>
-                        <span className="text-meta font-medium text-text mt-0.5">
-                          Joined by {i.consumedByName || "A member"}
-                        </span>
+                      <div className="flex flex-col gap-1 items-start">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <Badge variant="success">Joined</Badge>
+                          {i.consumedByStatus ? (
+                            <Badge variant={i.consumedByStatus === "suspended" ? "danger" : "success"} size="sm">
+                              {i.consumedByStatus === "suspended" ? t("Suspended") : t("Active")}
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-col mt-0.5">
+                          <span className="text-body font-medium text-text">
+                            {i.consumedByName || "A member"}
+                          </span>
+                          {i.consumedByEmail && (
+                            <span className="text-meta text-text-secondary truncate max-w-[200px]">
+                              {i.consumedByEmail}
+                            </span>
+                          )}
+                        </div>
                         {consumedDate && (
                           <span className="text-meta text-text-secondary">
-                            {consumedDate}
+                            Joined {consumedDate}
                           </span>
                         )}
                       </div>
                     ) : (
-                      <div className="flex flex-col gap-0.5 items-start">
-                        <Badge variant={i.status === "pending" ? "warning" : "platinum"}>
-                          {i.status ?? "unknown"}
-                        </Badge>
+                      <div className="flex flex-col gap-1 items-start">
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant={i.status === "pending" ? "warning" : "platinum"}>
+                            {i.status ?? "unknown"}
+                          </Badge>
+                        </div>
+                        <span className="text-meta text-text-muted mt-0.5">
+                          Not joined yet
+                        </span>
                         {i.status === "pending" && expiresDate && (
-                          <span className="text-meta text-text-secondary mt-0.5">
+                          <span className="text-meta text-text-secondary">
                             Expires {expiresDate}
                           </span>
                         )}
                       </div>
                     )}
                   </Td>
-                  <Td label="Sponsor">
-                    {/* "Swaraj Agrotech" for sponsor-less invites (A1). */}
-                    <span className="text-text-secondary">{i.sponsorName || "—"}</span>
+                  <Td label={t("Sponsor")}>
+                    <div className="flex flex-col gap-0.5 items-start">
+                      <span className="text-body font-medium text-text">{i.sponsorName || "—"}</span>
+                      {i.sponsorStatus && i.sponsorName !== "Swaraj Agrotech" && (
+                        <div className="mt-0.5">
+                          <Badge variant={i.sponsorStatus === "suspended" ? "danger" : "platinum"} size="sm">
+                            {i.sponsorStatus === "suspended" ? t("Suspended") : t("Active")}
+                          </Badge>
+                        </div>
+                      )}
+                    </div>
                   </Td>
-                  <Td label="Actions" align="right">
+                  <Td label={t("Actions")} align="right">
                     {i.status === "pending" ? (
                       <span className="flex gap-2 justify-end flex-wrap">
                         <Button
@@ -364,7 +423,18 @@ export default function InvitesPage() {
                         </Button>
                       </span>
                     ) : (
-                      <span className="text-text-muted">—</span>
+                      <span className="flex gap-2 justify-end items-center">
+                        {i.consumedByName ? (
+                          <Link
+                            href={`/admin/users?q=${encodeURIComponent(i.consumedByName)}`}
+                            className="text-meta text-primary hover:underline font-medium"
+                          >
+                            View member
+                          </Link>
+                        ) : (
+                          <span className="text-text-muted">—</span>
+                        )}
+                      </span>
                     )}
                   </Td>
                 </Tr>
@@ -404,10 +474,17 @@ export default function InvitesPage() {
         }
       >
         <div className="flex flex-col gap-3 mt-2">
-          <p className="m-0 text-body text-text" aria-live="polite">
-            <span className="text-text-secondary">Sponsor: </span>
-            <span className="font-medium">{sponsor ? sponsor.label : defaultSponsorLabel}</span>
-          </p>
+          <div className="p-3 bg-surface-subtle border border-border rounded-md">
+            <span className="text-meta text-text-secondary block mb-1">Selected Sponsor:</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-medium text-body text-text">{sponsor ? sponsor.label : defaultSponsorLabel}</span>
+              {sponsor?.status && (
+                <Badge variant={sponsor.status === "active" ? "success" : "danger"} size="sm">
+                  {sponsor.status === "active" ? "Active" : "Suspended"}
+                </Badge>
+              )}
+            </div>
+          </div>
 
           <div className="relative">
             <Input
@@ -444,10 +521,17 @@ export default function InvitesPage() {
             </label>
 
             {sponsor && (
-              <label className="flex items-center gap-3 min-h-11 px-2 rounded-sm cursor-pointer text-body text-text hover:bg-surface-muted">
+              <label className="flex items-center gap-3 min-h-11 px-2 rounded-sm cursor-pointer text-body text-text hover:bg-surface-muted bg-surface-subtle">
                 <input type="radio" name="sw-invite-sponsor" checked readOnly className="w-4 h-4 accent-primary" />
-                <span className="min-w-0">
-                  <span className="block truncate">{sponsor.label}</span>
+                <span className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="block truncate font-medium">{sponsor.label}</span>
+                    {sponsor.status && (
+                      <Badge variant={sponsor.status === "active" ? "success" : "danger"} size="sm">
+                        {sponsor.status === "active" ? "Active" : "Suspended"}
+                      </Badge>
+                    )}
+                  </div>
                   <span className="block text-meta text-text-muted">Chosen sponsor</span>
                 </span>
               </label>
@@ -462,11 +546,18 @@ export default function InvitesPage() {
                   type="radio"
                   name="sw-invite-sponsor"
                   checked={false}
-                  onChange={() => setSponsor({ uid: c.uid, label: c.name || c.email || c.uid })}
+                  onChange={() => setSponsor({ uid: c.uid, label: c.name || c.email || c.uid, status: c.status })}
                   className="w-4 h-4 accent-primary"
                 />
-                <span className="min-w-0">
-                  <span className="block truncate">{c.name || c.uid}</span>
+                <span className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="block truncate font-medium">{c.name || c.uid}</span>
+                    {c.status && (
+                      <Badge variant={c.status === "active" ? "success" : "danger"} size="sm">
+                        {c.status === "active" ? "Active" : "Suspended"}
+                      </Badge>
+                    )}
+                  </div>
                   {c.email && <span className="block text-meta text-text-muted truncate">{c.email}</span>}
                 </span>
               </label>
