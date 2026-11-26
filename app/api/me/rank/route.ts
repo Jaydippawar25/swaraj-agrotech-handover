@@ -57,17 +57,30 @@ export async function GET(request: Request) {
       db.collection("rankRewards").where("uid", "==", uid).get(),
       ownSpecialAdminStatus(uid, caller.profile),
     ]);
+
+    let chainsCount = 0;
+    try {
+      const chainsSnap = await db.collection("chainCompletions").where("sponsorId", "==", uid).count().get();
+      chainsCount = chainsSnap.data().count;
+    } catch {
+      chainsCount = 0;
+    }
+
     const steps = storedSteps(settings);
     const stats = statsSnap.exists ? statsSnap.data() : undefined;
     const activeMembers = typeof stats?.activeMembers === "number" ? stats.activeMembers : 0;
+    const chainSalesPaise = typeof stats?.chainSalesPaise === "number" ? stats.chainSalesPaise : 0;
+    const completedChainsCount = typeof stats?.completedChainsCount === "number" ? stats.completedChainsCount : chainsCount;
     const direct = stats?.directActiveMembers;
     const directActiveMembers = Number.isSafeInteger(direct) && direct >= 0 ? Math.min(direct as number, activeMembers) : 0;
     // The position line shows only while the last refresh put them on the band they are in now.
     const place = specialAdminStatus.specialAdmin ? await ownPlace("bands", stats) : null;
     const board =
       place && specialAdminStatus.band?.id === place.boardId ? { position: place.position, count: await countBoard("bands", place.boardId) } : null;
-    const rank = rankFor(activeMembers, steps);
-    const next = nextStep(activeMembers, steps);
+
+    const memberStats = { activeMembers, chainSalesPaise, completedChainsCount };
+    const rank = rankFor(memberStats, steps);
+    const next = nextStep(memberStats, steps);
 
     const rewards = rewardsSnap.docs
       .map((d) => {
@@ -94,8 +107,10 @@ export async function GET(request: Request) {
         activeMembers,
         directActiveMembers,
         chainActiveMembers: activeMembers - directActiveMembers,
-        rank: rank ? { id: rank.id, name: rank.name, minMembers: rank.minMembers } : null,
-        next: next ? { id: next.id, name: next.name, minMembers: next.minMembers, reward: next.reward, toGo: next.minMembers - activeMembers } : null,
+        chainSalesPaise,
+        completedChainsCount,
+        rank: rank ? { id: rank.id, name: rank.name, minMembers: rank.minMembers, minSalesPaise: rank.minSalesPaise, minChains: rank.minChains } : null,
+        next: next ? { id: next.id, name: next.name, minMembers: next.minMembers, minSalesPaise: next.minSalesPaise, minChains: next.minChains, reward: next.reward, toGo: Math.max(0, next.minMembers - activeMembers) } : null,
         steps,
         rewards,
         computedAt: state.lastRunAt?.toISOString() ?? null,

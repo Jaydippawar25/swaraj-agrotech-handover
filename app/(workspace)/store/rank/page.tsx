@@ -15,7 +15,7 @@ import { SpecialAdminCard, type SpecialAdminBoard, type SpecialAdminStatus } fro
 import { SplitStats } from "@/components/ranks/SplitStats";
 import { fadeVariants, staggerContainer, staggerItem } from "@/lib/motion";
 import { formatIst, formatIstDate, rankProgress, rewardForMember, rewardShort, stepLine } from "@/lib/ranks/view";
-import type { RankReward, RankStep } from "@/lib/ranks/config";
+import { isStepReached, type RankReward, type RankStep } from "@/lib/ranks/config";
 
 /**
  * `/store/rank` — the member's rank (M6.3 D4, UX §2.2; replaces the units-sold rewards page removed in D5).
@@ -33,13 +33,15 @@ interface RankData {
   activeMembers: number;
   directActiveMembers?: number;
   chainActiveMembers?: number;
-  rank: { id: string; name: string; minMembers: number } | null;
-  next: { id: string; name: string; minMembers: number; reward: RankReward; toGo: number } | null;
+  chainSalesPaise?: number;
+  completedChainsCount?: number;
+  rank: { id: string; name: string; minMembers: number; minSalesPaise?: number; minChains?: number } | null;
+  next: { id: string; name: string; minMembers: number; minSalesPaise?: number; minChains?: number; reward: RankReward; toGo: number } | null;
   steps: RankStep[];
   rewards: Array<{
     id: string;
     stepId: string;
-    snapshot: { name: string; minMembers: number; reward: RankReward };
+    snapshot: { name: string; minMembers: number; minSalesPaise?: number; minChains?: number; reward: RankReward };
     status: string;
     unlockedAt: string | null;
     decidedAt: string | null;
@@ -119,7 +121,12 @@ function RankView({ data }: { data: RankData }) {
   const { activeMembers, rank, next, steps, rewards } = data;
   const direct = data.directActiveMembers ?? 0;
   const chain = data.chainActiveMembers ?? Math.max(0, activeMembers - direct);
-  const progress = rankProgress(activeMembers, next);
+  const chainSalesPaise = data.chainSalesPaise ?? 0;
+  const completedChainsCount = data.completedChainsCount ?? 0;
+  const progress = rankProgress(
+    { activeMembers, chainSalesPaise, completedChainsCount },
+    next
+  );
   const noSteps = steps.length === 0;
 
   return (
@@ -141,8 +148,26 @@ function RankView({ data }: { data: RankData }) {
             </div>
           </div>
 
-          <div className="sm:col-span-2 sm:row-start-2">
+          <div className="sm:col-span-2 sm:row-start-2 flex flex-col gap-4">
             <SplitStats direct={direct} chain={chain} total={activeMembers} />
+            {(chainSalesPaise > 0 || completedChainsCount > 0 || steps.some(s => (s.minSalesPaise ?? 0) > 0 || (s.minChains ?? 0) > 0)) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1 border border-border rounded-xl bg-surface p-4">
+                  <span className="text-label text-text-secondary">Team Sales</span>
+                  <span className="font-display text-title tabular-nums text-text">
+                    ₹{Math.floor(chainSalesPaise / 100).toLocaleString("en-IN")}
+                  </span>
+                  <span className="text-meta text-text-muted">Total delivered sales across your team chain</span>
+                </div>
+                <div className="flex flex-col gap-1 border border-border rounded-xl bg-surface p-4">
+                  <span className="text-label text-text-secondary">Completed 5-member Chains</span>
+                  <span className="font-display text-title tabular-nums text-text">
+                    {completedChainsCount.toLocaleString("en-IN")}
+                  </span>
+                  <span className="text-meta text-text-muted">5-level deep active member chains</span>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-2 sm:col-start-2 sm:row-start-1">
@@ -212,6 +237,8 @@ function RankView({ data }: { data: RankData }) {
                   <Card padding="p-5" className="gap-2">
                     <p className="m-0 text-title text-text">
                       {r.snapshot.name} · {r.snapshot.minMembers.toLocaleString("en-IN")} members
+                      {r.snapshot.minChains ? ` + ${r.snapshot.minChains} chains` : ""}
+                      {r.snapshot.minSalesPaise ? ` + ₹${Math.floor(r.snapshot.minSalesPaise / 100).toLocaleString("en-IN")} sales` : ""}
                     </p>
                     <p className="m-0 text-body text-text">{rewardForMember(r.snapshot.reward)}</p>
                     <div className="flex flex-wrap items-center gap-2">
@@ -238,8 +265,19 @@ function RankView({ data }: { data: RankData }) {
           ) : (
             <ul className="m-0 p-0 list-none border border-border rounded-xl bg-surface divide-y divide-border">
               {steps.map((s) => {
-                const reached = s.minMembers <= activeMembers;
+                const reached = isStepReached(s, { activeMembers, chainSalesPaise, completedChainsCount });
                 const unlocked = rewards.some((r) => r.stepId === s.id);
+                const needed: string[] = [];
+                if (activeMembers < s.minMembers) {
+                  needed.push(`${(s.minMembers - activeMembers).toLocaleString("en-IN")} members`);
+                }
+                if (s.minChains && completedChainsCount < s.minChains) {
+                  needed.push(`${(s.minChains - completedChainsCount).toLocaleString("en-IN")} chains`);
+                }
+                if (s.minSalesPaise && chainSalesPaise < s.minSalesPaise) {
+                  needed.push(`₹${Math.ceil((s.minSalesPaise - chainSalesPaise) / 100).toLocaleString("en-IN")} sales`);
+                }
+                const toGoText = needed.length > 0 ? `${needed.join(" + ")} to go` : "Ready";
                 return (
                   <li key={s.id} className="flex items-start justify-between gap-3 px-5 py-4">
                     <div className="flex flex-col gap-1 min-w-0">
@@ -259,7 +297,7 @@ function RankView({ data }: { data: RankData }) {
                           "Reached · recorded at the next update"
                         )
                       ) : (
-                        `${(s.minMembers - activeMembers).toLocaleString("en-IN")} to go`
+                        toGoText
                       )}
                     </span>
                   </li>

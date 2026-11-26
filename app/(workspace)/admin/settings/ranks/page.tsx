@@ -39,6 +39,8 @@ interface DraftStep {
   id?: string;
   name: string;
   members: string;
+  chains: string;
+  sales: string;
   type: RewardType;
   amount: string;
   description: string;
@@ -70,6 +72,8 @@ function toDraft(steps: RankStep[]): DraftStep[] {
     id: s.id,
     name: s.name,
     members: String(s.minMembers),
+    chains: s.minChains ? String(s.minChains) : "",
+    sales: s.minSalesPaise ? paiseToRupeeText(s.minSalesPaise) : "",
     type: s.reward.type,
     amount: s.reward.type === "wallet" ? paiseToRupeeText(s.reward.amountPaise) : "",
     description: s.reward.type === "gift" ? s.reward.description : "",
@@ -79,15 +83,26 @@ function toDraft(steps: RankStep[]): DraftStep[] {
 /** Client-side checks with the server's wording; the server checks again. */
 function validate(rows: DraftStep[]): Errors {
   const errors: Errors = {};
-  const seen = new Map<number, number>();
+  const seen = new Map<string, number>();
   rows.forEach((r, i) => {
     const name = r.name.trim();
     if (!name) errors[`${i}.name`] = "Add a name.";
     else if (name.length > NAME_MAX) errors[`${i}.name`] = `Shorten this to ${NAME_MAX} characters.`;
     const m = parseMembers(r.members);
     if (!m.ok) errors[`${i}.minMembers`] = m.error;
-    else if (seen.has(m.value)) errors[`${i}.minMembers`] = `Another step already uses ${m.value} members.`;
-    else seen.set(m.value, i);
+    else {
+      const key = `${m.value}_${r.sales.trim()}_${r.chains.trim()}`;
+      if (seen.has(key)) errors[`${i}.minMembers`] = `Another step already uses these exact thresholds.`;
+      else seen.set(key, i);
+    }
+    if (r.sales.trim()) {
+      const s = parseWholeRupees(r.sales);
+      if (!s.ok) errors[`${i}.minSalesPaise`] = s.error;
+    }
+    if (r.chains.trim()) {
+      const c = Number(r.chains.trim().replace(/,/g, ""));
+      if (!Number.isSafeInteger(c) || c < 0) errors[`${i}.minChains`] = "Enter a whole number of chains.";
+    }
     if (r.type === "wallet") {
       const a = parseWholeRupees(r.amount);
       if (!a.ok) errors[`${i}.reward.amountPaise`] = a.error;
@@ -103,10 +118,14 @@ function validate(rows: DraftStep[]): Errors {
 function toPayload(rows: DraftStep[]) {
   return rows.map((r) => {
     const amount = parseWholeRupees(r.amount);
+    const sales = r.sales.trim() ? parseWholeRupees(r.sales) : null;
+    const chainsNum = r.chains.trim() ? Number(r.chains.trim().replace(/,/g, "")) : 0;
     return {
       ...(r.id ? { id: r.id } : {}),
       name: r.name.trim(),
       minMembers: Number(r.members.trim().replace(/,/g, "")),
+      ...(sales && sales.ok && sales.value > 0 ? { minSalesPaise: sales.value } : {}),
+      ...(chainsNum > 0 ? { minChains: chainsNum } : {}),
       reward:
         r.type === "wallet"
           ? { type: "wallet", amountPaise: amount.ok ? amount.value : 0 }
@@ -224,7 +243,7 @@ export default function RankSettingsPage() {
   const addStep = () => {
     const key = nextKey();
     pendingFocus.current = key;
-    setRows((prev) => [...prev, { key, name: "", members: "", type: "wallet", amount: "", description: "" }]);
+    setRows((prev) => [...prev, { key, name: "", members: "", chains: "", sales: "", type: "wallet", amount: "", description: "" }]);
   };
   const removeStep = (key: string) => setRows((prev) => prev.filter((r) => r.key !== key));
 
@@ -388,13 +407,16 @@ export default function RankSettingsPage() {
                 const label = r.name.trim() || `step ${i + 1}`;
                 const nameErr = shown(i, "name", r.key);
                 const membersErr = shown(i, "minMembers", r.key);
+                const chainsErr = shown(i, "minChains", r.key);
+                const salesErr = shown(i, "minSalesPaise", r.key);
                 const amountErr = shown(i, "reward.amountPaise", r.key);
                 const giftErr = shown(i, "reward.description", r.key);
                 const idErr = serverErrors[`${i}.id`];
                 const amount = parseWholeRupees(r.amount);
+                const parsedSales = r.sales.trim() ? parseWholeRupees(r.sales) : null;
                 return (
                   <li key={r.key} className="border border-border rounded-md p-4 bg-surface flex flex-col gap-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                       <Input
                         ref={(el) => {
                           nameRefs.current.set(r.key, el);
@@ -414,29 +436,71 @@ export default function RankSettingsPage() {
                         onChange={(e) => update(r.key, { members: e.target.value })}
                         onBlur={() => touch(r.key, "minMembers")}
                         error={Boolean(membersErr)}
-                        helperText={membersErr}
+                        helperText={membersErr ?? hint("e.g. 5 members")}
                       />
-                      <fieldset className="m-0 p-0 border-0 flex flex-col gap-1.5">
-                        <legend className="text-label font-medium text-text mb-1.5">Reward</legend>
-                        <div className="flex gap-4">
-                          {(["wallet", "gift"] as const).map((t) => (
-                            <label key={t} className="inline-flex items-center gap-2 min-h-11 text-body text-text cursor-pointer">
-                              <input
-                                type="radio"
-                                name={`reward-${r.key}`}
-                                value={t}
-                                checked={r.type === t}
-                                onChange={() => update(r.key, { type: t })}
-                                className="w-4 h-4 accent-primary"
-                              />
-                              {t === "wallet" ? "Money" : "Gift"}
-                            </label>
-                          ))}
-                        </div>
-                      </fieldset>
+                      <Input
+                        label="Completed chains"
+                        inputMode="numeric"
+                        placeholder="e.g. 5"
+                        value={r.chains}
+                        onChange={(e) => update(r.key, { chains: e.target.value })}
+                        onBlur={() => touch(r.key, "minChains")}
+                        error={Boolean(chainsErr)}
+                        helperText={chainsErr ?? hint("5-member legs (optional)")}
+                      />
+                      <Input
+                        label="Team sales (₹)"
+                        inputMode="numeric"
+                        placeholder="e.g. 100000"
+                        value={r.sales}
+                        onChange={(e) => update(r.key, { sales: e.target.value })}
+                        onBlur={() => touch(r.key, "minSalesPaise")}
+                        error={Boolean(salesErr)}
+                        helperText={
+                          salesErr ?? (parsedSales && parsedSales.ok && parsedSales.value > 0 ? hint(rupees(parsedSales.value)) : hint("e.g. 1,00,000 for 1 Lakh"))
+                        }
+                      />
                     </div>
+
+                    <div className="flex items-center gap-2 px-3 py-2 bg-surface-subtle border border-border rounded text-meta text-text-secondary flex-wrap">
+                      <span className="font-semibold text-primary">AND Condition:</span>
+                      <span>
+                        Member must achieve{" "}
+                        <strong className="text-text">{r.members.trim() || "0"} active members</strong>
+                        {r.chains.trim() ? (
+                          <>
+                            {" "}and <strong className="text-text">{r.chains.trim()} completed chains</strong>
+                          </>
+                        ) : null}
+                        {" "}AND{" "}
+                        <strong className="text-text">
+                          {parsedSales && parsedSales.ok && parsedSales.value > 0 ? rupees(parsedSales.value) : "₹0"} team sales
+                        </strong>{" "}
+                        to unlock this reward.
+                      </span>
+                    </div>
+
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                       <div className="sm:col-span-2">
+                        <fieldset className="m-0 p-0 border-0 flex flex-col gap-1.5 mb-3">
+                          <legend className="text-label font-medium text-text mb-1.5">Reward</legend>
+                          <div className="flex gap-4">
+                            {(["wallet", "gift"] as const).map((t) => (
+                              <label key={t} className="inline-flex items-center gap-2 min-h-11 text-body text-text cursor-pointer">
+                                <input
+                                  type="radio"
+                                  name={`reward-${r.key}`}
+                                  value={t}
+                                  checked={r.type === t}
+                                  onChange={() => update(r.key, { type: t })}
+                                  className="w-4 h-4 accent-primary"
+                                />
+                                {t === "wallet" ? "Money" : "Gift"}
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+
                         {r.type === "wallet" ? (
                           <Input
                             label="Amount (₹)"

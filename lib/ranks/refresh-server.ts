@@ -1,7 +1,7 @@
 import { db, FieldValue, Timestamp } from "@/lib/firebase-admin";
 import { readMoneySettings } from "@/lib/money-settings-server";
 import { requireActiveCallerInTxn, type Role } from "@/lib/server-guards";
-import { rankFor, storedSteps, type RankStep } from "@/lib/ranks/config";
+import { isStepReached, rankFor, storedSteps, type RankStep } from "@/lib/ranks/config";
 import { fyOf } from "@/lib/fy";
 import { ChainSalesError, sumSubtrees } from "@/lib/admin-pool/chain-sales";
 import { bandFor, isSpecialAdmin, storedSettings } from "@/lib/admin-pool/config";
@@ -228,6 +228,22 @@ async function runRefresh(maxUsers: number, started: number): Promise<RefreshRes
   }
 
   const fy = fyOf(started);
+  let chainsSnap: FirebaseFirestore.QuerySnapshot | null = null;
+  try {
+    chainsSnap = await db.collection("chainCompletions").select("sponsorId").get();
+  } catch {
+    chainsSnap = null;
+  }
+  const completedChains = new Map<string, number>();
+  if (chainsSnap) {
+    for (const doc of chainsSnap.docs) {
+      const sId = doc.data()?.sponsorId;
+      if (typeof sId === "string") {
+        completedChains.set(sId, (completedChains.get(sId) ?? 0) + 1);
+      }
+    }
+  }
+
   const [usersSnap, activitySnap, statsSnap, unlocksSnap, settings, yearTotalsSnap, poolData] = await Promise.all([
     usersCol.select("sponsorId", "roles", "status", "name").get(),
     db.collection("memberActivity").select().get(),
@@ -273,9 +289,11 @@ async function runRefresh(maxUsers: number, started: number): Promise<RefreshRes
   const statWrites: StatWrite[] = [];
   for (const uid of clients) {
     const activeMembers = counts.get(uid) ?? 0;
-    const rank = rankFor(activeMembers, steps);
-    const profile = profiles.get(uid);
     const chainSalesPaise = chainSales.get(uid) ?? 0;
+    const completedChainsCount = completedChains.get(uid) ?? 0;
+    const stats = { activeMembers, chainSalesPaise, completedChainsCount };
+    const rank = rankFor(stats, steps);
+    const profile = profiles.get(uid);
     const listed = profile?.status === "active";
     const specialAdmin = isSpecialAdmin(uid, profile, chainSalesPaise, pool).eligible;
     const bandId = specialAdmin ? bandFor(chainSalesPaise, pool.bands).id : null;
@@ -286,6 +304,7 @@ async function runRefresh(maxUsers: number, started: number): Promise<RefreshRes
       rankName: rank?.name ?? null,
       fy,
       chainSalesPaise,
+      completedChainsCount,
       displayName: boardName(profile?.name),
       listed,
       boardRankId: listed ? (rank?.id ?? null) : null,
@@ -316,11 +335,15 @@ async function runRefresh(maxUsers: number, started: number): Promise<RefreshRes
   let newUnlocks = 0;
   for (const uid of clients) {
     const activeMembers = counts.get(uid) ?? 0;
+    const memberSales = chainSales.get(uid) ?? 0;
+    const memberChains = completedChains.get(uid) ?? 0;
+    const memberStats = { activeMembers, chainSalesPaise: memberSales, completedChainsCount: memberChains };
+
     for (const step of steps) {
-      if (step.minMembers > activeMembers) break; // sorted by minMembers
+      if (!isStepReached(step, memberStats)) continue; // Enforces AND condition (members + sales + chains)
       const id = `${uid}_${step.id}`;
       if (unlocked.has(id)) continue;
-      if (await createUnlock(uid, step, activeMembers)) newUnlocks += 1;
+      if (await createUnlock(uid, step, activeMembers, memberSales, memberChains)) newUnlocks += 1;
     }
   }
 
@@ -329,10 +352,22 @@ async function runRefresh(maxUsers: number, started: number): Promise<RefreshRes
 
 /** The step as it is now, kept on the unlock and the reward forever (SI-22). */
 function snapshotOf(step: RankStep) {
-  return { name: step.name, minMembers: step.minMembers, reward: { ...step.reward } };
+  return {
+    name: step.name,
+    minMembers: step.minMembers,
+    ...(step.minSalesPaise ? { minSalesPaise: step.minSalesPaise } : {}),
+    ...(step.minChains ? { minChains: step.minChains } : {}),
+    reward: { ...step.reward },
+  };
 }
 
-async function createUnlock(uid: string, step: RankStep, activeMembers: number): Promise<boolean> {
+async function createUnlock(
+  uid: string,
+  step: RankStep,
+  activeMembers: number,
+  chainSalesPaise = 0,
+  completedChainsCount = 0
+): Promise<boolean> {
   const id = `${uid}_${step.id}`;
   const unlockRef = db.collection("rankUnlocks").doc(id);
   const rewardRef = db.collection("rankRewards").doc(id);
@@ -344,6 +379,8 @@ async function createUnlock(uid: string, step: RankStep, activeMembers: number):
       stepId: step.id,
       snapshot,
       activeMembersAtUnlock: activeMembers,
+      chainSalesPaiseAtUnlock: chainSalesPaise,
+      completedChainsAtUnlock: completedChainsCount,
       unlockedAt: FieldValue.serverTimestamp(),
     });
     t.set(rewardRef, {

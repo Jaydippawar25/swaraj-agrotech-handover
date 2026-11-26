@@ -21,9 +21,16 @@ export function rewardForMember(reward: RankReward): string {
   return reward.type === "wallet" ? `${rupees(reward.amountPaise)} to your wallet` : `Gift: ${reward.description}`;
 }
 
-/** "{min} members · {reward}" (UX §7, the step line). */
-export function stepLine(step: Pick<RankStep, "minMembers" | "reward">): string {
-  return `${step.minMembers.toLocaleString("en-IN")} ${step.minMembers === 1 ? "member" : "members"} · ${rewardShort(step.reward)}`;
+/** "{min} members · {minSales} · {reward}" (UX §7, the step line). */
+export function stepLine(step: Pick<RankStep, "minMembers" | "minSalesPaise" | "minChains" | "reward">): string {
+  const parts: string[] = [`${step.minMembers.toLocaleString("en-IN")} ${step.minMembers === 1 ? "member" : "members"}`];
+  if (step.minChains && step.minChains > 0) {
+    parts.push(`${step.minChains} ${step.minChains === 1 ? "chain" : "chains"}`);
+  }
+  if (step.minSalesPaise && step.minSalesPaise > 0) {
+    parts.push(`${rupees(step.minSalesPaise)} sales`);
+  }
+  return `${parts.join(" + ")} · ${rewardShort(step.reward)}`;
 }
 
 /** The status pill: its words and its icon (UX §3, "Status pills"). */
@@ -41,15 +48,56 @@ export function rewardStatusPill(status: string): { label: string; icon: "clock"
 }
 
 /** The progress block on the rank page and the home card. */
-export function rankProgress(activeMembers: number, next: { name: string; minMembers: number } | null) {
+export function rankProgress(
+  statsOrMembers: number | { activeMembers: number; chainSalesPaise?: number; completedChainsCount?: number },
+  next: { name: string; minMembers: number; minSalesPaise?: number; minChains?: number } | null,
+  salesPaiseParam?: number
+) {
   if (!next) return null;
-  const toGo = Math.max(0, next.minMembers - activeMembers);
+  const activeMembers = typeof statsOrMembers === "number" ? statsOrMembers : statsOrMembers.activeMembers;
+  const sales = typeof statsOrMembers === "number" ? (salesPaiseParam ?? 0) : (statsOrMembers.chainSalesPaise ?? salesPaiseParam ?? 0);
+  const chains = typeof statsOrMembers === "object" ? (statsOrMembers.completedChainsCount ?? 0) : 0;
+
+  const hasSalesReq = typeof next.minSalesPaise === "number" && next.minSalesPaise > 0;
+  const hasChainsReq = typeof next.minChains === "number" && next.minChains > 0;
+  const membersToGo = Math.max(0, next.minMembers - activeMembers);
+  const salesToGo = hasSalesReq ? Math.max(0, (next.minSalesPaise as number) - sales) : 0;
+  const chainsToGo = hasChainsReq ? Math.max(0, (next.minChains as number) - chains) : 0;
+
+  if (!hasSalesReq && !hasChainsReq) {
+    const toGo = membersToGo;
+    return {
+      value: Math.min(activeMembers, next.minMembers),
+      max: next.minMembers,
+      figures: `${activeMembers.toLocaleString("en-IN")} / ${next.minMembers.toLocaleString("en-IN")}`,
+      toGoText: `${toGo.toLocaleString("en-IN")} more to reach ${next.name}`,
+      valueText: `${activeMembers.toLocaleString("en-IN")} of ${next.minMembers.toLocaleString("en-IN")} members`,
+    };
+  }
+
+  // Combined progress ratio for all conditions (AND)
+  const memberRatio = Math.min(1, activeMembers / next.minMembers);
+  const salesRatio = hasSalesReq ? Math.min(1, sales / (next.minSalesPaise as number)) : 1;
+  const chainsRatio = hasChainsReq ? Math.min(1, chains / (next.minChains as number)) : 1;
+  const combinedRatio = Math.min(memberRatio, salesRatio, chainsRatio);
+
+  const toGoList: string[] = [];
+  if (membersToGo > 0) toGoList.push(`${membersToGo.toLocaleString("en-IN")} more members`);
+  if (chainsToGo > 0) toGoList.push(`${chainsToGo.toLocaleString("en-IN")} more chains`);
+  if (salesToGo > 0) toGoList.push(`${rupees(salesToGo)} more sales`);
+  const toGoText = toGoList.length > 0 ? `${toGoList.join(" and ")} to reach ${next.name}` : `Ready for ${next.name}`;
+
+  const figureParts: string[] = [`${activeMembers.toLocaleString("en-IN")} / ${next.minMembers.toLocaleString("en-IN")} members`];
+  if (hasChainsReq) figureParts.push(`${chains.toLocaleString("en-IN")} / ${next.minChains} chains`);
+  if (hasSalesReq) figureParts.push(`${rupees(sales)} / ${rupees(next.minSalesPaise as number)} sales`);
+  const figures = figureParts.join(" · ");
+
   return {
-    value: Math.min(activeMembers, next.minMembers),
-    max: next.minMembers,
-    figures: `${activeMembers.toLocaleString("en-IN")} / ${next.minMembers.toLocaleString("en-IN")}`,
-    toGoText: `${toGo.toLocaleString("en-IN")} more to reach ${next.name}`,
-    valueText: `${activeMembers.toLocaleString("en-IN")} of ${next.minMembers.toLocaleString("en-IN")} members`,
+    value: Math.round(combinedRatio * 100),
+    max: 100,
+    figures,
+    toGoText,
+    valueText: figures,
   };
 }
 
@@ -100,11 +148,18 @@ const members = (n: number) => `${n.toLocaleString("en-IN")} ${n === 1 ? "member
  */
 export function describeChangeLines(changes: StepChanges): string[] {
   const lines: string[] = [];
-  for (const s of changes.added) lines.push(`Added ${s.name}: ${members(s.minMembers)}, ${describeReward(s.reward)}`);
+  for (const s of changes.added) {
+    const parts = [members(s.minMembers)];
+    if (s.minChains) parts.push(`${s.minChains} chains`);
+    if (s.minSalesPaise) parts.push(`${rupees(s.minSalesPaise)} sales`);
+    lines.push(`Added ${s.name}: ${parts.join(" + ")}, ${describeReward(s.reward)}`);
+  }
   for (const c of changes.changed) {
     for (const f of c.fields) {
       if (f.field === "name") lines.push(`Renamed ${String(f.before)} → ${String(f.after)}`);
       else if (f.field === "minMembers") lines.push(`Changed ${c.after.name}: ${members(f.before as number)} → ${members(f.after as number)}`);
+      else if (f.field === "minSalesPaise") lines.push(`Changed ${c.after.name} sales: ${rupees(f.before as number)} → ${rupees(f.after as number)}`);
+      else if (f.field === "minChains") lines.push(`Changed ${c.after.name} chains: ${f.before} → ${f.after}`);
       else lines.push(`Changed ${c.after.name}: ${describeReward(f.before as RankReward)} → ${describeReward(f.after as RankReward)}`);
     }
   }

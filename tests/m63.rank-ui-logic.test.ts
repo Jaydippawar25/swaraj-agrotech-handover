@@ -33,6 +33,14 @@ describe('reward wording (UX §7)', () => {
     expect(rewardForMember(gift('Smartwatch'))).toBe('Gift: Smartwatch');
     expect(stepLine({ minMembers: 25, reward: money(100000) })).toBe('25 members · ₹1,000');
     expect(stepLine({ minMembers: 1, reward: gift('Cap') })).toBe('1 member · Cap');
+    expect(
+      stepLine({
+        minMembers: 5,
+        minChains: 5,
+        minSalesPaise: 10000000,
+        reward: gift('Bike'),
+      })
+    ).toBe('5 members + 5 chains + ₹1,00,000 sales · Bike');
   });
 
   it('pool-style paise are shown exactly, never rounded', () => {
@@ -66,6 +74,23 @@ describe('rankProgress', () => {
   });
   it('0 members: an empty bar towards the first step', () => {
     expect(rankProgress(0, { name: 'Bronze', minMembers: 25 })).toMatchObject({ value: 0, max: 25, toGoText: '25 more to reach Bronze' });
+  });
+  it('multi-criteria progress: combines members, chains, and sales', () => {
+    const next = {
+      name: 'Leader',
+      minMembers: 5,
+      minChains: 5,
+      minSalesPaise: 10000000, // ₹1,00,000
+    };
+    const p = rankProgress(
+      { activeMembers: 3, completedChainsCount: 2, chainSalesPaise: 5000000 },
+      next
+    );
+    expect(p).not.toBeNull();
+    expect(p?.figures).toBe('3 / 5 members · 2 / 5 chains · ₹50,000 / ₹1,00,000 sales');
+    expect(p?.toGoText).toBe('2 more members and 3 more chains and ₹50,000 more sales to reach Leader');
+    // Lowest ratio is chains: 2/5 = 40%
+    expect(p?.value).toBe(40);
   });
 });
 

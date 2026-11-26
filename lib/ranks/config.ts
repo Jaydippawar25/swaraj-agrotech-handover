@@ -20,7 +20,15 @@ export interface RankStep {
   id: string;
   name: string;
   minMembers: number;
+  minSalesPaise?: number; // Whole rupee paise (e.g. 10000000 = ₹1,00,000 / 1 Lakh)
+  minChains?: number;     // Number of completed 5-member chains required
   reward: RankReward;
+}
+
+export interface MemberRankStats {
+  activeMembers: number;
+  chainSalesPaise?: number;
+  completedChainsCount?: number;
 }
 
 /** Per-field errors, keyed by the step's position in the input and the field (UX §7 copy). */
@@ -97,10 +105,34 @@ export function validateSteps(
     const minMembers = step.minMembers;
     if (typeof minMembers !== "number" || !Number.isSafeInteger(minMembers) || minMembers < 1) {
       err("minMembers", STEP_ERRORS.members);
-    } else if (seenThresholds.has(minMembers)) {
+    } else if (seenThresholds.has(minMembers) && step.minSalesPaise === undefined && step.minChains === undefined) {
       err("minMembers", STEP_ERRORS.membersDuplicate(minMembers));
     } else {
       seenThresholds.set(minMembers, i);
+    }
+
+    // Optional minSalesPaise (e.g. 10000000 = ₹1 Lakh sale)
+    let minSalesPaise: number | undefined = undefined;
+    if (step.minSalesPaise !== undefined && step.minSalesPaise !== null && step.minSalesPaise !== "") {
+      const sales = typeof step.minSalesPaise === "string" ? Number(step.minSalesPaise) : step.minSalesPaise;
+      if (typeof sales !== "number" || !Number.isSafeInteger(sales) || sales < 0) {
+        err("minSalesPaise", "Enter a whole rupee sales amount, 0 or more.");
+      } else if (sales % 100 !== 0) {
+        err("minSalesPaise", "Enter whole rupees for sales, no paise.");
+      } else if (sales > 0) {
+        minSalesPaise = sales;
+      }
+    }
+
+    // Optional minChains (e.g. 5 completed chains)
+    let minChains: number | undefined = undefined;
+    if (step.minChains !== undefined && step.minChains !== null && step.minChains !== "") {
+      const chains = typeof step.minChains === "string" ? Number(step.minChains) : step.minChains;
+      if (typeof chains !== "number" || !Number.isSafeInteger(chains) || chains < 0) {
+        err("minChains", "Enter a whole number of completed chains, 0 or more.");
+      } else if (chains > 0) {
+        minChains = chains;
+      }
     }
 
     const r = isRecord(step.reward) ? step.reward : {};
@@ -124,7 +156,14 @@ export function validateSteps(
     }
 
     if (reward && id && typeof minMembers === "number") {
-      steps.push({ id, name, minMembers, reward });
+      steps.push({
+        id,
+        name,
+        minMembers,
+        ...(minSalesPaise !== undefined ? { minSalesPaise } : {}),
+        ...(minChains !== undefined ? { minChains } : {}),
+        reward,
+      });
     }
   });
 
@@ -134,28 +173,68 @@ export function validateSteps(
   return { ok: true, steps: sortSteps(steps) };
 }
 
-/** By `minMembers`, ascending (thresholds are unique). */
-export function sortSteps<S extends { minMembers: number }>(steps: readonly S[]): S[] {
-  return [...steps].sort((a, b) => a.minMembers - b.minMembers);
+/** Sorted by `minMembers` ascending, then `minSalesPaise`, then `minChains`. */
+export function sortSteps<S extends { minMembers: number; minSalesPaise?: number; minChains?: number }>(steps: readonly S[]): S[] {
+  return [...steps].sort((a, b) => {
+    if (a.minMembers !== b.minMembers) return a.minMembers - b.minMembers;
+    if ((a.minSalesPaise ?? 0) !== (b.minSalesPaise ?? 0)) return (a.minSalesPaise ?? 0) - (b.minSalesPaise ?? 0);
+    return (a.minChains ?? 0) - (b.minChains ?? 0);
+  });
 }
 
-/** The highest step reached: `minMembers ≤ activeMembers`, or null below the first. */
-export function rankFor<S extends { minMembers: number }>(activeMembers: number, steps: readonly S[]): S | null {
+/**
+ * Checks whether a member has achieved a rank step.
+ * Enforces the AND condition:
+ *   - Active members >= minMembers
+ *   - AND Chain sales >= minSalesPaise (if configured)
+ *   - AND Completed chains >= minChains (if configured)
+ */
+export function isStepReached<S extends { minMembers: number; minSalesPaise?: number; minChains?: number }>(
+  step: S,
+  statsOrMembers: number | MemberRankStats,
+  chainSalesPaise?: number,
+  completedChainsCount?: number
+): boolean {
+  const activeMembers = typeof statsOrMembers === "number" ? statsOrMembers : statsOrMembers.activeMembers;
+  const sales = typeof statsOrMembers === "number" ? (chainSalesPaise ?? 0) : (statsOrMembers.chainSalesPaise ?? chainSalesPaise ?? 0);
+  const chains = typeof statsOrMembers === "number" ? (completedChainsCount ?? 0) : (statsOrMembers.completedChainsCount ?? completedChainsCount ?? 0);
+
+  if (activeMembers < step.minMembers) return false;
+  if (step.minSalesPaise && step.minSalesPaise > 0 && sales < step.minSalesPaise) return false;
+  if (step.minChains && step.minChains > 0 && chains < step.minChains) return false;
+
+  return true;
+}
+
+/** The highest step reached: active members, sales, and chains all satisfy the step's criteria. */
+export function rankFor<S extends { minMembers: number; minSalesPaise?: number; minChains?: number }>(
+  statsOrMembers: number | MemberRankStats,
+  steps: readonly S[],
+  chainSalesPaise?: number,
+  completedChainsCount?: number
+): S | null {
   let reached: S | null = null;
   for (const step of sortSteps(steps)) {
-    if (step.minMembers <= activeMembers) reached = step;
+    if (isStepReached(step, statsOrMembers, chainSalesPaise, completedChainsCount)) {
+      reached = step;
+    }
   }
   return reached;
 }
 
 /** The first step not yet reached, or null at the top (or with no steps). */
-export function nextStep<S extends { minMembers: number }>(activeMembers: number, steps: readonly S[]): S | null {
-  return sortSteps(steps).find((s) => s.minMembers > activeMembers) ?? null;
+export function nextStep<S extends { minMembers: number; minSalesPaise?: number; minChains?: number }>(
+  statsOrMembers: number | MemberRankStats,
+  steps: readonly S[],
+  chainSalesPaise?: number,
+  completedChainsCount?: number
+): S | null {
+  return sortSteps(steps).find((s) => !isStepReached(s, statsOrMembers, chainSalesPaise, completedChainsCount)) ?? null;
 }
 
 /** One changed field of a step. */
 export interface StepFieldChange {
-  field: "name" | "minMembers" | "reward";
+  field: "name" | "minMembers" | "minSalesPaise" | "minChains" | "reward";
   before: unknown;
   after: unknown;
 }
@@ -188,6 +267,12 @@ export function describeStepChanges(before: readonly RankStep[], after: readonly
     const fields: StepFieldChange[] = [];
     if (prev.name !== s.name) fields.push({ field: "name", before: prev.name, after: s.name });
     if (prev.minMembers !== s.minMembers) fields.push({ field: "minMembers", before: prev.minMembers, after: s.minMembers });
+    if ((prev.minSalesPaise ?? 0) !== (s.minSalesPaise ?? 0)) {
+      fields.push({ field: "minSalesPaise", before: prev.minSalesPaise ?? 0, after: s.minSalesPaise ?? 0 });
+    }
+    if ((prev.minChains ?? 0) !== (s.minChains ?? 0)) {
+      fields.push({ field: "minChains", before: prev.minChains ?? 0, after: s.minChains ?? 0 });
+    }
     if (!sameReward(prev.reward, s.reward)) fields.push({ field: "reward", before: prev.reward, after: s.reward });
     if (fields.length > 0) changed.push({ id: s.id, before: prev, after: s, fields });
   }
@@ -201,7 +286,14 @@ export function describeStepChanges(before: readonly RankStep[], after: readonly
 export function newlyReachableSteps(changes: StepChanges): RankStep[] {
   return [
     ...changes.added,
-    ...changes.changed.filter((c) => c.after.minMembers < c.before.minMembers).map((c) => c.after),
+    ...changes.changed
+      .filter((c) => {
+        const membersDown = c.after.minMembers < c.before.minMembers;
+        const salesDown = (c.after.minSalesPaise ?? 0) < (c.before.minSalesPaise ?? 0);
+        const chainsDown = (c.after.minChains ?? 0) < (c.before.minChains ?? 0);
+        return membersDown || salesDown || chainsDown;
+      })
+      .map((c) => c.after),
   ];
 }
 
@@ -212,11 +304,33 @@ export function storedSteps(data: unknown): RankStep[] {
   for (const s of raw) {
     if (!isRecord(s) || typeof s.id !== "string" || typeof s.name !== "string") continue;
     if (typeof s.minMembers !== "number" || !Number.isSafeInteger(s.minMembers) || s.minMembers < 1) continue;
+    const minSalesPaise =
+      typeof s.minSalesPaise === "number" && Number.isSafeInteger(s.minSalesPaise) && s.minSalesPaise > 0
+        ? s.minSalesPaise
+        : undefined;
+    const minChains =
+      typeof s.minChains === "number" && Number.isSafeInteger(s.minChains) && s.minChains > 0
+        ? s.minChains
+        : undefined;
     const r = isRecord(s.reward) ? s.reward : null;
     if (r?.type === "wallet" && typeof r.amountPaise === "number" && Number.isSafeInteger(r.amountPaise) && r.amountPaise > 0) {
-      steps.push({ id: s.id, name: s.name, minMembers: s.minMembers, reward: { type: "wallet", amountPaise: r.amountPaise } });
+      steps.push({
+        id: s.id,
+        name: s.name,
+        minMembers: s.minMembers,
+        ...(minSalesPaise !== undefined ? { minSalesPaise } : {}),
+        ...(minChains !== undefined ? { minChains } : {}),
+        reward: { type: "wallet", amountPaise: r.amountPaise },
+      });
     } else if (r?.type === "gift" && typeof r.description === "string" && r.description.length > 0) {
-      steps.push({ id: s.id, name: s.name, minMembers: s.minMembers, reward: { type: "gift", description: r.description } });
+      steps.push({
+        id: s.id,
+        name: s.name,
+        minMembers: s.minMembers,
+        ...(minSalesPaise !== undefined ? { minSalesPaise } : {}),
+        ...(minChains !== undefined ? { minChains } : {}),
+        reward: { type: "gift", description: r.description },
+      });
     }
   }
   return sortSteps(steps);

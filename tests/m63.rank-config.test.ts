@@ -3,6 +3,7 @@ import {
   MAX_STEPS,
   STEP_ERRORS,
   describeStepChanges,
+  isStepReached,
   newlyReachableSteps,
   nextStep,
   rankFor,
@@ -199,5 +200,109 @@ describe('storedSteps', () => {
     ).toEqual([BRONZE, GOLD]);
     expect(storedSteps(null)).toEqual([]);
     expect(storedSteps({})).toEqual([]);
+  });
+
+  it('reads minSalesPaise and minChains when present', () => {
+    const stepWithSales: RankStep = {
+      id: 'step1',
+      name: 'Leader',
+      minMembers: 5,
+      minChains: 5,
+      minSalesPaise: 10000000,
+      reward: { type: 'gift', description: 'Bike' },
+    };
+    expect(storedSteps({ steps: [stepWithSales] })).toEqual([stepWithSales]);
+  });
+});
+
+describe('Multi-criteria AND condition (5 members + 5 chains + 1 Lakh sale)', () => {
+  const ONE_LAKH_PAISE = 10000000; // ₹1,00,000 = 100,00,000 paise
+  const AND_STEP: RankStep = {
+    id: 'and_step',
+    name: 'Top Performer',
+    minMembers: 5,
+    minChains: 5,
+    minSalesPaise: ONE_LAKH_PAISE,
+    reward: { type: 'gift', description: 'Special Gift & Cash' },
+  };
+
+  it('isStepReached requires all AND conditions to be satisfied', () => {
+    // 1. None met
+    expect(isStepReached(AND_STEP, { activeMembers: 0, chainSalesPaise: 0, completedChainsCount: 0 })).toBe(false);
+
+    // 2. Only 5 members met (missing chains and sales)
+    expect(isStepReached(AND_STEP, { activeMembers: 5, chainSalesPaise: 0, completedChainsCount: 0 })).toBe(false);
+
+    // 3. 5 members and 5 chains met, but sales < 1 Lakh
+    expect(isStepReached(AND_STEP, { activeMembers: 5, chainSalesPaise: 5000000, completedChainsCount: 5 })).toBe(false);
+
+    // 4. 5 members and 1 Lakh sales met, but chains < 5
+    expect(isStepReached(AND_STEP, { activeMembers: 5, chainSalesPaise: ONE_LAKH_PAISE, completedChainsCount: 4 })).toBe(false);
+
+    // 5. 1 Lakh sales and 5 chains met, but active members < 5
+    expect(isStepReached(AND_STEP, { activeMembers: 4, chainSalesPaise: ONE_LAKH_PAISE, completedChainsCount: 5 })).toBe(false);
+
+    // 6. ALL 3 MET: 5 members AND 5 chains AND 1 Lakh sales!
+    expect(isStepReached(AND_STEP, { activeMembers: 5, chainSalesPaise: ONE_LAKH_PAISE, completedChainsCount: 5 })).toBe(true);
+
+    // 7. Surpassing all 3 criteria
+    expect(isStepReached(AND_STEP, { activeMembers: 10, chainSalesPaise: 20000000, completedChainsCount: 8 })).toBe(true);
+  });
+
+  it('rankFor and nextStep evaluate MemberRankStats against AND criteria', () => {
+    const steps = [AND_STEP];
+
+    // Under sales threshold -> no rank, next is AND_STEP
+    expect(rankFor({ activeMembers: 5, chainSalesPaise: 9000000, completedChainsCount: 5 }, steps)).toBeNull();
+    expect(nextStep({ activeMembers: 5, chainSalesPaise: 9000000, completedChainsCount: 5 }, steps)).toEqual(AND_STEP);
+
+    // Meets all AND criteria -> achieved AND_STEP
+    expect(rankFor({ activeMembers: 5, chainSalesPaise: ONE_LAKH_PAISE, completedChainsCount: 5 }, steps)).toEqual(AND_STEP);
+    expect(nextStep({ activeMembers: 5, chainSalesPaise: ONE_LAKH_PAISE, completedChainsCount: 5 }, steps)).toBeNull();
+  });
+
+  it('validates minSalesPaise and minChains in validateSteps', () => {
+    // Valid configuration
+    const valid = validateSteps(
+      [
+        {
+          name: 'Step 1',
+          minMembers: 5,
+          minChains: 5,
+          minSalesPaise: 10000000,
+          reward: { type: 'wallet', amountPaise: 100000 },
+        },
+      ],
+      { newId: () => 's1' }
+    );
+    expect(valid.ok).toBe(true);
+
+    // Invalid: fractional chains
+    const badChains = validateSteps(
+      [
+        {
+          name: 'Step 1',
+          minMembers: 5,
+          minChains: 2.5,
+          reward: { type: 'wallet', amountPaise: 100000 },
+        },
+      ],
+      { newId: () => 's1' }
+    );
+    expect(badChains.ok).toBe(false);
+
+    // Invalid: negative sales
+    const badSales = validateSteps(
+      [
+        {
+          name: 'Step 1',
+          minMembers: 5,
+          minSalesPaise: -500,
+          reward: { type: 'wallet', amountPaise: 100000 },
+        },
+      ],
+      { newId: () => 's1' }
+    );
+    expect(badSales.ok).toBe(false);
   });
 });

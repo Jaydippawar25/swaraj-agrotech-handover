@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/firebase-admin";
 import { loadCaller, requireActiveCallerInTxn } from "@/lib/server-guards";
 import { readMoneySettings, writeMoneySettings } from "@/lib/money-settings-server";
-import { describeStepChanges, newlyReachableSteps, storedSteps, validateSteps } from "@/lib/ranks/config";
+import { describeStepChanges, newlyReachableSteps, storedSteps, validateSteps, type RankStep } from "@/lib/ranks/config";
 import { readRefreshState } from "@/lib/ranks/refresh-server";
 import { NO_STORE, badRequest, errorResponse, forbidden } from "@/lib/ranks/http";
 
@@ -43,10 +43,14 @@ export async function GET(request: Request) {
 }
 
 /** For one step that more members can now reach: clients counted at or above it, minus its existing unlocks. */
-async function membersNewlyReaching(stepId: string, minMembers: number, isNewStep: boolean): Promise<number> {
-  const reaching = await db.collection("teamStats").where("activeMembers", ">=", minMembers).select().get();
+async function membersNewlyReaching(step: RankStep, isNewStep: boolean): Promise<number> {
+  let query: FirebaseFirestore.Query = db.collection("teamStats").where("activeMembers", ">=", step.minMembers);
+  if (step.minSalesPaise && step.minSalesPaise > 0) {
+    query = query.where("chainSalesPaise", ">=", step.minSalesPaise);
+  }
+  const reaching = await query.select().get();
   if (isNewStep) return reaching.size;
-  const unlocked = await db.collection("rankUnlocks").where("stepId", "==", stepId).select("uid").get();
+  const unlocked = await db.collection("rankUnlocks").where("stepId", "==", step.id).select("uid").get();
   const done = new Set(unlocked.docs.map((d) => d.data().uid as string));
   return reaching.docs.filter((d) => !done.has(d.id)).length;
 }
@@ -79,7 +83,7 @@ export async function POST(request: Request) {
         newlyReachableSteps(changes).map(async (s) => ({
           stepId: s.id,
           name: s.name,
-          members: await membersNewlyReaching(s.id, s.minMembers, addedIds.has(s.id)),
+          members: await membersNewlyReaching(s, addedIds.has(s.id)),
         }))
       );
       return NextResponse.json({ changes, newlyUnlockingByStep }, { headers: NO_STORE });
