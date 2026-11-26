@@ -95,7 +95,7 @@ export async function writeMoneySettings(
  * (readable by any signed-in user; they name no one), logged like the ones
  * above.
  */
-export type LoggedSettingName = "commission" | "delivery";
+export type LoggedSettingName = "commission" | "delivery" | "entryFee";
 
 /**
  * Replaces `settings/{name}` with `next` (plus `updatedAt`/`updatedBy`, as the
@@ -112,7 +112,7 @@ export async function writeLoggedSettings(
   next: MoneySettingsData,
   { byUid }: { byUid: string }
 ): Promise<{ before: MoneySettingsData | null }> {
-  if (name !== "commission" && name !== "delivery") {
+  if (name !== "commission" && name !== "delivery" && name !== "entryFee") {
     throw new Error(`Unknown logged setting: ${String(name)}`);
   }
   if (typeof byUid !== "string" || byUid.length === 0) {

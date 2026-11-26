@@ -134,6 +134,15 @@ export const ADMIN_NAV: NavItem[] = [
     exact: true,
     roles: ["superadmin"],
   },
+  // Entry fee configuration (superadmin only)
+  {
+    href: "/admin/settings/entry-fee",
+    label: "Entry fee",
+    title: "Entry fee settings",
+    group: "Configuration",
+    exact: true,
+    roles: ["superadmin"],
+  },
 
   { href: "/settings", label: "Settings", title: "Settings", group: "Account" },
 ];

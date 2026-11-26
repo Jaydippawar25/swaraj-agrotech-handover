@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -116,6 +116,24 @@ export default function InvitesPage() {
   const [deleteTarget, setDeleteTarget] = useState<InviteRow | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [modalError, setModalError] = useState("");
+  const [entryFees, setEntryFees] = useState<{ client: number; admin: number; enabled: boolean }>({
+    client: 500,
+    admin: 1000,
+    enabled: true,
+  });
+
+  useEffect(() => {
+    fetch("/api/entry-fee")
+      .then((r) => r.json())
+      .then((d) => {
+        setEntryFees({
+          client: d.clientAmountRupees ?? 500,
+          admin: d.adminAmountRupees ?? 1000,
+          enabled: d.enabled !== false,
+        });
+      })
+      .catch(() => {});
+  }, []);
 
   // UI options only — the API remains authoritative (§7.8).
   const roleOptions = inviteRoleOptions(profile?.roles);
@@ -248,24 +266,31 @@ export default function InvitesPage() {
           roleOptions.length > 0 ? (
             <div className="flex flex-col gap-1">
               <div className="flex gap-2 flex-wrap">
-                {roleOptions.map((role, index) => (
-                  <Button
-                    key={role}
-                    variant={index === 0 ? "primary" : "outline"}
-                    loading={role === "admin" && creating === role}
-                    disabled={creating !== null && !(role === "admin" && creating === role)}
-                    onClick={() => (role === "client" ? openClientDialog() : createInvite(role))}
-                    aria-describedby={role === "admin" ? "admin-invite-helper" : undefined}
-                  >
-                    {ROLE_LABEL[role]}
-                  </Button>
-                ))}
+                {roleOptions.map((role, index) => {
+                  const feeText = entryFees.enabled
+                    ? role === "client"
+                      ? ` (₹${entryFees.client})`
+                      : ` (₹${entryFees.admin})`
+                    : "";
+                  return (
+                    <Button
+                      key={role}
+                      variant={index === 0 ? "primary" : "outline"}
+                      loading={role === "admin" && creating === role}
+                      disabled={creating !== null && !(role === "admin" && creating === role)}
+                      onClick={() => (role === "client" ? openClientDialog() : createInvite(role))}
+                      aria-describedby={role === "admin" ? "admin-invite-helper" : undefined}
+                    >
+                      {ROLE_LABEL[role]}{feeText}
+                    </Button>
+                  );
+                })}
               </div>
-              {roleOptions.includes("admin") && (
-                <p id="admin-invite-helper" className="m-0 text-meta text-text-secondary">
-                  They sign up as Admin + client, with no sponsor.
-                </p>
-              )}
+              <p id="admin-invite-helper" className="m-0 text-meta text-text-secondary">
+                {entryFees.enabled
+                  ? `Client entry fee: ₹${entryFees.client.toLocaleString("en-IN")} · Admin + client entry fee: ₹${entryFees.admin.toLocaleString("en-IN")}`
+                  : "Entry fees are currently waived."}
+              </p>
             </div>
           ) : undefined
         }
@@ -325,9 +350,16 @@ export default function InvitesPage() {
                     </div>
                   </Td>
                   <Td label={t("Role")}>
-                    <Badge variant={i.role === "admin" ? "silver" : "success"}>
-                      {INVITE_ROLE_NAME[i.role === "admin" ? "admin" : "client"]}
-                    </Badge>
+                    <div className="flex flex-col gap-0.5 items-start">
+                      <Badge variant={i.role === "admin" ? "silver" : "success"}>
+                        {INVITE_ROLE_NAME[i.role === "admin" ? "admin" : "client"]}
+                      </Badge>
+                      {entryFees.enabled && (
+                        <span className="text-[11px] text-text-muted tabular-nums">
+                          ₹{i.role === "admin" ? entryFees.admin.toLocaleString("en-IN") : entryFees.client.toLocaleString("en-IN")} {t("entry fee")}
+                        </span>
+                      )}
+                    </div>
                   </Td>
                   <Td label={t("Created by")}>
                     <div className="flex flex-col gap-0.5 items-start">

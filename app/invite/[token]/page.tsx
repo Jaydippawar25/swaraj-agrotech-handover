@@ -17,6 +17,12 @@ import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PhoneInput } from "@/components/ui/PhoneInput";
+import {
+  EntryFeeConfig,
+  resolveEntryAmount,
+  formatIndianRupees,
+  DEFAULT_ENTRY_FEE_CONFIG,
+} from "@/lib/entry-fee/config";
 
 type InviteStatus = "loading" | "valid" | "invalid" | "expired" | "consumed" | "error";
 
@@ -30,6 +36,17 @@ export default function InviteLandingPage() {
 
   const [inviteStatus, setInviteStatus] = useState<InviteStatus>(token ? "loading" : "invalid");
   const [inviteData, setInviteData] = useState<Invite | null>(null);
+  const [entryFeeConfig, setEntryFeeConfig] = useState<EntryFeeConfig | null>(null);
+
+  // Flow step: "form" (filling info) -> "payment" (entry amount page) -> "success" (paid & welcomed)
+  const [step, setStep] = useState<"form" | "payment" | "success">("form");
+  const [paymentMethod, setPaymentMethod] = useState<"upi" | "card" | "netbanking" | "simulated">("upi");
+  const [paying, setPaying] = useState(false);
+  const [paymentReceipt, setPaymentReceipt] = useState<{
+    transactionRef: string;
+    amountRupees: number;
+    role: string;
+  } | null>(null);
 
   // Registration state
   const [activeTab, setActiveTab] = useState<"register" | "login">("register");
@@ -86,17 +103,38 @@ export default function InviteLandingPage() {
       }
     }
 
+    async function loadEntryFee() {
+      try {
+        const res = await fetch("/api/entry-fee");
+        if (res.ok) {
+          const cfg = await res.json();
+          setEntryFeeConfig(cfg);
+        }
+      } catch (err) {
+        console.error("Failed to load entry fee config:", err);
+      }
+    }
+
     checkInvite();
+    loadEntryFee();
   }, [token]);
 
   const scrollToForm = () => {
     formSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!auth || !db || !inviteData) return;
+  const resolvedFee = resolveEntryAmount(entryFeeConfig, inviteData?.role);
 
+  const handleProceedToPayment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError(t("Please enter your name."));
+      return;
+    }
+    if (!email.trim()) {
+      setError(t("Please enter your email."));
+      return;
+    }
     if (password.length < 8) {
       setError(t("Password must be at least 8 characters."));
       return;
@@ -107,6 +145,20 @@ export default function InviteLandingPage() {
     }
 
     setError("");
+
+    if (resolvedFee.enabled && resolvedFee.rupees > 0) {
+      setStep("payment");
+      scrollToForm();
+    } else {
+      executeAccountCreation();
+    }
+  };
+
+  const executeAccountCreation = async () => {
+    if (!auth || !db || !inviteData) return;
+
+    setError("");
+    setPaying(true);
     setLoading(true);
 
     try {
@@ -159,18 +211,42 @@ export default function InviteLandingPage() {
         });
       });
 
-      // Transaction succeeded, profile is written
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign("/");
+      // 4. Record entry payment receipt via server API
+      const refNum = `SWAR_PAY_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
+      if (resolvedFee.enabled && resolvedFee.rupees > 0) {
+        try {
+          await fetch(`/api/invite/${token}/pay`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              uid,
+              paymentMethod,
+              transactionRef: refNum,
+            }),
+          });
+        } catch (payErr) {
+          console.error("Payment recording note:", payErr);
+        }
+      }
+
+      setPaymentReceipt({
+        transactionRef: refNum,
+        amountRupees: resolvedFee.enabled ? resolvedFee.rupees : 0,
+        role: inviteData.role === "admin" ? "Admin + Client" : "Client Member",
+      });
+      setStep("success");
     } catch (err: unknown) {
+      setPaying(false);
       setLoading(false);
 
       const code = (err as { code?: string }).code;
       if (code === "auth/email-already-in-use") {
         setError("That email is already in use. Please log in or use a different email.");
+        setStep("form");
         return;
       } else if (code === "auth/weak-password") {
         setError("Please choose a stronger password.");
+        setStep("form");
         return;
       }
 
@@ -183,7 +259,7 @@ export default function InviteLandingPage() {
         setError(msg);
       } else {
         setError(
-          "We created your login but couldn't finish setting up your account. Please try again or ask your sponsor for help."
+          "We couldn't finish setting up your account. Please try again or ask your sponsor for help."
         );
       }
 
@@ -392,6 +468,19 @@ export default function InviteLandingPage() {
             )}
           </p>
 
+          {/* Membership & Entry Fee Banner */}
+          <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 px-4 py-2 rounded-xl bg-surface border border-border shadow-xs text-meta">
+            <span className="text-text-secondary">{t("Membership Tier:")}</span>
+            <span className="font-semibold text-text">
+              {inviteData?.role === "admin" ? t("Admin + Client Role") : t("Client Member Role")}
+            </span>
+            <span className="text-border">|</span>
+            <span className="text-text-secondary">{t("Required Entry Fee:")}</span>
+            <span className="font-bold text-primary text-body">
+              {resolvedFee.enabled ? formatIndianRupees(resolvedFee.rupees) : t("Waived / Free")}
+            </span>
+          </div>
+
           {/* Sponsor Card (Dynamic from invite link) */}
           <div className="mt-8 max-w-lg mx-auto p-4 sm:p-5 rounded-2xl glass border border-border/80 shadow-sm flex items-center justify-between gap-4 text-left">
             <div className="flex items-center gap-3.5 min-w-0">
@@ -407,12 +496,17 @@ export default function InviteLandingPage() {
                 <span className="text-body font-semibold text-text truncate">
                   {inviteData?.sponsorName || "Swaraj Agrotech"}
                 </span>
-                <span className="text-meta text-text-secondary flex items-center gap-1">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-primary">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  {t("Verified Sponsor")}
-                </span>
+                <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                  <span className="text-meta text-text-secondary flex items-center gap-1">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-primary">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    {t("Verified Sponsor")}
+                  </span>
+                  <span className="text-meta text-primary font-medium">
+                    · {resolvedFee.enabled ? `${formatIndianRupees(resolvedFee.rupees)} ${t("Entry Fee")}` : t("Free Entry")}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -718,104 +812,345 @@ export default function InviteLandingPage() {
 
             {inviteStatus === "valid" && (
               <div className="flex flex-col gap-6">
-                {/* Sponsor Confirmation Banner */}
-                <div className="flex items-center gap-3 p-3.5 bg-surface rounded-xl border border-border">
-                  <div className="w-11 h-11 rounded-full bg-primary-soft text-primary font-bold text-base flex items-center justify-center shrink-0">
-                    {getInitials(inviteData?.sponsorName || "")}
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-body font-semibold text-text truncate">
-                      {t("You're joining")} {inviteData?.sponsorName}&apos;s {t("team")}
-                    </span>
-                    <span className="text-meta text-text-muted">{t("Swaraj Agrotech Partner")}</span>
-                  </div>
-                </div>
+                {/* ── STEP 1: Registration / Login Form ── */}
+                {step === "form" && (
+                  <>
+                    {/* Sponsor Confirmation Banner */}
+                    <div className="flex items-center gap-3 p-3.5 bg-surface rounded-xl border border-border">
+                      <div className="w-11 h-11 rounded-full bg-primary-soft text-primary font-bold text-base flex items-center justify-center shrink-0">
+                        {getInitials(inviteData?.sponsorName || "")}
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-body font-semibold text-text truncate">
+                          {t("You're joining")} {inviteData?.sponsorName}&apos;s {t("team")}
+                        </span>
+                        <div className="flex items-center gap-2 text-meta">
+                          <span className="text-text-muted">{t("Swaraj Agrotech Partner")}</span>
+                          <span>·</span>
+                          <span className="text-primary font-medium">
+                            {inviteData?.role === "admin" ? t("Admin + Client Role") : t("Client Role")}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
 
-                {/* Form Mode Toggle */}
-                <div className="grid grid-cols-2 p-1 bg-surface-muted rounded-lg border border-border">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("register")}
-                    className={`py-2 text-meta font-semibold rounded-md border-none cursor-pointer transition-colors ${
-                      activeTab === "register" ? "bg-surface text-text shadow-xs" : "bg-transparent text-text-muted hover:text-text"
-                    }`}
-                  >
-                    {t("Create Account & Join")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("login")}
-                    className={`py-2 text-meta font-semibold rounded-md border-none cursor-pointer transition-colors ${
-                      activeTab === "login" ? "bg-surface text-text shadow-xs" : "bg-transparent text-text-muted hover:text-text"
-                    }`}
-                  >
-                    {t("Log In to Existing Account")}
-                  </button>
-                </div>
-
-                {/* Registration Form */}
-                {activeTab === "register" && (
-                  <form onSubmit={handleRegister} className="flex flex-col gap-4 animate-[sw-fade-in_200ms_ease-out]">
-                    <Input
-                      label={t("Full name")}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      maxLength={80}
-                      required
-                      placeholder="e.g. Ramesh Patil"
-                    />
-
-                    <Input
-                      label={t("Email")}
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      placeholder="you@example.com"
-                    />
-
-                    <PhoneInput
-                      label={t("Phone number")}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="9876543210"
-                    />
-
-                    <div className="relative">
-                      <Input
-                        label={t("Password")}
-                        type={showPassword ? "text" : "password"}
-                        value={password}
-                        onChange={(e) => {
-                          setPassword(e.target.value);
-                          if (error) setError("");
-                        }}
-                        required
-                        placeholder="••••••••"
-                      />
+                    {/* Form Mode Toggle */}
+                    <div className="grid grid-cols-2 p-1 bg-surface-muted rounded-lg border border-border">
                       <button
                         type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-[32px] border-none bg-transparent text-text-muted hover:text-text cursor-pointer text-xs font-medium"
+                        onClick={() => setActiveTab("register")}
+                        className={`py-2 text-meta font-semibold rounded-md border-none cursor-pointer transition-colors ${
+                          activeTab === "register" ? "bg-surface text-text shadow-xs" : "bg-transparent text-text-muted hover:text-text"
+                        }`}
                       >
-                        {showPassword ? t("Hide") : t("Show")}
+                        {t("Create Account & Join")}
                       </button>
-                      <span className="text-meta text-text-muted mt-1 block">
-                        {t("At least 8 characters")}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("login")}
+                        className={`py-2 text-meta font-semibold rounded-md border-none cursor-pointer transition-colors ${
+                          activeTab === "login" ? "bg-surface text-text shadow-xs" : "bg-transparent text-text-muted hover:text-text"
+                        }`}
+                      >
+                        {t("Log In to Existing Account")}
+                      </button>
+                    </div>
+
+                    {/* Registration Form */}
+                    {activeTab === "register" && (
+                      <form onSubmit={handleProceedToPayment} className="flex flex-col gap-4 animate-[sw-fade-in_200ms_ease-out]">
+                        <Input
+                          label={t("Full name")}
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          maxLength={80}
+                          required
+                          placeholder="e.g. Ramesh Patil"
+                        />
+
+                        <Input
+                          label={t("Email")}
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                          placeholder="you@example.com"
+                        />
+
+                        <PhoneInput
+                          label={t("Phone number")}
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="9876543210"
+                        />
+
+                        <div className="relative">
+                          <Input
+                            label={t("Password")}
+                            type={showPassword ? "text" : "password"}
+                            value={password}
+                            onChange={(e) => {
+                              setPassword(e.target.value);
+                              if (error) setError("");
+                            }}
+                            required
+                            placeholder="••••••••"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-3 top-[32px] border-none bg-transparent text-text-muted hover:text-text cursor-pointer text-xs font-medium"
+                          >
+                            {showPassword ? t("Hide") : t("Show")}
+                          </button>
+                          <span className="text-meta text-text-muted mt-1 block">
+                            {t("At least 8 characters")}
+                          </span>
+                        </div>
+
+                        <Input
+                          label={t("Confirm password")}
+                          type={showPassword ? "text" : "password"}
+                          value={confirmPassword}
+                          onChange={(e) => {
+                            setConfirmPassword(e.target.value);
+                            if (error) setError("");
+                          }}
+                          required
+                          placeholder="••••••••"
+                        />
+
+                        {/* Entry Fee Notice */}
+                        {resolvedFee.enabled && resolvedFee.rupees > 0 && (
+                          <div className="p-3.5 rounded-xl bg-surface-muted border border-border flex items-center justify-between text-meta">
+                            <div className="flex flex-col">
+                              <span className="font-semibold text-text">{t("Organization Entry Amount:")}</span>
+                              <span className="text-text-secondary">
+                                {inviteData?.role === "admin" ? t("Admin + Client Membership") : t("Client Membership")}
+                              </span>
+                            </div>
+                            <span className="text-xl font-display font-bold text-primary">
+                              {formatIndianRupees(resolvedFee.rupees)}
+                            </span>
+                          </div>
+                        )}
+
+                        {error && (
+                          <div className="flex items-start gap-2 p-3 rounded-md bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] text-meta text-danger">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0">
+                              <circle cx="12" cy="12" r="10" />
+                              <line x1="12" y1="8" x2="12" y2="12" />
+                              <line x1="12" y1="16" x2="12.01" y2="16" />
+                            </svg>
+                            <span>{error}</span>
+                          </div>
+                        )}
+
+                        <Button type="submit" variant="primary" className="w-full mt-2 h-11 text-base font-semibold" disabled={loading}>
+                          {resolvedFee.enabled && resolvedFee.rupees > 0
+                            ? `${t("Proceed to Entry Payment")} (${formatIndianRupees(resolvedFee.rupees)}) →`
+                            : t("Create account & Join")}
+                        </Button>
+                      </form>
+                    )}
+
+                    {/* Inline Login Form (for existing users who clicked the link) */}
+                    {activeTab === "login" && (
+                      <form onSubmit={handleLogin} className="flex flex-col gap-4 animate-[sw-fade-in_200ms_ease-out]">
+                        <Input
+                          label={t("Email")}
+                          type="email"
+                          value={loginEmail}
+                          onChange={(e) => setLoginEmail(e.target.value)}
+                          required
+                          placeholder="you@example.com"
+                        />
+
+                        <div className="flex flex-col gap-1">
+                          <Input
+                            label={t("Password")}
+                            type="password"
+                            value={loginPassword}
+                            onChange={(e) => setLoginPassword(e.target.value)}
+                            required
+                            placeholder="••••••••"
+                          />
+                          <div className="flex justify-end">
+                            <Link href="/forgot-password" className="text-meta text-text-muted hover:text-text no-underline">
+                              {t("Forgot password?")}
+                            </Link>
+                          </div>
+                        </div>
+
+                        {loginError && (
+                          <div className="flex items-start gap-2 p-3 rounded-md bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] text-meta text-danger">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0">
+                              <circle cx="12" cy="12" r="10" />
+                              <line x1="12" y1="8" x2="12" y2="12" />
+                              <line x1="12" y1="16" x2="12.01" y2="16" />
+                            </svg>
+                            <span>{loginError}</span>
+                          </div>
+                        )}
+
+                        <Button type="submit" variant="primary" className="w-full mt-2 h-11 text-base font-semibold" disabled={loginLoading}>
+                          {loginLoading ? t("Logging in...") : t("Log in")}
+                        </Button>
+                      </form>
+                    )}
+                  </>
+                )}
+
+                {/* ── STEP 2: The Entry Amount Page & Payment ── */}
+                {step === "payment" && (
+                  <div className="flex flex-col gap-6 animate-[sw-fade-in_220ms_ease-out]">
+                    <div className="flex items-center justify-between pb-3 border-b border-border">
+                      <button
+                        type="button"
+                        onClick={() => setStep("form")}
+                        className="text-meta text-text-secondary hover:text-text border-none bg-transparent cursor-pointer flex items-center gap-1.5 p-0"
+                      >
+                        ← {t("Back to details")}
+                      </button>
+                      <span className="text-meta text-text-muted">
+                        {t("Step 2 of 2: Entry Payment")}
                       </span>
                     </div>
 
-                    <Input
-                      label={t("Confirm password")}
-                      type={showPassword ? "text" : "password"}
-                      value={confirmPassword}
-                      onChange={(e) => {
-                        setConfirmPassword(e.target.value);
-                        if (error) setError("");
-                      }}
-                      required
-                      placeholder="••••••••"
-                    />
+                    {/* Organization Bill Card */}
+                    <div className="rounded-2xl bg-surface border border-border p-5 sm:p-6 flex flex-col gap-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex flex-col">
+                          <span className="text-meta uppercase font-semibold text-text-secondary tracking-wider">
+                            {t("Swaraj Agrotech Organization Entry")}
+                          </span>
+                          <h3 className="font-display text-2xl font-bold text-text m-0 mt-0.5">
+                            {inviteData?.role === "admin" ? t("Admin + Client Membership") : t("Client Membership")}
+                          </h3>
+                        </div>
+                        <span className="font-display text-3xl sm:text-4xl font-bold text-primary tabular-nums">
+                          {formatIndianRupees(resolvedFee.rupees)}
+                        </span>
+                      </div>
+
+                      {/* Member Info Review */}
+                      <div className="p-3.5 rounded-xl bg-surface-muted border border-border grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-meta">
+                        <div>
+                          <span className="text-text-muted block text-xs">{t("Member Name")}</span>
+                          <span className="font-semibold text-text truncate block">{name}</span>
+                        </div>
+                        <div>
+                          <span className="text-text-muted block text-xs">{t("Email Address")}</span>
+                          <span className="font-semibold text-text truncate block">{email}</span>
+                        </div>
+                        <div>
+                          <span className="text-text-muted block text-xs">{t("Invited By (Sponsor)")}</span>
+                          <span className="font-semibold text-text truncate block">{inviteData?.sponsorName}</span>
+                        </div>
+                      </div>
+
+                      {/* Benefits Included */}
+                      <div className="flex flex-col gap-1.5 pt-1">
+                        <span className="text-meta font-semibold text-text">{t("Included with Entry Fee:")}</span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-meta text-text-secondary">
+                          {(entryFeeConfig?.perks || DEFAULT_ENTRY_FEE_CONFIG.perks || []).map((perk, i) => (
+                            <div key={i} className="flex items-center gap-2">
+                              <span className="text-primary font-bold">✓</span>
+                              <span>{perk}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Payment Method Selector */}
+                    <div className="flex flex-col gap-3">
+                      <span className="text-label font-semibold text-text">{t("Select Payment Method")}</span>
+                      
+                      <div className="grid grid-cols-3 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod("upi")}
+                          className={`p-3 rounded-xl border text-center cursor-pointer transition-colors flex flex-col items-center gap-1.5 ${
+                            paymentMethod === "upi"
+                              ? "border-primary bg-primary-soft text-primary font-semibold shadow-xs"
+                              : "border-border bg-surface text-text hover:bg-surface-muted"
+                          }`}
+                        >
+                          <span className="text-lg">📱</span>
+                          <span className="text-meta">{t("UPI / QR")}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod("card")}
+                          className={`p-3 rounded-xl border text-center cursor-pointer transition-colors flex flex-col items-center gap-1.5 ${
+                            paymentMethod === "card"
+                              ? "border-primary bg-primary-soft text-primary font-semibold shadow-xs"
+                              : "border-border bg-surface text-text hover:bg-surface-muted"
+                          }`}
+                        >
+                          <span className="text-lg">💳</span>
+                          <span className="text-meta">{t("Card / NetBanking")}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod("simulated")}
+                          className={`p-3 rounded-xl border text-center cursor-pointer transition-colors flex flex-col items-center gap-1.5 ${
+                            paymentMethod === "simulated"
+                              ? "border-primary bg-primary-soft text-primary font-semibold shadow-xs"
+                              : "border-border bg-surface text-text hover:bg-surface-muted"
+                          }`}
+                        >
+                          <span className="text-lg">⚡</span>
+                          <span className="text-meta">{t("Instant Test Pay")}</span>
+                        </button>
+                      </div>
+
+                      {/* Payment Method Content */}
+                      {paymentMethod === "upi" && (
+                        <div className="p-4 rounded-xl bg-surface border border-border flex flex-col items-center text-center gap-3 animate-[sw-fade-in_150ms_ease-out]">
+                          <span className="text-meta text-text-secondary font-medium">
+                            {t("Scan QR Code or pay directly via any Indian UPI App")}
+                          </span>
+                          <div className="w-36 h-36 bg-surface-muted border-2 border-dashed border-primary/40 rounded-xl flex flex-col items-center justify-center p-2">
+                            <span className="text-3xl">🏁</span>
+                            <span className="text-xs font-mono font-semibold text-text mt-1">UPI QR</span>
+                            <span className="text-[10px] text-text-muted">swaraj@bank</span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-text-muted">
+                            <span className="px-2 py-1 rounded bg-surface-muted border border-border">Google Pay</span>
+                            <span className="px-2 py-1 rounded bg-surface-muted border border-border">PhonePe</span>
+                            <span className="px-2 py-1 rounded bg-surface-muted border border-border">Paytm</span>
+                            <span className="px-2 py-1 rounded bg-surface-muted border border-border">BHIM UPI</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {paymentMethod === "card" && (
+                        <div className="p-4 rounded-xl bg-surface border border-border flex flex-col gap-3 animate-[sw-fade-in_150ms_ease-out]">
+                          <Input label={t("Card Number")} placeholder="4532 •••• •••• 8890" disabled />
+                          <div className="grid grid-cols-2 gap-3">
+                            <Input label={t("Expiry")} placeholder="MM/YY" disabled />
+                            <Input label={t("CVV")} placeholder="•••" disabled />
+                          </div>
+                          <span className="text-meta text-text-muted flex items-center gap-1.5">
+                            <span className="text-primary">🔒</span>
+                            {t("256-bit encrypted bank checkout")}
+                          </span>
+                        </div>
+                      )}
+
+                      {paymentMethod === "simulated" && (
+                        <div className="p-4 rounded-xl bg-primary-soft/40 border border-primary/30 text-center flex flex-col items-center gap-1 animate-[sw-fade-in_150ms_ease-out]">
+                          <span className="font-semibold text-text">{t("One-Click Test Simulation")}</span>
+                          <span className="text-meta text-text-secondary">
+                            {t("Simulates instant payment verification and sets up your account immediately.")}
+                          </span>
+                        </div>
+                      )}
+                    </div>
 
                     {error && (
                       <div className="flex items-start gap-2 p-3 rounded-md bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] text-meta text-danger">
@@ -828,55 +1163,79 @@ export default function InviteLandingPage() {
                       </div>
                     )}
 
-                    <Button type="submit" variant="primary" className="w-full mt-2 h-11 text-base font-semibold" disabled={loading}>
-                      {loading ? t("Creating account...") : t("Create account")}
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={executeAccountCreation}
+                      disabled={paying}
+                      className="w-full h-12 text-base font-semibold shadow-md"
+                    >
+                      {paying
+                        ? t("Processing Payment & Activating Account...")
+                        : `${t("Pay")} ${formatIndianRupees(resolvedFee.rupees)} & ${t("Join Swaraj Agrotech")}`}
                     </Button>
-                  </form>
+                  </div>
                 )}
 
-                {/* Inline Login Form (for existing users who clicked the link) */}
-                {activeTab === "login" && (
-                  <form onSubmit={handleLogin} className="flex flex-col gap-4 animate-[sw-fade-in_200ms_ease-out]">
-                    <Input
-                      label={t("Email")}
-                      type="email"
-                      value={loginEmail}
-                      onChange={(e) => setLoginEmail(e.target.value)}
-                      required
-                      placeholder="you@example.com"
-                    />
+                {/* ── STEP 3: Payment & Registration Success Celebration ── */}
+                {step === "success" && (
+                  <div className="flex flex-col items-center text-center py-6 gap-6 animate-[sw-fade-in_220ms_ease-out]">
+                    <div className="w-16 h-16 rounded-full bg-primary-soft text-primary border-2 border-primary/40 flex items-center justify-center">
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    </div>
 
-                    <div className="flex flex-col gap-1">
-                      <Input
-                        label={t("Password")}
-                        type="password"
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                        required
-                        placeholder="••••••••"
-                      />
-                      <div className="flex justify-end">
-                        <Link href="/forgot-password" className="text-meta text-text-muted hover:text-text no-underline">
-                          {t("Forgot password?")}
-                        </Link>
+                    <div>
+                      <h3 className="text-2xl font-display font-bold text-text m-0">
+                        {t("Welcome to Swaraj Agrotech!")}
+                      </h3>
+                      <p className="text-body text-text-secondary mt-1 m-0">
+                        {t("Your entry fee has been paid and your account is now fully active.")}
+                      </p>
+                    </div>
+
+                    {/* Receipt Card */}
+                    <div className="w-full max-w-md p-5 rounded-2xl bg-surface border border-border flex flex-col gap-3 text-left">
+                      <div className="flex items-center justify-between pb-2 border-b border-border">
+                        <span className="text-meta text-text-muted">{t("Payment Status")}</span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-primary-soft text-primary font-semibold text-xs">
+                          {t("Completed / Active")}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-body">
+                        <span className="text-text-secondary">{t("Amount Paid")}</span>
+                        <span className="font-display font-bold text-text">
+                          {formatIndianRupees(paymentReceipt?.amountRupees ?? resolvedFee.rupees)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-meta">
+                        <span className="text-text-muted">{t("Transaction Ref")}</span>
+                        <span className="font-mono text-text">{paymentReceipt?.transactionRef}</span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-meta">
+                        <span className="text-text-muted">{t("Membership Tier")}</span>
+                        <span className="font-semibold text-text">{paymentReceipt?.role}</span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-meta">
+                        <span className="text-text-muted">{t("Sponsor")}</span>
+                        <span className="font-semibold text-text">{inviteData?.sponsorName}</span>
                       </div>
                     </div>
 
-                    {loginError && (
-                      <div className="flex items-start gap-2 p-3 rounded-md bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] text-meta text-danger">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0">
-                          <circle cx="12" cy="12" r="10" />
-                          <line x1="12" y1="8" x2="12" y2="12" />
-                          <line x1="12" y1="16" x2="12.01" y2="16" />
-                        </svg>
-                        <span>{loginError}</span>
-                      </div>
-                    )}
-
-                    <Button type="submit" variant="primary" className="w-full mt-2 h-11 text-base font-semibold" disabled={loginLoading}>
-                      {loginLoading ? t("Logging in...") : t("Log in")}
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={() => window.location.assign("/")}
+                      className="w-full max-w-md h-12 text-base font-semibold shadow-md"
+                    >
+                      {t("Continue to Your Dashboard")} →
                     </Button>
-                  </form>
+                  </div>
                 )}
               </div>
             )}

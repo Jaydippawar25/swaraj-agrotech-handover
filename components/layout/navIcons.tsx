@@ -214,6 +214,13 @@ const ICONS: Record<string, React.ReactNode> = {
       <circle cx="12" cy="12" r="3.5" />
     </Icon>
   ),
+  "/admin/settings/entry-fee": (
+    <Icon>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <line x1="2" y1="10" x2="22" y2="10" />
+      <path d="M7 15h.01M11 15h4" />
+    </Icon>
+  ),
 };
 
 const FALLBACK = (

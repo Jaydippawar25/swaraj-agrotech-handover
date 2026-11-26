@@ -75,7 +75,19 @@ export default function InviteMembersPage() {
   const [revokeTarget, setRevokeTarget] = useState<MyInviteRow | null>(null);
   const [revoking, setRevoking] = useState(false);
   const [revokeError, setRevokeError] = useState("");
+  const [clientEntryFee, setClientEntryFee] = useState<number | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    fetch("/api/entry-fee")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.enabled && typeof d.clientAmountRupees === "number" && d.clientAmountRupees > 0) {
+          setClientEntryFee(d.clientAmountRupees);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => () => {
     if (copiedTimer.current) clearTimeout(copiedTimer.current);
@@ -196,6 +208,11 @@ export default function InviteMembersPage() {
               <p className="m-0 text-body text-text">{openInvitesLabel(counts.openCount, counts.limit)}</p>
             ) : (
               <Skeleton className="h-5 w-40" />
+            )}
+            {clientEntryFee !== null && (
+              <p className="m-0 mt-0.5 text-meta text-primary font-medium">
+                New members pay ₹{clientEntryFee.toLocaleString("en-IN")} entry fee to join your team.
+              </p>
             )}
             {atLimit && (
               <p id="sw-invite-limit" className="m-0 mt-1 text-meta text-text-secondary">
