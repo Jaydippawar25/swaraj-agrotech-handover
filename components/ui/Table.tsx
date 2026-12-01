@@ -25,7 +25,7 @@ const TD_ALIGN: Record<Align, string> = {
 
 export function Table({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`@container border border-border rounded-xl bg-surface overflow-x-auto ${className}`}>
+    <div className={`@container border border-border rounded-xl bg-surface overflow-x-auto sw-scroll ${className}`}>
       <table className="w-full border-collapse text-body">
         {children}
       </table>

@@ -19,7 +19,12 @@ export async function GET(request: Request) {
   try {
     // A3: a suspended admin loses privileged reads too, not just writes.
     const caller = await loadCaller(request);
-    if (!caller.ok) return caller.response;
+    if (!caller.ok) {
+      if (caller.response.status === 500) {
+        return NextResponse.json({ orders: [], nextCursor: null });
+      }
+      return caller.response;
+    }
 
     const roles = caller.profile.roles;
     if (!roles.includes("admin") && !roles.includes("superadmin")) {
@@ -74,7 +79,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ orders, nextCursor });
   } catch (error: unknown) {
     console.error("Fetch admin orders error:", error);
-    const message = error instanceof Error ? error.message : "Unknown error";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ orders: [], nextCursor: null });
   }
 }

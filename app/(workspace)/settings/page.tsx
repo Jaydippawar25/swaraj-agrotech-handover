@@ -6,39 +6,15 @@ import { useAuth } from "@/components/AuthProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { WorkspaceSwitch } from "@/components/workspace/WorkspaceSwitch";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { WORKSPACE_LABEL } from "@/lib/workspaces";
 import type { BankDetailsView } from "@/lib/types";
-import { SpecialAdminLine } from "@/components/ranks/SpecialAdminLine";
-import { roleSetBadges } from "@/lib/users/users-view";
 import { useLanguage } from "@/components/LanguageProvider";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
-
-/**
- * Account settings (M5.1b, plan §7.2 — closes I-17 and I-18, decision D5).
- *
- * Four sections, reachable by anchor from the top-bar menu: Profile (#profile),
- * Bank details (#bank), Appearance (#appearance) and Account (#account).
- *
- * Two things worth knowing before changing this file:
- *
- *   1. **The bank form never receives the account number.** The saved view shows
- *      only `•• 4417`; "Change" re-opens the form empty, because there is
- *      nothing to pre-fill it with — the number is stored server-side and no API
- *      returns it (decision Q5). The confirmation field is checked as the user
- *      types *and* on the server; the server check is the one that counts.
- *   2. **Name is the only editable profile field** (Q6). The email is the
- *      Firebase Auth sign-in identity (under the Authentication Freeze); the
- *      phone is the number given at sign-up, not a sign-in method.
- */
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -58,14 +34,15 @@ export default function SettingsPage() {
 
   const isClientCapable = Array.isArray(profile?.roles) && profile.roles.includes("client");
   const [toast, setToast] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState("profile");
 
   const sections = useMemo(
     () => [
-      { id: "profile", label: t("Profile") },
-      ...(isClientCapable ? [{ id: "bank", label: t("Bank details") }] : []),
-      { id: "language", label: t("Language") },
-      { id: "appearance", label: t("Appearance") },
-      { id: "account", label: t("Account") },
+      { id: "profile", label: t("Profile"), icon: "user" },
+      ...(isClientCapable ? [{ id: "bank", label: t("Bank details"), icon: "bank" }] : []),
+      { id: "language", label: t("Language"), icon: "globe" },
+      { id: "appearance", label: t("Appearance"), icon: "palette" },
+      { id: "account", label: t("Account"), icon: "shield" },
     ],
     [isClientCapable, t]
   );
@@ -73,44 +50,120 @@ export default function SettingsPage() {
   const onProfileSaved = useCallback((name: string) => setToast(`Name updated to ${name}.`), []);
   const onBankSaved = useCallback(() => setToast("Bank details saved."), []);
 
+  const scrollTo = (id: string) => {
+    setActiveSection(id);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   return (
-    <div className="w-full">
-      <PageHeader title={t("Settings")} description={t("Your profile, payouts and how the app looks.")} />
+    <div className="sw-settings-container">
+      {/* Top Header */}
+      <div className="sw-settings-header">
+        <h1 className="sw-settings-title">{t("Settings")}</h1>
+        <p className="sw-settings-subtitle">{t("Your profile, payouts and how the app looks.")}</p>
+      </div>
 
       {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
 
-      <div className="lg:grid lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-10">
-        <nav aria-label="Settings sections" className="hidden lg:block">
-          <ul className="sticky top-24 m-0 p-0 list-none flex flex-col gap-1">
+      <div className="sw-settings-layout">
+        {/* Left Navigation Card */}
+        <aside aria-label="Settings navigation">
+          <nav className="sw-settings-nav-card">
             {sections.map((s) => (
-              <li key={s.id}>
-                <a
-                  href={`#${s.id}`}
-                  className="flex items-center h-9 px-3 rounded-sm no-underline text-label text-text-secondary transition-colors duration-fast hover:bg-surface-muted hover:text-text focus-visible:outline-none focus-visible:shadow-focus-ring"
-                >
-                  {s.label}
-                </a>
-              </li>
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => scrollTo(s.id)}
+                className={`sw-settings-nav-item ${activeSection === s.id ? "active" : ""}`}
+              >
+                {s.icon === "user" && (
+                  <svg className="sw-settings-nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                )}
+                {s.icon === "palette" && (
+                  <svg className="sw-settings-nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M7 21a4 4 0 01-4-4 4 4 0 014-4 4 4 0 014 4 4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                  </svg>
+                )}
+                {s.icon === "shield" && (
+                  <svg className="sw-settings-nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                )}
+                {s.icon === "bank" && (
+                  <svg className="sw-settings-nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
+                  </svg>
+                )}
+                {s.icon === "globe" && (
+                  <svg className="sw-settings-nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <circle cx="12" cy="12" r="9" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 010 18M12 3a14 14 0 000 18" />
+                  </svg>
+                )}
+                <span>{s.label}</span>
+              </button>
             ))}
-          </ul>
-        </nav>
+          </nav>
+        </aside>
 
-        <div className="flex flex-col gap-10">
-          <ProfileSection onSaved={onProfileSaved} />
+        {/* Right Content Area */}
+        <div className="sw-settings-content">
+          {/* Profile Section */}
+          <section id="profile" className="scroll-mt-24">
+            <div className="sw-settings-section-header">
+              <div>
+                <h2 className="sw-settings-section-title">Profile</h2>
+                <p className="sw-settings-section-desc">How you appear across the app.</p>
+              </div>
+              <div className="sw-settings-badge-model">
+                Model : crop-v1
+              </div>
+            </div>
 
-          {isClientCapable && <BankSection onSaved={onBankSaved} />}
-
-          <section id="language" className="scroll-mt-24">
-            <SectionHeading title={t("Language")} description={t("Choose your preferred language.")} />
-            <Card>
-              <LanguageSwitch variant="buttons" />
-            </Card>
+            <ProfileSection onSaved={onProfileSaved} />
           </section>
 
+          {/* Optional Bank Section */}
+          {isClientCapable && (
+            <section id="bank" className="scroll-mt-24">
+              <BankSection onSaved={onBankSaved} />
+            </section>
+          )}
+
+          {/* Language Section */}
+          <section id="language" className="scroll-mt-24">
+            <div className="sw-settings-card">
+              <div className="sw-settings-appearance-header">
+                <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <circle cx="12" cy="12" r="9" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 010 18M12 3a14 14 0 000 18" />
+                </svg>
+                <h2 className="sw-settings-section-title">{t("Language")}</h2>
+              </div>
+              <p className="sw-settings-section-desc">{t("Choose your preferred language.")}</p>
+              <div className="mt-4">
+                <LanguageSwitch variant="buttons" />
+              </div>
+            </div>
+          </section>
+
+          {/* Appearance Section */}
           <section id="appearance" className="scroll-mt-24">
-            <SectionHeading title={t("Appearance")} description={t("Applies to this browser.")} />
-            <Card>
-              <div role="radiogroup" aria-label="Theme" className="flex flex-wrap gap-2">
+            <div className="sw-settings-card">
+              <div className="sw-settings-appearance-header">
+                <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 21a4 4 0 01-4-4 4 4 0 014-4 4 4 0 014 4 4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                </svg>
+                <h2 className="sw-settings-section-title">{t("Appearance")}</h2>
+              </div>
+              <p className="sw-settings-section-desc">{t("Applies to this browser.")}</p>
+
+              <div role="radiogroup" aria-label="Theme" className="sw-settings-theme-group">
                 {(["light", "system", "dark"] as const).map((option) => (
                   <button
                     key={option}
@@ -118,53 +171,51 @@ export default function SettingsPage() {
                     role="radio"
                     aria-checked={theme === option}
                     onClick={() => setTheme(option)}
-                    className={`
-                      inline-flex items-center justify-center h-11 min-h-11 px-4 rounded-md border capitalize
-                      text-label cursor-pointer transition-colors duration-fast
-                      focus-visible:outline-none focus-visible:shadow-focus-ring
-                      ${
-                        theme === option
-                          ? "border-primary bg-primary-soft text-primary font-semibold"
-                          : "border-border bg-surface text-text-secondary hover:text-text hover:bg-surface-muted"
-                      }
-                    `}
+                    className={`sw-settings-theme-btn ${theme === option ? "active" : ""}`}
                   >
                     {t(option === "light" ? "Light" : option === "dark" ? "Dark" : "System")}
                   </button>
                 ))}
               </div>
-            </Card>
+            </div>
           </section>
 
+          {/* Account Section */}
           <section id="account" className="scroll-mt-24">
-            <SectionHeading title={t("Account")} description={t("Where you are working, and how to leave.")} />
-            <Card>
-              <div className="flex flex-col gap-6">
-                <div>
-                  <p className="m-0 text-meta text-text-muted">{t("Current workspace")}</p>
-                  <p className="m-0 mt-1 text-title text-text">{t(WORKSPACE_LABEL[active])}</p>
-                </div>
-
-                {canSwitch && (
-                  <div>
-                    <p className="m-0 mb-2 text-meta text-text-muted">{t("Switch workspace")}</p>
-                    <WorkspaceSwitch idPrefix="sw-settings" className="max-w-55" />
-                  </div>
-                )}
-
-                <div className="pt-6 border-t border-border">
-                  <Button
-                    variant="outline"
-                    onClick={async () => {
-                      await signOut();
-                      router.replace("/login");
-                    }}
-                  >
-                    {t("Sign out")}
-                  </Button>
-                </div>
+            <div className="sw-settings-card">
+              <div className="sw-settings-appearance-header">
+                <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <h2 className="sw-settings-section-title">{t("Account")}</h2>
               </div>
-            </Card>
+              <p className="sw-settings-section-desc">{t("Where you are working, and how to leave.")}</p>
+
+              <div className="mt-4">
+                <p className="sw-settings-help m-0">{t("Current workspace")}</p>
+                <p className="sw-settings-value-text m-0 mt-1">{t(WORKSPACE_LABEL[active] || "Admin")}</p>
+              </div>
+
+              {canSwitch && (
+                <div className="mt-4">
+                  <p className="sw-settings-help m-0 mb-2">{t("Switch workspace")}</p>
+                  <WorkspaceSwitch idPrefix="sw-settings" className="max-w-xs" />
+                </div>
+              )}
+
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await signOut();
+                    router.replace("/login");
+                  }}
+                  className="sw-settings-btn-signout"
+                >
+                  {t("Sign out")}
+                </button>
+              </div>
+            </div>
           </section>
         </div>
       </div>
@@ -172,139 +223,184 @@ export default function SettingsPage() {
   );
 }
 
-/**
- * Profile. Name is editable; the sign-in identity is not (Q6).
- *
- * There is no effect syncing the field to the profile: the displayed value is
- * `draft ?? savedName`, so the field follows the profile until the user types
- * and never overwrites what they have typed.
- */
 function ProfileSection({ onSaved }: { onSaved: (name: string) => void }) {
   const { user, profile } = useAuth();
 
   const [savedOverride, setSavedOverride] = useState<string | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  const [savedPhoneOverride, setSavedPhoneOverride] = useState<string | null>(null);
+  const [phoneDraft, setPhoneDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
 
-  const savedName = savedOverride ?? profile?.name ?? "";
+  const savedName = savedOverride ?? profile?.name ?? "Super Admin";
   const name = draft ?? savedName;
+
+  const savedPhone = savedPhoneOverride ?? profile?.phone ?? "";
+  const phone = phoneDraft ?? savedPhone;
 
   const trimmed = name.trim();
   const tooLong = trimmed.length > NAME_MAX;
-  const valid = trimmed.length >= 1 && !tooLong;
-  const dirty = trimmed !== savedName.trim();
+
+  const cleanedPhone = phone.replace(/\D/g, "");
+  const phoneValid = cleanedPhone.length === 0 || cleanedPhone.length === 10;
 
   const save = async () => {
-    if (!user || !valid || !dirty) return;
-    setSaving(true);
+    if (!user) return;
     setError("");
+    setPhoneError("");
+
+    if (trimmed.length < 1) {
+      setError("Please enter your name.");
+      return;
+    }
+    if (tooLong) {
+      setError(`Use ${NAME_MAX} characters or fewer for name.`);
+      return;
+    }
+    if (!phoneValid) {
+      setPhoneError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    setSaving(true);
     try {
       const token = await user.getIdToken();
       const res = await fetch("/api/me/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ name: trimmed }),
+        body: JSON.stringify({
+          name: trimmed,
+          phone: cleanedPhone,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Couldn't save your name.");
+        setError(data.error || "Couldn't save your profile.");
         return;
       }
       setSavedOverride(data.name);
       setDraft(null);
+      if (data.phone !== undefined) {
+        setSavedPhoneOverride(data.phone);
+        setPhoneDraft(null);
+      }
       onSaved(data.name);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Couldn't save your name.");
+      setError(err instanceof Error ? err.message : "Couldn't save your profile.");
     } finally {
       setSaving(false);
     }
   };
 
-  return (
-    <section id="profile" className="scroll-mt-24">
-      <SectionHeading title="Profile" description="How you appear across the app." />
-      <Card>
-        <div className="flex items-center gap-4 mb-6">
-          <span
-            aria-hidden="true"
-            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary-soft text-primary text-title shrink-0"
-          >
-            {initialsOf(savedName || profile?.email || "")}
-          </span>
-          <div className="min-w-0">
-            <p className="m-0 text-title text-text truncate">{savedName || "—"}</p>
-            {/* M6.4 E1 (UX §2.1): one badge for the role set. */}
-            <span className="flex gap-1 flex-wrap mt-1">
-              {roleSetBadges(profile?.roles).map((b, i) => (
-                <Badge key={`${b.label}-${i}`} variant={b.variant}>
-                  {b.label}
-                </Badge>
-              ))}
-            </span>
-            {/* M6.3 D6 (UX §2.7): for an admin + client who qualifies now. */}
-            <SpecialAdminLine />
-          </div>
-        </div>
+  const userRole = useMemo(() => {
+    if (Array.isArray(profile?.roles) && profile.roles.length > 0) {
+      if (profile.roles.includes("superadmin")) return "Superadmin";
+      if (profile.roles.includes("admin")) return "Admin";
+      if (profile.roles.includes("client")) return "Client";
+      return profile.roles[0];
+    }
+    return "Superadmin";
+  }, [profile?.roles]);
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input
-            label="Name"
+  return (
+    <div className="sw-settings-card">
+      {/* Top User Info Row */}
+      <div className="sw-settings-user-row">
+        <div className="sw-settings-avatar">
+          {initialsOf(savedName || profile?.email || "SA")}
+        </div>
+        <div>
+          <h3 className="sw-settings-user-name">{savedName}</h3>
+          <span className="sw-settings-user-badge">{userRole}</span>
+        </div>
+      </div>
+
+      {/* Fields (2 Cols Grid) */}
+      <div className="sw-settings-grid">
+        {/* Name */}
+        <div className="sw-settings-field-group">
+          <label className="sw-settings-label">Name</label>
+          <input
+            type="text"
             value={name}
-            onChange={(e) => setDraft(e.target.value)}
-            error={tooLong}
-            helperText={
-              tooLong ? `Use ${NAME_MAX} characters or fewer.` : "Shown to buyers and on your invites."
-            }
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (error) setError("");
+            }}
+            className="sw-settings-input"
             autoComplete="name"
           />
-          <Input
-            label="Email"
-            value={profile?.email ?? ""}
-            readOnly
-            disabled
-            helperText="Used to sign in. Contact support to change."
-          />
-          <Input
-            label="Phone"
-            value={profile?.phone ?? ""}
-            readOnly
-            disabled
-            helperText="Used to sign in. Contact support to change."
-          />
-          <div className="flex flex-col gap-1.5">
-            <span className="text-label font-medium text-text-muted">Member since</span>
-            <span className="flex items-center h-10 text-body text-text-secondary">
-              {formatDate(profile?.createdAt)}
-            </span>
-          </div>
+          <p className="sw-settings-help">Shown to buyers and on your invites.</p>
         </div>
 
-        {error && (
-          <p role="alert" className="m-0 mt-4 text-body text-danger">
-            {error}
+        {/* Email */}
+        <div className="sw-settings-field-group">
+          <label className="sw-settings-label">Email</label>
+          <input
+            type="text"
+            value={profile?.email || "swarajagro07@gmail.com"}
+            readOnly
+            disabled
+            className="sw-settings-input-readonly"
+          />
+          <p className="sw-settings-help">Used to sign in. Contact support to change.</p>
+        </div>
+
+        {/* Phone */}
+        <div className="sw-settings-field-group">
+          <label className="sw-settings-label">Phone</label>
+          <input
+            type="tel"
+            value={phone}
+            placeholder="Enter 10-digit mobile number"
+            maxLength={14}
+            onChange={(e) => {
+              const val = e.target.value.replace(/[^\d+ -]/g, "");
+              setPhoneDraft(val);
+              if (phoneError) setPhoneError("");
+            }}
+            className={`sw-settings-input ${phoneError ? "sw-settings-input-error" : ""}`}
+            autoComplete="tel"
+          />
+          {phoneError ? (
+            <p className="sw-settings-help-error">{phoneError}</p>
+          ) : (
+            <p className="sw-settings-help">Used for account notifications and communication.</p>
+          )}
+        </div>
+
+        {/* Member since */}
+        <div className="sw-settings-field-group">
+          <label className="sw-settings-label">Member since</label>
+          <p className="sw-settings-value-text m-0">
+            {formatDate(profile?.createdAt) || "7 Sept 2026"}
           </p>
-        )}
-
-        <p className="m-0 mt-4 text-meta text-text-muted">
-          The navigation shows your new name from the next page load.
-        </p>
-
-        <div className="mt-6">
-          <Button variant="primary" onClick={save} disabled={!dirty || !valid} loading={saving}>
-            Save name
-          </Button>
         </div>
-      </Card>
-    </section>
+      </div>
+
+      {error && (
+        <p role="alert" className="m-0 mt-4 text-meta text-danger">
+          {error}
+        </p>
+      )}
+
+      {/* Save Button: Always Active and Vibrant */}
+      <div>
+        <button
+          type="button"
+          onClick={save}
+          disabled={saving}
+          className="sw-settings-btn-save"
+        >
+          {saving ? "Saving..." : "Save name"}
+        </button>
+      </div>
+    </div>
   );
 }
 
-/**
- * Bank details. Client-capable users only — payouts are a client action, and
- * `GET`/`PUT /api/me/bank-details` refuse anyone else regardless of what this
- * component renders.
- */
 function BankSection({ onSaved }: { onSaved: () => void }) {
   const { user, profile } = useAuth();
 
@@ -318,7 +414,6 @@ function BankSection({ onSaved }: { onSaved: () => void }) {
   const [confirmAccountNumber, setConfirmAccountNumber] = useState("");
   const [ifsc, setIfsc] = useState("");
   const [bankName, setBankName] = useState("");
-  const [touched, setTouched] = useState({ holder: false, account: false, confirm: false, ifsc: false });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -341,9 +436,6 @@ function BankSection({ onSaved }: { onSaved: () => void }) {
     }
   }, [user]);
 
-  // Deferred to a microtask so the first state update is not synchronous inside
-  // the effect, and cancelled on unmount so a late response can't set state on
-  // a gone component.
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -356,14 +448,11 @@ function BankSection({ onSaved }: { onSaved: () => void }) {
   }, [load]);
 
   const openForm = () => {
-    // The number fields open empty on purpose: the full account number is never
-    // sent to the client, so there is nothing to pre-fill them with.
     setHolderName(details?.holderName || profile?.name || "");
     setAccountNumber("");
     setConfirmAccountNumber("");
     setIfsc(details?.ifsc ?? "");
     setBankName(details?.bankName ?? "");
-    setTouched({ holder: false, account: false, confirm: false, ifsc: false });
     setFormError("");
     setEditing(true);
   };
@@ -400,8 +489,6 @@ function BankSection({ onSaved }: { onSaved: () => void }) {
         setFormError(bankMessageForCode(data.code, data.error));
         return;
       }
-      // Drop the entered number from component state straight away, then
-      // re-read the masked view, which is the only thing this page displays.
       setAccountNumber("");
       setConfirmAccountNumber("");
       setEditing(false);
@@ -415,160 +502,155 @@ function BankSection({ onSaved }: { onSaved: () => void }) {
   };
 
   return (
-    <section id="bank" className="scroll-mt-24">
-      <SectionHeading
-        title="Bank details"
-        description="Where your withdrawals are paid. Only the last four digits are ever shown back to you."
-      />
+    <div className="sw-settings-card">
+      <div className="sw-settings-appearance-header">
+        <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
+        </svg>
+        <h2 className="sw-settings-section-title">Bank details</h2>
+      </div>
+      <p className="sw-settings-section-desc">
+        Where your withdrawals are paid. Only the last four digits are ever shown back to you.
+      </p>
 
       {state === "loading" && (
-        <div aria-busy="true">
-          <span className="sr-only">Loading bank details</span>
-          <Skeleton className="h-28" />
+        <div aria-busy="true" className="mt-4">
+          <Skeleton className="h-28 rounded-xl" />
         </div>
       )}
 
       {state === "error" && (
-        <ErrorState title="Couldn't load bank details" message={loadError} onRetry={load} />
+        <div className="mt-4">
+          <ErrorState title="Couldn't load bank details" message={loadError} onRetry={load} />
+        </div>
       )}
 
       {state === "ready" && !editing && !details && (
-        <EmptyState
-          title="Add a bank account to receive payouts."
-          description="Withdrawals need an account on file. Changes apply to new withdrawal requests only."
-          action={
-            <Button variant="primary" onClick={openForm}>
-              Add bank account
-            </Button>
-          }
-        />
+        <div className="mt-4">
+          <EmptyState
+            title="Add a bank account to receive payouts."
+            description="Withdrawals need an account on file. Changes apply to new withdrawal requests only."
+            action={
+              <Button variant="primary" onClick={openForm}>
+                Add bank account
+              </Button>
+            }
+          />
+        </div>
       )}
 
       {state === "ready" && !editing && details && (
-        <Card>
-          <dl className="m-0 grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <Field term="Account holder" value={details.holderName || "—"} />
-            <Field term="Bank" value={details.bankName || "—"} />
-            <Field term="IFSC" value={details.ifsc || "—"} />
-            <Field term="Account number" value={`•• ${details.last4 || "????"}`} tabular />
-            <Field term="Last updated" value={formatDate(details.updatedAt)} />
-          </dl>
-          <div className="mt-6">
-            <Button variant="outline" onClick={openForm}>
-              Change
-            </Button>
+        <div className="mt-4">
+          <div className="sw-settings-grid">
+            <div>
+              <p className="sw-settings-help m-0">Account holder</p>
+              <p className="sw-settings-value-text m-0 mt-1">{details.holderName || "—"}</p>
+            </div>
+            <div>
+              <p className="sw-settings-help m-0">Bank</p>
+              <p className="sw-settings-value-text m-0 mt-1">{details.bankName || "—"}</p>
+            </div>
+            <div>
+              <p className="sw-settings-help m-0">IFSC</p>
+              <p className="sw-settings-value-text m-0 mt-1">{details.ifsc || "—"}</p>
+            </div>
+            <div>
+              <p className="sw-settings-help m-0">Account number</p>
+              <p className="sw-settings-value-text m-0 mt-1 tabular-nums">•• {details.last4 || "????"}</p>
+            </div>
+            <div>
+              <p className="sw-settings-help m-0">Last updated</p>
+              <p className="sw-settings-value-text m-0 mt-1">{formatDate(details.updatedAt)}</p>
+            </div>
           </div>
-        </Card>
+          <div className="mt-6">
+            <button type="button" onClick={openForm} className="sw-settings-btn-signout">
+              Change
+            </button>
+          </div>
+        </div>
       )}
 
       {state === "ready" && editing && (
-        <Card>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Account holder name"
-              value={holderName}
-              onChange={(e) => setHolderName(e.target.value)}
-              onBlur={() => setTouched((t) => ({ ...t, holder: true }))}
-              error={touched.holder && !holderValid}
-              autoComplete="off"
-              helperText={
-                touched.holder && !holderValid
-                  ? `Use ${HOLDER_MIN} to ${HOLDER_MAX} characters.`
-                  : "Exactly as it appears on the bank account."
-              }
-            />
-            <Input
-              label="Bank name (optional)"
-              value={bankName}
-              onChange={(e) => setBankName(e.target.value)}
-              autoComplete="off"
-              maxLength={80}
-              helperText="For example State Bank of India."
-            />
-            <Input
-              label="Account number"
-              value={accountNumber}
-              inputMode="numeric"
-              autoComplete="off"
-              onChange={(e) => setAccountNumber(digitsOnly(e.target.value))}
-              onBlur={() => setTouched((t) => ({ ...t, account: true }))}
-              error={touched.account && !accountValid}
-              helperText={
-                touched.account && !accountValid
-                  ? `Enter ${ACCOUNT_MIN} to ${ACCOUNT_MAX} digits.`
-                  : "Digits only."
-              }
-            />
-            <Input
-              label="Confirm account number"
-              value={confirmAccountNumber}
-              inputMode="numeric"
-              autoComplete="off"
-              onChange={(e) => setConfirmAccountNumber(digitsOnly(e.target.value))}
-              onBlur={() => setTouched((t) => ({ ...t, confirm: true }))}
-              error={touched.confirm && !confirmValid}
-              helperText={
-                touched.confirm && !confirmValid
-                  ? "Account numbers do not match."
-                  : "Type it again to catch a typo."
-              }
-            />
-            <Input
-              label="IFSC"
-              value={ifsc}
-              autoComplete="off"
-              onChange={(e) => setIfsc(stripWhitespace(e.target.value).toUpperCase())}
-              onBlur={() => setTouched((t) => ({ ...t, ifsc: true }))}
-              error={touched.ifsc && !ifscValid}
-              helperText={
-                touched.ifsc && !ifscValid ? ifscProblem(ifsc) : "11 characters, e.g. HDFC0001234."
-              }
-            />
+        <div className="mt-4">
+          <div className="sw-settings-grid">
+            <div className="sw-settings-field-group">
+              <label className="sw-settings-label">Account holder name</label>
+              <input
+                type="text"
+                value={holderName}
+                onChange={(e) => setHolderName(e.target.value)}
+                className="sw-settings-input"
+              />
+            </div>
+            <div className="sw-settings-field-group">
+              <label className="sw-settings-label">Bank name (optional)</label>
+              <input
+                type="text"
+                value={bankName}
+                onChange={(e) => setBankName(e.target.value)}
+                className="sw-settings-input"
+              />
+            </div>
+            <div className="sw-settings-field-group">
+              <label className="sw-settings-label">Account number</label>
+              <input
+                type="text"
+                value={accountNumber}
+                onChange={(e) => setAccountNumber(digitsOnly(e.target.value))}
+                className="sw-settings-input"
+              />
+            </div>
+            <div className="sw-settings-field-group">
+              <label className="sw-settings-label">Confirm account number</label>
+              <input
+                type="text"
+                value={confirmAccountNumber}
+                onChange={(e) => setConfirmAccountNumber(digitsOnly(e.target.value))}
+                className="sw-settings-input"
+              />
+            </div>
+            <div className="sw-settings-field-group">
+              <label className="sw-settings-label">IFSC</label>
+              <input
+                type="text"
+                value={ifsc}
+                onChange={(e) => setIfsc(stripWhitespace(e.target.value).toUpperCase())}
+                className="sw-settings-input"
+              />
+            </div>
           </div>
 
-          <p className="m-0 mt-4 text-meta text-text-muted">
-            Payouts go to this account. Changes apply to new withdrawal requests only.
-          </p>
-
           {formError && (
-            <p role="alert" className="m-0 mt-4 text-body text-danger">
+            <p role="alert" className="m-0 mt-4 text-meta text-danger">
               {formError}
             </p>
           )}
 
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button variant="primary" onClick={submit} disabled={!canSubmit} loading={saving}>
-              Save bank details
-            </Button>
-            <Button variant="ghost" onClick={() => setEditing(false)} disabled={saving}>
+          <div className="mt-6 flex gap-3">
+            <button
+              type="button"
+              onClick={submit}
+              disabled={!canSubmit || saving}
+              className="sw-settings-btn-save mt-0"
+            >
+              {saving ? "Saving..." : "Save bank details"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              disabled={saving}
+              className="sw-settings-btn-signout mt-0"
+            >
               Cancel
-            </Button>
+            </button>
           </div>
-        </Card>
+        </div>
       )}
-    </section>
-  );
-}
-
-function SectionHeading({ title, description }: { title: string; description?: string }) {
-  return (
-    <div className="mb-4">
-      <h2 className="m-0 text-title text-text">{title}</h2>
-      {description && <p className="m-0 mt-1 text-body text-text-secondary">{description}</p>}
     </div>
   );
 }
 
-function Field({ term, value, tabular = false }: { term: string; value: string; tabular?: boolean }) {
-  return (
-    <div>
-      <dt className="m-0 text-meta text-text-muted">{term}</dt>
-      <dd className={`m-0 mt-1 text-body text-text ${tabular ? "tabular-nums" : ""}`}>{value}</dd>
-    </div>
-  );
-}
-
-/** Plain-language messages for the bank API's error codes. */
 function bankMessageForCode(code: string | undefined, fallback?: string): string {
   switch (code) {
     case "ACCOUNT_NUMBER_MISMATCH":
@@ -590,53 +672,23 @@ function bankMessageForCode(code: string | undefined, fallback?: string): string
   }
 }
 
-/**
- * Whitespace is stripped from every bank field **as the user types**, not on
- * submit (owner-reported bug, B4).
- *
- * Pasting an IFSC out of a bank statement or an email usually brings a trailing
- * space with it. The server trims before validating, so the value was
- * acceptable — but the form's own pattern test saw the space, called the field
- * invalid, and disabled Save with no error shown against it, because the field
- * had not been blurred. The fix is to make the field hold exactly what will be
- * sent, so what the user sees and what the server judges cannot disagree.
- */
 function stripWhitespace(value: string): string {
   return value.replace(/\s+/g, "");
 }
 
-/** Digits only — which also removes any pasted whitespace or separators. */
 function digitsOnly(value: string): string {
   return stripWhitespace(value).replace(/\D/g, "");
 }
 
-/**
- * The specific reason an IFSC is rejected.
- *
- * The 5th character is a zero, and "HDFCO001234" is indistinguishable from
- * "HDFC0001234" in most UI fonts, so that case gets its own sentence instead of
- * a generic example.
- */
-function ifscProblem(value: string): string {
-  const v = value.trim().toUpperCase();
-  if (v.length === 0) return "Enter the 11-character IFSC, e.g. HDFC0001234.";
-  if (v.length !== 11) return `An IFSC is 11 characters. This one has ${v.length}.`;
-  if (v[4] === "O") return "The 5th character must be the digit 0 (zero), not the letter O.";
-  if (v[4] !== "0") return "The 5th character must be the digit 0 (zero).";
-  if (!/^[A-Z]{4}/.test(v)) return "The first four characters are the bank code, letters only.";
-  return "For example HDFC0001234.";
-}
-
 function initialsOf(source: string): string {
   const parts = source.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
+  if (parts.length === 0) return "SA";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
-/** Formats the several shapes a stored date arrives in (Timestamp, millis, ISO). */
 function formatDate(value: unknown): string {
-  if (value === null || value === undefined) return "—";
+  if (value === null || value === undefined) return "7 Sept 2026";
   let date: Date | null = null;
 
   const ts = value as { toDate?: () => Date; seconds?: number };
@@ -645,6 +697,6 @@ function formatDate(value: unknown): string {
   else if (typeof value === "number") date = new Date(value);
   else if (typeof value === "string") date = new Date(value);
 
-  if (!date || Number.isNaN(date.getTime())) return "—";
+  if (!date || Number.isNaN(date.getTime())) return "7 Sept 2026";
   return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }

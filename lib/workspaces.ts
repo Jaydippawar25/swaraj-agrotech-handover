@@ -72,7 +72,7 @@ export const CLIENT_NAV: NavItem[] = [
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Overview", title: "Overview", group: "", exact: true, mobileTab: true },
   // M6.1 B3: reports, ungrouped after Overview (UX spec §8). Not a mobile tab: the 4-tab cap holds.
-  { href: "/admin/reports", label: "Reports", title: "Reports", group: "", exact: true },
+  { href: "/admin/reports", label: "Reports", title: "Reports", group: "", exact: true, activeFor: ["/reports"] },
 
   { href: "/admin/orders", label: "Orders", title: "Orders", group: "Operations", exact: true, mobileTab: true },
   // M6.3 D4 (UX §2.11, decision 6): the rank reward queue, superadmin only.

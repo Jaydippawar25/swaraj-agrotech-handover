@@ -50,10 +50,10 @@ const VARIANT: Record<ButtonVariant, string> = {
 };
 
 const DISABLED: Record<ButtonVariant, string> = {
-  primary: "opacity-42",
+  primary: "opacity-75 font-semibold",
   outline: "opacity-60 text-text-muted",
   ghost: "opacity-60 text-text-muted",
-  danger: "opacity-42",
+  danger: "opacity-75 font-semibold",
 };
 
 const LOADING: Record<ButtonVariant, string> = {

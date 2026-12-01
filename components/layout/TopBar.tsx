@@ -23,15 +23,44 @@ export function TopBar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
+      }
     };
-    if (menuOpen) document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
-  }, [menuOpen]);
+  }, []);
+
+  const handleSearchSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    setSearchOpen(false);
+    if (active === "client") {
+      router.push(`/store/catalogue?search=${encodeURIComponent(q)}`);
+    } else {
+      const isOrder = /^(ord|#|[a-f0-9]{8})/i.test(q) || q.toLowerCase().includes("order");
+      if (isOrder) {
+        router.push(`/admin/orders?q=${encodeURIComponent(q)}`);
+      } else {
+        router.push(`/admin/products?q=${encodeURIComponent(q)}`);
+      }
+    }
+  };
+
+  const handleQuickNav = (path: string) => {
+    setSearchOpen(false);
+    router.push(path);
+  };
 
   let initials = "?";
   let firstName = "—";
@@ -62,7 +91,7 @@ export function TopBar() {
   }
 
   return (
-    <header className="flex items-center gap-4 h-15 px-4 md:px-[clamp(16px,3vw,32px)] glass border-x-0 border-t-0">
+    <header className="flex items-center gap-4 h-15 px-4 md:px-[clamp(16px,3vw,32px)] glass border-x-0 border-t-0 relative z-40">
       <span className="m-0 text-title tracking-[-0.01em] text-text font-display font-semibold">Swaraj Agrotech</span>
       {process.env.NEXT_PUBLIC_APP_VERSION && (
         <span className="inline-flex items-center h-5.5 px-2 rounded-full border border-border text-meta text-text-muted">
@@ -70,13 +99,102 @@ export function TopBar() {
         </span>
       )}
 
-      {/* Theme 2: Search pill */}
-      <div className="hidden lg:flex items-center gap-2 h-9 px-3.5 rounded-full bg-surface-muted border border-border text-meta text-text-muted max-w-xs w-full ml-2">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text-muted shrink-0">
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.35-4.35" />
-        </svg>
-        <span className="truncate">{t("Search catalog, orders...")}</span>
+      {/* Theme 2: Interactive Search bar */}
+      <div className="relative hidden sm:flex items-center max-w-xs md:max-w-sm w-full ml-2" ref={searchRef}>
+        <form onSubmit={handleSearchSubmit} className="sw-topbar-search-form">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text-muted shrink-0">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
+          </svg>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onFocus={() => setSearchOpen(true)}
+            placeholder={t("Search catalog, orders...")}
+            className="sw-topbar-search-input"
+            aria-label="Search catalog and orders"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setSearchOpen(false);
+              }}
+              className="text-text-muted hover:text-text text-xs p-1 cursor-pointer border-none bg-transparent"
+              aria-label="Clear search"
+            >
+              ✕
+            </button>
+          )}
+        </form>
+
+        {/* Live Search Suggestions Dropdown */}
+        {searchOpen && (
+          <div className="sw-topbar-search-dropdown">
+            {searchQuery.trim().length > 0 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleQuickNav(active === "client" ? `/store/catalogue?search=${encodeURIComponent(searchQuery.trim())}` : `/admin/products?q=${encodeURIComponent(searchQuery.trim())}`)}
+                  className="sw-topbar-search-item"
+                >
+                  <span className="text-primary font-bold">🍃</span>
+                  <span className="truncate">Search products for &ldquo;{searchQuery.trim()}&rdquo;</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickNav(active === "client" ? `/orders` : `/admin/orders?q=${encodeURIComponent(searchQuery.trim())}`)}
+                  className="sw-topbar-search-item"
+                >
+                  <span className="text-primary font-bold">📦</span>
+                  <span className="truncate">Search orders for &ldquo;{searchQuery.trim()}&rdquo;</span>
+                </button>
+                {active !== "client" && (
+                  <button
+                    type="button"
+                    onClick={() => handleQuickNav(`/admin/users?search=${encodeURIComponent(searchQuery.trim())}`)}
+                    className="sw-topbar-search-item"
+                  >
+                    <span className="text-primary font-bold">👥</span>
+                    <span className="truncate">Search clients for &ldquo;{searchQuery.trim()}&rdquo;</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="px-2.5 py-1 text-meta text-text-muted font-bold uppercase tracking-wider">Quick Links</div>
+                <button
+                  type="button"
+                  onClick={() => handleQuickNav(active === "client" ? "/store/catalogue" : "/admin/products")}
+                  className="sw-topbar-search-item"
+                >
+                  <span>🍃</span>
+                  <span>Products Catalog</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickNav(active === "client" ? "/orders" : "/admin/orders")}
+                  className="sw-topbar-search-item"
+                >
+                  <span>📦</span>
+                  <span>Orders</span>
+                </button>
+                {active !== "client" && (
+                  <button
+                    type="button"
+                    onClick={() => handleQuickNav("/admin/users")}
+                    className="sw-topbar-search-item"
+                  >
+                    <span>👥</span>
+                    <span>Clients / Users</span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="ml-auto flex items-center gap-2">

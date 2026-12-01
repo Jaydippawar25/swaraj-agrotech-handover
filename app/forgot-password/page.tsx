@@ -134,15 +134,16 @@ export default function ForgotPasswordPage() {
       </div>
 
       <div className="w-full max-w-100 flex z-10">
-        <div className="w-full max-w-100 flex flex-col gap-6 glass rounded-xl py-8 px-7 font-sans text-text relative animate-[sw-dialog-in_320ms_cubic-bezier(0.2,0.6,0.2,1)_both]">
+        <div className="w-full max-w-100 flex flex-col gap-6 glass rounded-xl py-8 px-4 sm:px-7 font-sans text-text relative animate-[sw-dialog-in_320ms_cubic-bezier(0.2,0.6,0.2,1)_both]">
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center justify-center w-8 h-8 flex-none border border-border rounded-[10px] text-primary bg-surface">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 22V8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  <path d="M12 8C12 4 15 2 19 2C19 6 16 8 12 8Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-                  <path d="M12 14C12 11 9 9 5 9C5 13 8 14 12 14Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-                </svg>
+              <span className="inline-flex items-center justify-center w-9 h-9 flex-none rounded-lg overflow-hidden bg-surface shadow-xs border border-border p-0.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/swaraj-logo-exact.png"
+                  alt="Swaraj Agrotech"
+                  className="w-full h-full object-contain"
+                />
               </span>
               <span className="font-display text-[19px] font-semibold tracking-[-0.01em] text-text">Swaraj Agrotech</span>
             </div>

@@ -41,16 +41,42 @@ export async function PATCH(request: Request) {
       );
     }
 
+    const updateData: Record<string, unknown> = {
+      name,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    let phone: string | undefined = undefined;
+    if (body.phone !== undefined) {
+      if (typeof body.phone === "string") {
+        const trimmedPhone = body.phone.trim();
+        if (trimmedPhone.length > 0) {
+          const cleaned = trimmedPhone.replace(/\D/g, "");
+          if (cleaned.length < 10 || cleaned.length > 15) {
+            return NextResponse.json(
+              { error: "Phone number must be between 10 and 15 digits.", code: "INVALID_PHONE" },
+              { status: 400 }
+            );
+          }
+          phone = cleaned;
+          updateData.phone = phone;
+        } else {
+          phone = "";
+          updateData.phone = phone;
+        }
+      }
+    }
+
     await db.runTransaction(async (t) => {
       // SI-7: caller read first, before any write.
       await requireActiveCallerInTxn(t, uid);
-      t.update(db.collection("users").doc(uid), { name, updatedAt: FieldValue.serverTimestamp() });
+      t.update(db.collection("users").doc(uid), updateData);
     });
 
     // The shell's copy of the profile comes from AuthProvider, which is frozen,
     // so the rail and top bar pick the new name up on the next page load. The
     // settings page updates its own local copy immediately.
-    return NextResponse.json({ name });
+    return NextResponse.json({ name, ...(phone !== undefined ? { phone } : {}) });
   } catch (error: unknown) {
     const mapped = callerErrorResponse(error);
     if (mapped) return mapped;

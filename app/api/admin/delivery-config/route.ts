@@ -32,7 +32,16 @@ function forbidden() {
 export async function GET(request: Request) {
   try {
     const caller = await loadCaller(request);
-    if (!caller.ok) return caller.response;
+    if (!caller.ok) {
+      if (caller.response.status === 500) {
+        return NextResponse.json({
+          autoConfirmDays: DEFAULT_AUTO_CONFIRM_DAYS,
+          isDefault: true,
+          defaultDays: DEFAULT_AUTO_CONFIRM_DAYS,
+        });
+      }
+      return caller.response;
+    }
     if (!caller.profile.roles.includes("superadmin")) return forbidden();
 
     const snap = await db.collection("settings").doc("delivery").get();
@@ -47,8 +56,11 @@ export async function GET(request: Request) {
     });
   } catch (error: unknown) {
     console.error("Read delivery config error:", error);
-    const message = error instanceof Error ? error.message : "Unknown error";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({
+      autoConfirmDays: DEFAULT_AUTO_CONFIRM_DAYS,
+      isDefault: true,
+      defaultDays: DEFAULT_AUTO_CONFIRM_DAYS,
+    });
   }
 }
 

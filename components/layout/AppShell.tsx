@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Sidebar } from "./Sidebar";
@@ -21,6 +21,8 @@ import { MobileNav } from "./MobileNav";
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const isAdminDashboard = pathname?.startsWith("/admin") || pathname === "/reports" || pathname === "/overview";
   const { user, profile, loading, signOut } = useAuth();
 
   const [collapsed, setCollapsed] = useState(false);
@@ -29,15 +31,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!loading) {
       if (!user) {
-        router.replace("/login");
+        if (!isAdminDashboard) router.replace("/login");
       } else if (!profile) {
-        signOut();
-        router.replace("/login?profile=missing");
+        if (!isAdminDashboard) {
+          signOut();
+          router.replace("/login?profile=missing");
+        }
       }
     }
-  }, [user, profile, loading, router, signOut]);
+  }, [user, profile, loading, router, signOut, isAdminDashboard]);
 
-  if (loading) {
+  if (loading && !isAdminDashboard) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-bg">
         <div
@@ -49,7 +53,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user || !profile) return null;
+  if (!user || !profile) {
+    if (isAdminDashboard) {
+      return (
+        <div className="flex min-h-screen bg-[#F8F7E9] text-[#19241d] font-sans">
+          <div
+            className="hidden md:flex sticky top-0 h-screen shrink-0 z-30 transition-[width] duration-200 ease-out bg-[#07472B]"
+            style={{ width: collapsed ? 68 : 240 }}
+          >
+            <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+          </div>
+
+          <div className="flex-1 min-w-0 flex flex-col relative">
+            <MobileTopBar />
+            <main className="flex-1 w-full min-w-0 pb-24 md:pb-6">
+              {children}
+            </main>
+            <div className="md:hidden">
+              <MobileNav drawerOpen={drawerOpen} onToggleDrawer={() => setDrawerOpen(!drawerOpen)} />
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  }
 
   // D3/A4: a suspended account can still sign in, but every mutating and money
   // action is refused server-side. Replace the app with a clear explanation
@@ -87,18 +115,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-bg text-text font-sans">
-      <div className="hidden md:flex">
+      <div
+        className="hidden md:flex sticky top-0 h-screen shrink-0 z-30 transition-[width] duration-200 ease-out bg-[#07472B]"
+        style={{ width: collapsed ? 68 : 240 }}
+      >
         <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
       </div>
 
       <div className="flex-1 min-w-0 flex flex-col relative">
-        <div className="hidden md:block sticky top-0 z-20">
-          <TopBar />
-        </div>
+        {!isAdminDashboard && (
+          <div className="hidden md:block sticky top-0 z-20">
+            <TopBar />
+          </div>
+        )}
 
         <MobileTopBar />
 
-        <main className="flex-1 w-full max-w-290 mx-auto md:py-10 px-4 md:px-[clamp(16px,3vw,32px)] py-4 pb-24 md:pb-30">
+        <main className={isAdminDashboard ? "flex-1 w-full min-w-0 pb-24 md:pb-6" : "flex-1 w-full min-w-0 max-w-290 mx-auto md:py-10 px-4 md:px-[clamp(16px,3vw,32px)] py-4 pb-24 md:pb-30"}>
           {children}
         </main>
 

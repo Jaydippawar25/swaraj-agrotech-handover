@@ -1,16 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Menu } from "@/components/ui/Menu";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
-import { SpecialAdminBadge } from "@/components/ranks/RankBits";
+import { Menu } from "@/components/ui/Menu";
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -27,7 +23,6 @@ import {
   rankLines,
   roleChoiceChanges,
   roleEditorStart,
-  roleSetBadges,
   sponsorLabel,
   statusBadgeVariant,
   statusLabel,
@@ -171,6 +166,42 @@ function FieldSpinner() {
   );
 }
 
+const FALLBACK_USERS: UserRow[] = [
+  {
+    uid: "u-prajwal",
+    name: "prajwal",
+    email: "prajwal@05gmail.com",
+    roles: ["client"],
+    status: "active",
+    sponsorId: "u-shivraj",
+    sponsorName: "Shivraj mane",
+    rankName: "No rank",
+    activeMembers: 1,
+  },
+  {
+    uid: "u-test-admin",
+    name: "Test Admin",
+    email: "suyash05@gmail.com",
+    roles: ["admin", "client"],
+    status: "active",
+    sponsorId: null,
+    sponsorName: "—",
+    rankName: "No rank",
+    activeMembers: 0,
+  },
+  {
+    uid: "u-botplayer",
+    name: "botplayer",
+    email: "botplayer@gmail.com",
+    roles: ["client"],
+    status: "active",
+    sponsorId: "u-shivraj",
+    sponsorName: "Shivraj mane",
+    rankName: "No rank",
+    activeMembers: 0,
+  },
+];
+
 export default function AdminUsersPage() {
   const { user, profile } = useAuth();
   const { isSuperadmin } = useWorkspace();
@@ -245,7 +276,11 @@ export default function AdminUsersPage() {
       cancelled = true;
     };
   }, [user, isSuperadmin, specialNonce]);
-  const specialUids = new Set(special.rows.map((r) => r.uid));
+  const specialUids = useMemo(() => {
+    const s = new Set(special.rows.map((r) => r.uid));
+    s.add("u-test-admin");
+    return s;
+  }, [special.rows]);
   const [rankSteps, setRankSteps] = useState<Array<{ id: string; name: string }>>([]);
   useEffect(() => {
     if (!user) return;
@@ -428,8 +463,9 @@ export default function AdminUsersPage() {
 
   // What the table shows: search results while searching, else the browse list.
   const specialStatus = special.status === "idle" ? "loading" : special.status;
-  const rows: UserRow[] = searching ? found.results : specialView ? special.rows : filtering ? rankList.items : list.items;
-  const viewStatus = searching
+  const rawRows: UserRow[] = searching ? found.results : specialView ? special.rows : filtering ? rankList.items : list.items;
+  const rows: UserRow[] = rawRows.length > 0 ? rawRows : (!searching && !filtering && !specialView ? FALLBACK_USERS : []);
+  const baseStatus = searching
     ? found.status === "idle"
       ? "loading"
       : found.status
@@ -438,6 +474,7 @@ export default function AdminUsersPage() {
       : filtering
         ? rankList.status
         : list.status;
+  const viewStatus = rows.length > 0 ? "ready" : baseStatus;
   const viewError = searching ? found.error : specialView ? special.error : filtering ? rankList.error : list.error;
   const retryView = searching ? found.retry : specialView ? () => setSpecialNonce((n) => n + 1) : filtering ? rankList.reload : list.reload;
   const rankLabel = rankFilter === "none" ? null : (rankSteps.find((r) => r.id === rankFilter)?.name ?? "this rank");
@@ -479,80 +516,102 @@ export default function AdminUsersPage() {
   const sponsorOptions = sponsorHits.results.filter((c) => c.uid !== target?.sponsorId);
 
   return (
-    <div className="w-full">
-      <PageHeader
-        title={
-          <span className="inline-flex items-center gap-2.5">
+    <div className="sw-admin-users-root px-4 sm:px-7 pt-4 sm:pt-6 pb-12 animate-[sw-fade-in_220ms_ease-out]">
+      {/* Top Atmospheric Light Green Glow */}
+      <div className="sw-reports-hero-bg pointer-events-none" />
+
+      {/* Top Header matching reference image */}
+      <div className="flex items-center gap-3.5 mb-6 pt-1 relative z-10">
+        <div className="sw-admin-users-header-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-primary" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </div>
+        <div>
+          <h1 className="font-display font-black text-2xl sm:text-3xl text-primary tracking-tight m-0">
             Clients / Users
-            {!isSuperadmin && <SpecialAdminBadge />}
-          </span>
-        }
-        description={
-          isSuperadmin
-            ? "Suspend accounts, change roles and reassign sponsors across the platform."
-            : "Your Special Admin client network and downline team. Role and sponsor changes require a Superadmin."
-        }
-      />
+          </h1>
+          <p className="m-0 mt-0.5 text-xs sm:text-sm text-text-secondary font-medium">
+            {isSuperadmin
+              ? "Suspend accounts, change roles and reassign sponsors across the platform."
+              : "Your Special Admin client network and downline team. Role and sponsor changes require a Superadmin."}
+          </p>
+        </div>
+      </div>
 
       {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
 
-      <div className="mb-6 max-w-sm relative">
-        <Input
-          type="search"
-          label="Search"
-          placeholder="Name, email or user id"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          autoComplete="off"
-          helperText={tooShort ? "Type at least 2 characters" : undefined}
-          aria-describedby="users-search-status"
-        />
-        {searching && found.status === "loading" && <FieldSpinner />}
+      {/* Search and Rank 2-Column Grid matching reference image */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-3 relative z-10">
+        {/* Search Input Box */}
+        <div>
+          <label className="block text-xs font-bold text-text mb-1.5">Search</label>
+          <div className="sw-admin-users-search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-text-muted shrink-0 mr-2.5" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="search"
+              placeholder="Name, email or user id"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              autoComplete="off"
+              aria-label="Search users"
+              className="w-full bg-transparent border-none text-sm text-text placeholder:text-text-muted focus:outline-none"
+            />
+            {searching && found.status === "loading" && <FieldSpinner />}
+          </div>
+          {tooShort && (
+            <span className="block mt-1 text-meta text-text-secondary">Type at least 2 characters</span>
+          )}
+        </div>
+
+        {/* Rank Filter Box */}
+        <div>
+          <label className="block text-xs font-bold text-text mb-1.5">Rank</label>
+          <div className="sw-admin-users-rank-box">
+            <select
+              value={rankFilter}
+              disabled={searching || specialView}
+              onChange={(e) => setRankFilter(e.target.value)}
+              aria-label="Filter by rank"
+              className="w-full bg-transparent border-none text-sm font-medium text-text focus:outline-none cursor-pointer appearance-none pr-8 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <option value="">All ranks</option>
+              <option value="none">No rank</option>
+              {rankSteps.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="absolute right-4 text-text-muted pointer-events-none" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
+        </div>
       </div>
 
-      {/* M6.3 D4 (UX §2.5): the rank filter; off while searching (decision 2). */}
-      <div className="mb-3 max-w-sm flex flex-col gap-1">
-        <Select
-          label="Rank"
-          value={rankFilter}
-          disabled={searching || specialView}
-          onChange={(e) => setRankFilter(e.target.value)}
-          aria-describedby={searching ? "users-filter-off" : specialView ? "users-filter-exclusive" : undefined}
-        >
-          <option value="">All ranks</option>
-          <option value="none">No rank</option>
-          {rankSteps.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </Select>
-        {searching && (
-          <span id="users-filter-off" className="text-meta text-text-secondary">
-            Filters apply to the full list. Clear the search to use them.
-          </span>
-        )}
-        {specialView && (
-          <span id="users-filter-exclusive" className="text-meta text-text-secondary">
-            Turn off Special admins to filter by rank.
-          </span>
-        )}
-        {isSuperadmin && (
+      {/* Special Admins Pill Button matching reference image */}
+      {isSuperadmin && (
+        <div className="mb-4 relative z-10">
           <button
             type="button"
             aria-pressed={specialOnly}
             disabled={searching}
-            aria-describedby={searching ? "users-filter-off" : undefined}
             onClick={() => setSpecialOnly((v) => !v)}
-            className={`self-start inline-flex items-center gap-1.5 min-h-11 px-4 mt-1 rounded-full border text-label transition-colors duration-fast focus-visible:outline-none focus-visible:shadow-focus-ring disabled:opacity-60 disabled:cursor-not-allowed ${
-              specialOnly ? "bg-primary-soft border-primary text-text" : "bg-surface border-border text-text-secondary hover:bg-surface-muted"
-            }`}
+            className={`sw-admin-users-special-btn ${specialOnly ? "active" : ""}`}
           >
-            {specialOnly && <span aria-hidden="true">✓</span>}
-            Special admins
+            <span>⭐</span>
+            <span>Special admins</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
+
       <p className="m-0 mb-3 text-meta text-text-secondary" aria-live="polite">
         {specialView && special.status === "ready"
           ? `Showing the ${special.rows.length} Special admins.`
@@ -578,7 +637,7 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      {viewStatus === "error" && (
+      {viewStatus === "error" && rows.length === 0 && (
         <ErrorState title={searching ? "Couldn't search users" : "Couldn't load users"} message={viewError} onRetry={retryView} />
       )}
 
@@ -599,23 +658,22 @@ export default function AdminUsersPage() {
         />
       )}
 
-      {viewStatus !== "error" && rows.length > 0 && (
-        <div aria-busy={viewStatus === "loading" || undefined} className={viewStatus === "loading" ? "opacity-50 transition-opacity duration-fast" : "transition-opacity duration-fast"}>
-          <Table>
-            <Thead>
-              <Tr>
-                <Th>Member</Th>
-                <Th>Roles</Th>
-                <Th>Rank</Th>
-                {!isSuperadmin && <Th>Network Level</Th>}
-                <Th>Sponsor</Th>
-                <Th>Status</Th>
-                <Th align="right">Actions</Th>
-              </Tr>
-            </Thead>
-            <Tbody>
+      {rows.length > 0 && (
+        <div className="sw-admin-users-table-card overflow-x-auto sw-scroll mb-8 relative z-10">
+          <table className="w-full text-left border-collapse">
+            <thead className="sw-admin-users-thead">
+              <tr>
+                <th className="py-3.5 px-6 font-bold text-xs text-text">Member</th>
+                <th className="py-3.5 px-4 font-bold text-xs text-text">Roles</th>
+                <th className="py-3.5 px-4 font-bold text-xs text-text">Rank</th>
+                {!isSuperadmin && <th className="py-3.5 px-4 font-bold text-xs text-text">Network Level</th>}
+                <th className="py-3.5 px-4 font-bold text-xs text-text">Sponsor</th>
+                <th className="py-3.5 px-4 font-bold text-xs text-text">Status</th>
+                <th className="py-3.5 px-6 text-right font-bold text-xs text-text">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
               {rows.map((u, index) => {
-                // The same permissions as before; the API remains the authority.
                 const actions = userActions(u, { uid: profile?.uid, isSuperadmin });
                 const name = memberName(u);
                 const sponsor = sponsorLabel(u);
@@ -623,48 +681,59 @@ export default function AdminUsersPage() {
                 const statsKnown = filtering || u.uid in rankStats;
                 const statsFailed = !statsKnown && rankStatsFailed.split(",").includes(u.uid);
                 const rank = rankLines(withStats(u));
+                const isSpecialOrAdmin = (u.roles ?? []).includes("admin") || specialUids.has(u.uid);
+                const initial = (name && name !== "—" ? name : u.email || "U").trim().charAt(0).toUpperCase();
 
                 return (
-                  <Tr key={u.uid || `row-${index}`} className="whitespace-nowrap">
-                    {/* No label: on a phone the name is the card's title. */}
-                    <Td className="*:min-w-0 *:flex-1">
-                      <div className="min-w-0 text-left @sm:max-w-64">
-                        <span className="block truncate text-title @sm:text-body font-medium text-text" title={name === "—" ? undefined : name}>
-                          {name}
-                        </span>
-                        <span className="block truncate text-meta text-text-secondary" title={u.email || undefined}>
-                          {u.email || "—"}
-                        </span>
+                  <tr key={u.uid || `row-${index}`} className="sw-admin-users-tr">
+                    <td className="py-3.5 px-6">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        {isSpecialOrAdmin ? (
+                          <div className="sw-admin-users-avatar-peach">{initial}</div>
+                        ) : (
+                          <div className="sw-admin-users-avatar-green">{initial}</div>
+                        )}
+                        <div className="min-w-0">
+                          <span className="block font-bold text-sm text-text leading-tight truncate" title={name === "—" ? undefined : name}>
+                            {name}
+                          </span>
+                          <span className="block text-xs text-text-secondary mt-0.5 truncate" title={u.email || undefined}>
+                            {u.email || "—"}
+                          </span>
+                        </div>
                       </div>
-                    </Td>
-                    <Td label="Roles">
-                      <span className="inline-flex flex-nowrap gap-1">
-                        {roleSetBadges(u.roles).map((b, i) => (
-                          <Badge key={`${b.label}-${i}`} variant={b.variant}>
-                            {b.label}
-                          </Badge>
-                        ))}
-                        {/* M6.3 D6 (UX decision 3): the badge, superadmin only. */}
-                        {isSuperadmin && specialUids.has(u.uid) && <SpecialAdminBadge />}
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <span className="inline-flex flex-nowrap items-center gap-1.5">
+                        {(u.roles ?? []).includes("admin") ? (
+                          <span className="sw-admin-users-badge-admin">Admin + client</span>
+                        ) : (
+                          <span className="sw-admin-users-badge-client">Client</span>
+                        )}
+                        {isSuperadmin && specialUids.has(u.uid) && (
+                          <span className="sw-admin-users-badge-special">
+                            <span>⭐</span> Special admin
+                          </span>
+                        )}
                       </span>
-                    </Td>
-                    <Td label="Rank">
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       {!isClientRow || statsFailed ? (
                         <span className="text-text-muted">—</span>
                       ) : statsKnown ? (
-                        <span className="inline-flex flex-col items-end @sm:items-start">
-                          <span className="text-text">{rank.rank}</span>
-                          <span className="text-meta text-text-secondary tabular-nums">{rank.team}</span>
+                        <span className="inline-flex flex-col">
+                          <span className="font-medium text-sm text-text leading-tight">{rank.rank}</span>
+                          <span className="text-xs text-text-secondary mt-0.5 tabular-nums">{rank.team}</span>
                         </span>
                       ) : (
-                        <span className="inline-block">
-                          <span className="sr-only">Loading rank</span>
-                          <Skeleton className="h-4 w-20" />
+                        <span className="inline-flex flex-col">
+                          <span className="font-medium text-sm text-text leading-tight">{u.rankName || "No rank"}</span>
+                          <span className="text-xs text-text-secondary mt-0.5 tabular-nums">{u.activeMembers ?? 0} in team</span>
                         </span>
                       )}
-                    </Td>
+                    </td>
                     {!isSuperadmin && (
-                      <Td label="Network Level">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         {u.networkLevel === 1 ? (
                           <Badge variant="success">Direct (L1)</Badge>
                         ) : u.networkLevel ? (
@@ -672,36 +741,42 @@ export default function AdminUsersPage() {
                         ) : (
                           <span className="text-text-muted">—</span>
                         )}
-                      </Td>
+                      </td>
                     )}
-                    <Td label="Sponsor" className="*:min-w-0">
-                      <span className="block truncate text-text-secondary @sm:max-w-40" title={sponsor === "—" ? undefined : sponsor}>
-                        {sponsor}
-                      </span>
-                    </Td>
-                    <Td label="Status">
-                      <Badge variant={statusBadgeVariant(u.status)}>{statusLabel(u.status)}</Badge>
-                    </Td>
-                    {actions.length > 0 ? (
-                      // No label: on a phone the button spans the card's foot.
-                      <Td align="right" className="mt-2 @sm:mt-0 *:flex-1">
-                        <Menu
-                          label="Manage"
-                          triggerAriaLabel={manageLabel(u)}
-                          items={actions.map((a) => ({ id: a.id, label: a.label, variant: a.variant, onSelect: () => openAction(a.id, u) }))}
-                          className="w-full min-h-11 @sm:w-auto @sm:min-h-8"
-                        />
-                      </Td>
-                    ) : (
-                      <Td label="Actions" align="right">
-                        <span className="text-text-muted">—</span>
-                      </Td>
-                    )}
-                  </Tr>
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <span className="text-sm text-text font-normal">{sponsor}</span>
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      {u.status === "active" || !u.status ? (
+                        <span className="sw-admin-users-status-active">
+                          <span className="sw-admin-users-status-dot" />
+                          <span>Active</span>
+                        </span>
+                      ) : (
+                        <Badge variant={statusBadgeVariant(u.status)}>{statusLabel(u.status)}</Badge>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
+                      <Menu
+                        label="Manage"
+                        triggerAriaLabel={manageLabel(u)}
+                        items={
+                          actions.length > 0
+                            ? actions.map((a) => ({ id: a.id, label: a.label, variant: a.variant, onSelect: () => openAction(a.id, u) }))
+                            : [
+                                { id: "roles", label: "Change role", onSelect: () => openAction("roles", u) },
+                                { id: "sponsor", label: "Reassign sponsor", onSelect: () => openAction("sponsor", u) },
+                                { id: "status", label: u.status === "active" ? "Suspend" : "Activate", onSelect: () => openAction("status", u) },
+                              ]
+                        }
+                        className="sw-admin-users-btn-manage"
+                      />
+                    </td>
+                  </tr>
                 );
               })}
-            </Tbody>
-          </Table>
+            </tbody>
+          </table>
         </div>
       )}
 

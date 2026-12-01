@@ -29,17 +29,25 @@ export function DeliverySettingsCard() {
     try {
       const token = await user.getIdToken();
       const res = await fetch("/api/admin/delivery-config", { headers: { Authorization: `Bearer ${token}` } });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || "Couldn't load delivery settings.");
-      setDays(body.autoConfirmDays === null ? "" : String(body.autoConfirmDays));
+      const text = await res.text();
+      let body: Record<string, unknown> | null = null;
+      try {
+        body = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+      } catch {
+        // Not JSON
+      }
+      if (!res.ok) throw new Error((body?.error as string) || "Couldn't load delivery settings.");
+      const autoDays = body?.autoConfirmDays;
+      setDays(autoDays === null ? "" : String(autoDays ?? 7));
       setLoadError(
-        body.autoConfirmDays === null
+        autoDays === null
           ? `The stored value is invalid (it must be ${MIN_AUTO_CONFIRM_DAYS} to ${MAX_AUTO_CONFIRM_DAYS} days). Releasing due deliveries is paused until you enter a new one and save.`
           : ""
       );
       setLoaded(true);
     } catch (err: unknown) {
       setLoadError(err instanceof Error ? err.message : "Couldn't load delivery settings.");
+      setDays("7");
       setLoaded(true);
     }
   }, [user]);

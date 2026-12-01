@@ -2,8 +2,6 @@
 
 import React, { useId, useState } from "react";
 import { motion } from "framer-motion";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -11,18 +9,81 @@ import { chartFade } from "@/lib/motion";
 import type { SectionState } from "@/components/reports/useReport";
 
 /**
- * One report section (UX spec §2.1, §4.7, §4.8; approval change 2). Every state
- * is its own:
- * - first load → skeleton blocks of the section's size;
- * - refetch → the previous content stays at 50% opacity, `aria-busy`, no flash;
- * - error → `ErrorState` with a Retry for this section only;
- * - cap (422) → a plain message in place of the content;
- * - empty → `EmptyState`, distinct from an error;
- * - 403 → the section is not rendered at all (SI-14: no teaser).
- *
- * `body` is always shown (figures); `chart` and `table` are toggled by "View as
- * table" (`aria-pressed`). In print both are shown.
+ * One report section (UX spec §2.1, §4.7, §4.8; approval change 2).
+ * Styled with luxury glassmorphic card, rounded corners, icons, and table toggle.
  */
+
+function sectionIcon(id: string) {
+  switch (id) {
+    case "sales":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <ellipse cx="12" cy="5" rx="9" ry="3" />
+          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+        </svg>
+      );
+    case "fulfilment":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="1" y="3" width="15" height="13" />
+          <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+          <circle cx="5.5" cy="18.5" r="2.5" />
+          <circle cx="18.5" cy="18.5" r="2.5" />
+        </svg>
+      );
+    case "network":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="18" cy="5" r="3" />
+          <circle cx="6" cy="12" r="3" />
+          <circle cx="18" cy="19" r="3" />
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+        </svg>
+      );
+    case "products":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+          <path d="m3.3 7 8.7 5 8.7-5" />
+          <path d="M12 22V12" />
+        </svg>
+      );
+    case "sellers":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      );
+    case "commissions":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="8" r="6" />
+          <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+        </svg>
+      );
+    case "payouts":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <line x1="2" y1="10" x2="22" y2="10" />
+        </svg>
+      );
+    default:
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10" />
+          <line x1="12" y1="20" x2="12" y2="4" />
+          <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+      );
+  }
+}
+
 export function ReportSection<T>({
   id,
   title,
@@ -64,7 +125,7 @@ export function ReportSection<T>({
       <div aria-busy="true" className="flex flex-col gap-3">
         <span className="sr-only">Loading {title}</span>
         <Skeleton className="h-6 w-1/2" />
-        <Skeleton className="h-52 w-full" />
+        <Skeleton className="h-52 w-full rounded-2xl" />
       </div>
     );
   } else if (state.status === "error") {
@@ -115,34 +176,46 @@ export function ReportSection<T>({
 
   return (
     <section id={id} aria-labelledby={headingId} className="sw-report-section scroll-mt-24">
-      <Card className="gap-4">
+      <div className="sw-reports-glass-card flex flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <Heading id={headingId} className="m-0 text-title text-text">
-              {title}
-            </Heading>
-            {description && <p className="m-0 mt-1 text-meta text-text-secondary">{description}</p>}
+          {/* Left: Icon, Title & Description */}
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="sw-reports-kpi-iconbox text-primary shrink-0">
+              {sectionIcon(id)}
+            </div>
+            <div className="min-w-0">
+              <Heading id={headingId} className="sw-reports-section-title">
+                {title}
+              </Heading>
+              {description && <p className="sw-reports-section-desc">{description}</p>}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2 print:hidden">
+
+          {/* Right: Table/Chart Toggle and Export CSV */}
+          <div className="flex flex-wrap items-center gap-2 print:hidden self-start sm:self-center">
             {chart && table && (
-              <Button
-                variant="ghost"
-                size="sm"
+              <button
+                type="button"
                 aria-pressed={asTable}
                 disabled={toolbarDisabled}
                 onClick={() => setAsTable((v) => !v)}
-                className="min-h-11 md:min-h-0"
+                className="sw-reports-action-pill disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {asTable ? "View as chart" : "View as table"}
-              </Button>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary shrink-0">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span>{asTable ? "View as chart" : "View as table"}</span>
+              </button>
             )}
             {exportButton?.(ready ? data : null, toolbarDisabled)}
           </div>
         </div>
+
         <div aria-busy={state.refreshing || undefined} className={state.refreshing ? "opacity-50 transition-opacity duration-fast" : "transition-opacity duration-fast"}>
           {content}
         </div>
-      </Card>
+      </div>
     </section>
   );
 }

@@ -32,7 +32,7 @@ export function StatCard({
   }
 
   return (
-    <div className="border border-border rounded-xl bg-surface p-5 flex flex-col gap-2.5">
+    <div className="border border-border rounded-xl bg-surface p-5 shadow-xs flex flex-col gap-2.5 transition-shadow duration-fast hover:shadow-sm">
       <span className="text-label text-text-secondary">{renderedLabel}</span>
       <span className="font-display text-money leading-none font-medium tracking-[-0.02em] tabular-nums text-text">
         {value}

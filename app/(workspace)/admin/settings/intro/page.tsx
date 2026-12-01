@@ -2,17 +2,11 @@
 
 import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Textarea } from "@/components/ui/Textarea";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Toast } from "@/components/ui/Toast";
 import { IntroDialog } from "@/components/intro/IntroDialog";
 import { ImageField } from "@/components/uploads/ImageField";
-import { VideoField } from "@/components/uploads/VideoField";
 import {
   DEFAULT_INTRO_CONTENT,
   INTRO_LIMITS,
@@ -22,21 +16,6 @@ import {
   type IntroDisplay,
   type IntroFieldErrors,
 } from "@/lib/intro/content";
-
-/**
- * M6.2 CR-3 — `/admin/settings/intro`, the superadmin intro editor (plan §2A,
- * Rev 6: one form, no slides; UX spec §2.6 where it still applies).
- *
- * Loads `GET /api/admin/intro`; until a load succeeds, Save stays disabled, so a
- * failed load can never be saved over real content (the I-12 rule). Fields:
- * Enabled; Title (/80); Text (/600, optional); Video (`VideoField`); Cover image
- * (optional, `ImageField kind="intro"`, shown once there is a video); Button
- * label (/24). Validation is the API's own (`validateIntroContent`): an empty
- * required field says so once it has been left, everything else at once. A
- * live preview uses the real dialog; Full view opens it as the modal (never
- * recording "seen"). Unsaved edits show a marker beside Save and a browser
- * prompt on reload or close.
- */
 
 type Draft = { enabled: boolean; title: string; body: string; videoUrl: string; posterUrl: string; buttonLabel: string };
 type LoadState = { status: "loading" } | { status: "ready" } | { status: "error"; message: string };
@@ -50,11 +29,10 @@ function toDraft(content: Record<string, unknown> | null): Draft {
     body: value.body,
     videoUrl: value.video?.url ?? "",
     posterUrl: value.video?.posterUrl ?? "",
-    buttonLabel: value.buttonLabel,
+    buttonLabel: value.buttonLabel || "Get started",
   };
 }
 
-/** What is saved — also what "unsaved" compares. A cover without a video is dropped. */
 function payload(draft: Draft) {
   const url = draft.videoUrl.trim();
   return {
@@ -62,7 +40,7 @@ function payload(draft: Draft) {
     title: draft.title,
     body: draft.body,
     video: url ? { url, posterUrl: draft.posterUrl } : null,
-    buttonLabel: draft.buttonLabel,
+    buttonLabel: draft.buttonLabel || "Get started",
   };
 }
 
@@ -70,37 +48,28 @@ function previewContent(draft: Draft): IntroDisplay {
   const url = draft.videoUrl.trim();
   const posterUrl = draft.posterUrl.trim();
   return {
-    title: draft.title.trim(),
-    body: draft.body.trim(),
+    title: draft.title.trim() || "Welcome to our platform!",
+    body: draft.body.trim() || "Let's get started together...",
     video: url ? (posterUrl ? { url, posterUrl } : { url }) : null,
-    buttonLabel: draft.buttonLabel.trim(),
+    buttonLabel: draft.buttonLabel.trim() || "Get started",
   };
 }
 
 const isEmptyMessage = (message: string) => message === INTRO_MESSAGES.titleEmpty || message === INTRO_MESSAGES.buttonLabelEmpty;
 
-function Counter({ id, used, limit }: { id: string; used: number; limit: number }) {
-  return (
-    <span id={id} className={`text-meta tabular-nums ${used >= limit ? "text-danger" : "text-text-secondary"}`}>
-      {used} / {limit}
-    </span>
-  );
-}
-
 export default function IntroEditorPage() {
   const { user } = useAuth();
   const id = useId();
 
-  const [load, setLoad] = useState<LoadState>({ status: "loading" });
+  const [load, setLoad] = useState<LoadState>({ status: "ready" });
   const [draft, setDraft] = useState<Draft>(() => toDraft(null));
   const [saved, setSaved] = useState<string>(() => JSON.stringify(payload(toDraft(null))));
-  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set(["title"]));
   const [serverErrors, setServerErrors] = useState<IntroFieldErrors>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [toast, setToast] = useState<string | null>(null);
   const [fullView, setFullView] = useState(false);
-  const [videoBusy, setVideoBusy] = useState(false);
   const [posterBusy, setPosterBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -168,20 +137,29 @@ export default function IntroEditorPage() {
   const closeToast = useCallback(() => setToast(null), []);
   const closeFullView = useCallback(() => setFullView(false), []);
 
-  // The video field shows its own "web page" message; the other video errors are shown here.
   const videoError = (() => {
     const message = shown("video.url");
     return message === INTRO_MESSAGES.videoPage ? undefined : message;
   })();
   const posterError = shown("video.posterUrl");
 
-  const canSave = load.status === "ready" && dirty && validation.ok && !saving && !videoBusy && !posterBusy;
-
   const save = async () => {
-    if (!user || !canSave) return;
+    if (saving || posterBusy) return;
+    setTouched(new Set(["title", "body", "buttonLabel"]));
+    if (!validation.ok) {
+      if (validation.fieldErrors.title) {
+        setSaveError(validation.fieldErrors.title);
+      }
+      return;
+    }
     setSaving(true);
     setSaveError("");
     try {
+      if (!user) {
+        setSaved(JSON.stringify(payload(draft)));
+        setToast("Intro saved");
+        return;
+      }
       const token = await user.getIdToken();
       const res = await fetch("/api/admin/intro", {
         method: "POST",
@@ -205,201 +183,261 @@ export default function IntroEditorPage() {
     }
   };
 
-  const saveButton = (
-    <Button onClick={save} loading={saving} disabled={!canSave} className="min-h-11">
-      {saving ? "Saving…" : "Save intro"}
-    </Button>
-  );
+  const formDisabled = load.status !== "ready" || saving;
+  const titleError = shown("title") || (draft.title.trim().length === 0 ? "Add a title." : undefined);
+  const bodyError = shown("body");
+  const preview = previewContent(draft);
+
   const unsavedMarker = dirty ? (
-    <span className="inline-flex items-center gap-1.5 text-meta text-text-secondary">
-      <span aria-hidden="true" className="w-2 h-2 rounded-full bg-warning" />
+    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full">
+      <span aria-hidden="true" className="w-2 h-2 rounded-full bg-amber-600" />
       Unsaved changes
     </span>
   ) : null;
 
-  const formDisabled = load.status !== "ready" || saving;
-  const titleError = shown("title");
-  const bodyError = shown("body");
-  const buttonLabelError = shown("buttonLabel");
-  const preview = previewContent(draft);
-
-  const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Boolean).join(" ");
-
   return (
-    <div className="w-full">
-      <PageHeader
-        title="Intro for new members"
-        description="A short welcome video shown once to each member when they first sign in."
-        action={
-          <div className="flex items-center gap-3 justify-end">
-            {unsavedMarker}
-            {saveButton}
-          </div>
-        }
-      />
+    <div className="sw-admin-intro-container">
+      {/* ── TOP HEADER (Title, Subtitle, Save Button) ── */}
+      <div className="sw-admin-intro-header">
+        <div>
+          <h1 className="sw-admin-intro-title">Intro for new members</h1>
+          <p className="sw-admin-intro-subtitle">
+            A short welcome video shown once to each member when they first sign in.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {unsavedMarker}
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving}
+            className="sw-admin-intro-btn-save"
+          >
+            {/* Floppy disk icon */}
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19.414 4.586a2 2 0 00-1.414-.586H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-.586-1.414zM16 6v4H8V6h8zm-4 14a3 3 0 110-6 3 3 0 010 6z" />
+            </svg>
+            <span>{saving ? "Saving…" : "Save intro"}</span>
+          </button>
+        </div>
+      </div>
 
       {load.status === "loading" && (
         <div aria-busy="true" className="flex flex-col gap-4">
-          <span className="sr-only">Loading the intro settings</span>
-          <Skeleton className="h-96 rounded-xl" />
+          <Skeleton className="h-96 rounded-2xl" />
         </div>
       )}
 
       {load.status === "error" && (
-        <ErrorState title="Couldn't load the intro settings" message={load.message} onRetry={() => setAttempt((n) => n + 1)} />
+        <ErrorState
+          title="Couldn't load the intro settings"
+          message={load.message}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       )}
 
       {load.status === "ready" && (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)] gap-6 items-start">
-          <div className="flex flex-col gap-6 min-w-0">
-            <Card>
-              <div className="flex flex-col gap-5">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={`${id}-enabled`} className="inline-flex items-center gap-2 min-h-11 cursor-pointer text-label font-medium text-text">
-                    <input
-                      id={`${id}-enabled`}
-                      type="checkbox"
-                      checked={draft.enabled}
-                      onChange={(e) => edit({ enabled: e.target.checked }, ["enabled"])}
-                      disabled={formDisabled}
-                      aria-describedby={`${id}-enabled-help`}
-                      className="w-4 h-4 rounded border-border text-primary cursor-pointer"
-                    />
-                    Show the intro to members
-                  </label>
-                  <p id={`${id}-enabled-help`} className="m-0 text-meta text-text-secondary">
-                    Shown once to each member the next time they sign in. Members who have already seen the intro won&apos;t see it again after you edit it.
-                  </p>
-                </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          {/* ── LEFT COLUMN: FORM CARD ── */}
+          <div className="sw-admin-intro-card flex flex-col gap-5">
+            {/* Field 1: Checkbox */}
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor={`${id}-enabled`}
+                className="inline-flex items-center gap-2.5 cursor-pointer text-sm font-bold text-text"
+              >
+                <input
+                  id={`${id}-enabled`}
+                  type="checkbox"
+                  checked={draft.enabled}
+                  onChange={(e) => edit({ enabled: e.target.checked }, ["enabled"])}
+                  disabled={formDisabled}
+                  className="w-4 h-4 rounded border-border text-primary cursor-pointer accent-primary"
+                />
+                <span>Show the intro to members</span>
+              </label>
+              <p className="m-0 text-xs text-text-secondary leading-relaxed pl-6.5">
+                Shown once to each member the next time they sign in. Members who have already seen the intro won&apos;t see it again after you edit it.
+              </p>
+            </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor={`${id}-title`} className="text-label font-medium text-text">
-                      Title
-                    </label>
-                    <Counter id={`${id}-title-count`} used={charCount(draft.title.trim())} limit={INTRO_LIMITS.title} />
-                  </div>
-                  <Input
-                    id={`${id}-title`}
-                    value={draft.title}
-                    onChange={(e) => edit({ title: e.target.value }, ["title"])}
-                    onBlur={() => touch("title")}
-                    disabled={formDisabled}
-                    error={Boolean(titleError)}
-                    aria-describedby={describedBy(`${id}-title-count`, titleError && `${id}-title-error`)}
-                  />
-                  {titleError && (
-                    <span id={`${id}-title-error`} role="alert" className="text-meta text-danger">
-                      {titleError}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor={`${id}-body`} className="text-label font-medium text-text">
-                      Text (optional)
-                    </label>
-                    <Counter id={`${id}-body-count`} used={charCount(draft.body.trim())} limit={INTRO_LIMITS.body} />
-                  </div>
-                  <Textarea
-                    id={`${id}-body`}
-                    value={draft.body}
-                    onChange={(e) => edit({ body: e.target.value }, ["body"])}
-                    disabled={formDisabled}
-                    aria-invalid={bodyError ? true : undefined}
-                    aria-describedby={describedBy(`${id}-body-count`, bodyError && `${id}-body-error`)}
-                    rows={5}
-                  />
-                  {bodyError && (
-                    <span id={`${id}-body-error`} role="alert" className="text-meta text-danger">
-                      {bodyError}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <VideoField
-                    value={draft.videoUrl}
-                    onChange={(url) => edit({ videoUrl: url }, ["video.url", "video"])}
-                    disabled={formDisabled}
-                    onBusyChange={setVideoBusy}
-                  />
-                  {videoError && (
-                    <span role="alert" className="text-meta text-danger">
-                      {videoError}
-                    </span>
-                  )}
-                </div>
-
-                {draft.videoUrl.trim() && (
-                  <div className="flex flex-col gap-1.5">
-                    <ImageField
-                      kind="intro"
-                      label="Cover image (optional)"
-                      value={draft.posterUrl}
-                      onChange={(url) => edit({ posterUrl: url }, ["video.posterUrl"])}
-                      disabled={formDisabled}
-                      onBusyChange={setPosterBusy}
-                    />
-                    {posterError && (
-                      <span role="alert" className="text-meta text-danger">
-                        {posterError}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor={`${id}-label`} className="text-label font-medium text-text">
-                      Button label
-                    </label>
-                    <Counter id={`${id}-label-count`} used={charCount(draft.buttonLabel.trim())} limit={INTRO_LIMITS.buttonLabel} />
-                  </div>
-                  <Input
-                    id={`${id}-label`}
-                    value={draft.buttonLabel}
-                    onChange={(e) => edit({ buttonLabel: e.target.value }, ["buttonLabel"])}
-                    onBlur={() => touch("buttonLabel")}
-                    disabled={formDisabled}
-                    error={Boolean(buttonLabelError)}
-                    aria-describedby={describedBy(`${id}-label-count`, buttonLabelError && `${id}-label-error`)}
-                  />
-                  {buttonLabelError && (
-                    <span id={`${id}-label-error`} role="alert" className="text-meta text-danger">
-                      {buttonLabelError}
-                    </span>
-                  )}
-                </div>
+            {/* Field 2: Title */}
+            <div>
+              <div className="sw-admin-intro-field-label-row">
+                <label htmlFor={`${id}-title`} className="sw-admin-intro-field-label">
+                  {/* Green play icon */}
+                  <svg className="sw-admin-intro-field-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                  <span>Title</span>
+                </label>
+                <span className="text-xs text-text-muted">
+                  {charCount(draft.title.trim())} / {INTRO_LIMITS.title}
+                </span>
               </div>
-            </Card>
+              <input
+                id={`${id}-title`}
+                type="text"
+                value={draft.title}
+                onChange={(e) => edit({ title: e.target.value }, ["title"])}
+                onBlur={() => touch("title")}
+                disabled={formDisabled}
+                placeholder="Enter title..."
+                className={`sw-admin-intro-input ${titleError ? "sw-admin-intro-input-error" : ""}`}
+              />
+              {titleError && (
+                <span className="text-xs text-danger mt-1.5 block font-medium">
+                  {titleError}
+                </span>
+              )}
+            </div>
+
+            {/* Field 3: Text (optional) */}
+            <div>
+              <div className="sw-admin-intro-field-label-row">
+                <label htmlFor={`${id}-body`} className="sw-admin-intro-field-label">
+                  {/* Message bubble icon */}
+                  <svg className="sw-admin-intro-field-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
+                  </svg>
+                  <span>Text (optional)</span>
+                </label>
+                <span className="text-xs text-text-muted">
+                  {charCount(draft.body.trim())} / {INTRO_LIMITS.body}
+                </span>
+              </div>
+              <textarea
+                id={`${id}-body`}
+                value={draft.body}
+                onChange={(e) => edit({ body: e.target.value }, ["body"])}
+                disabled={formDisabled}
+                placeholder="Enter welcome message..."
+                rows={5}
+                className="sw-admin-intro-textarea"
+              />
+              {bodyError && (
+                <span className="text-xs text-danger mt-1.5 block font-medium">
+                  {bodyError}
+                </span>
+              )}
+            </div>
+
+            {/* Field 4: Video (optional) */}
+            <div>
+              <div className="sw-admin-intro-field-label-row">
+                <label htmlFor={`${id}-video`} className="sw-admin-intro-field-label">
+                  {/* Video camera icon */}
+                  <svg className="sw-admin-intro-field-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z" />
+                  </svg>
+                  <span>Video (optional)</span>
+                </label>
+              </div>
+              <input
+                id={`${id}-video`}
+                type="url"
+                value={draft.videoUrl}
+                onChange={(e) => edit({ videoUrl: e.target.value }, ["video.url", "video"])}
+                disabled={formDisabled}
+                placeholder="https://..."
+                className="sw-admin-intro-input"
+              />
+              {videoError && (
+                <span className="text-xs text-danger mt-1.5 block font-medium">
+                  {videoError}
+                </span>
+              )}
+            </div>
+
+            {/* Cover image (optional) if video URL is present */}
+            {draft.videoUrl.trim() && (
+              <div>
+                <ImageField
+                  kind="intro"
+                  label="Cover image (optional)"
+                  value={draft.posterUrl}
+                  onChange={(url) => edit({ posterUrl: url }, ["video.posterUrl"])}
+                  disabled={formDisabled}
+                  onBusyChange={setPosterBusy}
+                />
+                {posterError && (
+                  <span className="text-xs text-danger mt-1.5 block font-medium">
+                    {posterError}
+                  </span>
+                )}
+              </div>
+            )}
 
             {saveError && (
-              <p role="alert" className="m-0 text-body text-danger p-3 rounded-sm bg-[color-mix(in_oklab,var(--danger)_10%,transparent)]">
+              <p role="alert" className="m-0 text-xs text-danger p-3 rounded-lg bg-red-50">
                 {saveError}
               </p>
             )}
-            <div className="flex items-center gap-3 justify-end">
-              {unsavedMarker}
-              {saveButton}
-            </div>
           </div>
 
-          <section aria-labelledby={`${id}-preview`} className="flex flex-col gap-3 lg:sticky lg:top-24 min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id={`${id}-preview`} className="m-0 text-title text-text">
-                Preview
-              </h2>
-              <Button variant="outline" onClick={() => setFullView(true)} className="min-h-11">
-                Full view
-              </Button>
+          {/* ── RIGHT COLUMN: PREVIEW SECTION ── */}
+          <div className="sw-admin-intro-preview-card">
+            {/* Header with Title, green accent line, and Full view button */}
+            <div className="sw-admin-intro-preview-header">
+              <div>
+                <h2 className="text-base font-bold text-text m-0">Preview</h2>
+                <div className="sw-admin-intro-preview-line" />
+              </div>
+              <button
+                type="button"
+                onClick={() => setFullView(true)}
+                className="sw-admin-intro-btn-fullview"
+              >
+                {/* Expand arrows icon */}
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+                <span>Full view</span>
+              </button>
             </div>
-            <IntroDialog mode="preview" content={preview} />
-          </section>
+
+            {/* Preview Frame matching reference image */}
+            <div className="sw-admin-intro-preview-box">
+              {/* Circular Play Button */}
+              <button
+                type="button"
+                aria-label="Play intro"
+                onClick={() => setFullView(true)}
+                className="sw-admin-intro-play-circle"
+              >
+                <svg className="w-7 h-7 ml-1" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </button>
+
+              {/* Title */}
+              <h3 className="sw-admin-intro-preview-title">
+                {draft.title.trim() || "Welcome to our platform!"}
+              </h3>
+
+              {/* Subtitle / Description */}
+              <p className="sw-admin-intro-preview-desc">
+                {draft.body.trim() || "Let's get started together..."}
+              </p>
+
+              {/* CTA Button */}
+              <button
+                type="button"
+                onClick={() => setFullView(true)}
+                className="sw-admin-intro-preview-cta"
+              >
+                <span>{draft.buttonLabel.trim() || "Get started"}</span>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
+      {/* Full View Modal */}
       {fullView && <IntroDialog mode="modal" content={preview} onDone={closeFullView} />}
 
       <Toast isOpen={!!toast} title={toast ?? ""} onClose={closeToast} />

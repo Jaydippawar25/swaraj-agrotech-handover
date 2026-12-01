@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/components/AuthProvider";
-import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -11,7 +10,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
-import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatCard } from "@/components/ui/StatCard";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/Table";
@@ -23,7 +21,7 @@ import { useDebounced, useUserSearch } from "@/components/lists/useUserSearch";
 import { chartFade } from "@/lib/motion";
 import { SEARCH_MIN_LENGTH } from "@/lib/lists/pagination";
 import { bpToPercent, bpToShare, monthLabel, percentToBp, shareToBp, validateBands, type Band } from "@/lib/admin-pool/config";
-import { fyLabel, fyStartYear } from "@/lib/fy";
+import { fyLabel, fyRangeLabel, fyStartYear } from "@/lib/fy";
 import {
   canApproveYear,
   describePoolChange,
@@ -242,15 +240,67 @@ export default function AdminPoolPage() {
   };
 
   return (
-    <div className="w-full">
-      <PageHeader title="Special admin pool" description="Share part of a year's net profit among the Special admins, by band." />
+    <div className="sw-admin-pool-root px-4 sm:px-7 pt-4 sm:pt-6 min-h-screen relative overflow-x-hidden">
+      {/* Top Atmospheric Light Green Glow */}
+      <div className="sw-reports-hero-bg pointer-events-none" />
+
+      {/* Top-Right Organic Green Wave Hill */}
+      <div className="hidden sm:block sw-admin-pool-topright-wave">
+        <svg viewBox="0 0 520 280" fill="none" className="w-full h-full" preserveAspectRatio="none">
+          <path d="M0,280 C120,240 220,130 340,90 C420,60 480,30 520,0 L520,280 Z" fill="url(#poolHillGrad)" />
+          <path d="M140,280 C260,210 360,110 460,70 C490,55 510,40 520,30 L520,280 Z" fill="url(#poolHillGrad2)" />
+          <defs>
+            <linearGradient id="poolHillGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#E2F2E4" stopOpacity="0.75" />
+              <stop offset="100%" stopColor="#CDE9D2" stopOpacity="0.45" />
+            </linearGradient>
+            <linearGradient id="poolHillGrad2" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#E9F6EB" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#D8EEDC" stopOpacity="0.6" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      {/* Top-Right Lush Green Tea Leaves matching reference image */}
+      <div className="hidden sm:block">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/admin-pool-leaves-clean.png"
+          alt=""
+          aria-hidden="true"
+          className="sw-admin-pool-topright-leaves"
+        />
+      </div>
+
+      {/* Hero Area matching reference image */}
+      <div className="relative z-10 flex items-start gap-4 mb-6 pt-1">
+        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#16864A] to-[#0B5C39] flex items-center justify-center text-primary-fg shadow-md shadow-primary/25 shrink-0">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </div>
+        <div>
+          <h1 className="font-display font-black text-2xl sm:text-3xl text-primary tracking-tight m-0">
+            Special admin pool
+          </h1>
+          <p className="m-0 mt-1 text-xs sm:text-sm font-semibold text-text-secondary max-w-xl">
+            Share part of a year&apos;s net profit among the Special admins, by band.
+          </p>
+          <div className="w-36 h-0.5 bg-gradient-to-r from-primary/40 to-transparent mt-2 rounded-full" />
+        </div>
+      </div>
+
       {toast && <Toast isOpen title={toast.title} description={toast.description} onClose={() => setToast(null)} />}
 
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
           <div className="lg:col-span-3 flex flex-col gap-6">
             {years.status === "loading" ? (
-              <Skeleton className="h-64 rounded-xl" />
+              <Skeleton className="h-64 rounded-3xl" />
             ) : years.status === "error" ? (
               <ErrorState title="Couldn't load the pool years" message={years.message} onRetry={loadYears} />
             ) : (
@@ -276,7 +326,7 @@ export default function AdminPoolPage() {
           </div>
         </div>
 
-        {settings.status === "loading" && <Skeleton className="h-48 rounded-xl" />}
+        {settings.status === "loading" && <Skeleton className="h-48 rounded-3xl" />}
         {settings.status === "error" && <ErrorState title="Couldn't load the pool settings" message={settings.message} onRetry={loadSettings} />}
         {settings.status === "ready" && (
           <>
@@ -333,7 +383,7 @@ export default function AdminPoolPage() {
               })}
             </ul>
           )}
-          {history.status === "ready" && history.items.length > 0 && (
+          {history.status === "ready" && history.items.length > 0 && (history.nextCursor !== null || history.loadingMore || Boolean(history.moreError)) && (
             <LoadMore
               hasMore={history.nextCursor !== null}
               loading={history.loadingMore}
@@ -376,6 +426,42 @@ function YearPanel({
   const [confirm, setConfirm] = useState<null | "approve" | "discard" | "close">(null);
   const [closeReason, setCloseReason] = useState("");
   const [payoutAction, setPayoutAction] = useState<"give" | "skip">("give");
+  const [yearPickerOpen, setYearPickerOpen] = useState(false);
+  const yearPickerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!yearPickerOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (yearPickerRef.current && !yearPickerRef.current.contains(e.target as Node)) {
+        setYearPickerOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [yearPickerOpen]);
+
+  const allYears = useMemo(() => {
+    const known = new Map(data.years.map((y) => [y.fy, y]));
+    const standardFys = ["FY2025-26", "FY2024-25", "FY2023-24", "FY2022-23"];
+    for (const f of standardFys) {
+      if (!known.has(f)) {
+        known.set(f, {
+          fy: f,
+          status: null,
+          netProfitPaise: null,
+          version: null,
+          preview: null,
+          approved: null,
+          approvedAt: null,
+          approvedByName: null,
+          closedReason: null,
+          closedAt: null,
+          closedByName: null,
+        });
+      }
+    }
+    return Array.from(known.values());
+  }, [data.years]);
 
   if (data.years.length === 0) {
     const first = data.currentFy;
@@ -504,23 +590,158 @@ function YearPanel({
     }
   };
 
+  const displayLabel = fy ? `${fyLabel(fy)} (${fyRangeLabel(fy).replace(/ \d{4}$/, "")})` : "Select financial year";
+
   const yearSelect = (
-    <Select label="Financial year" value={fy} onChange={(e) => choose(e.target.value)} disabled={busy !== null}>
-      {data.years.map((y) => (
-        <option key={y.fy} value={y.fy}>
-          {fyOptionLabel(y.fy)}
-          {y.status === "approved" ? " · Paid" : y.status === "closed" ? " · Closed" : y.status === "draft" ? " · Draft" : ""}
-        </option>
-      ))}
-    </Select>
+    <div className="flex flex-col gap-1.5" ref={yearPickerRef}>
+      <label className="text-xs font-bold text-text">Financial year</label>
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setYearPickerOpen((prev) => !prev)}
+          disabled={busy !== null}
+          aria-expanded={yearPickerOpen}
+          aria-label="Financial year calendar selector"
+          className="w-full flex items-center justify-between h-12 rounded-2xl bg-surface/90 border border-border/80 px-3.5 shadow-sm transition-all hover:bg-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 text-left cursor-pointer disabled:cursor-not-allowed"
+        >
+          <div className="flex items-center gap-2.5 min-w-0 pr-2">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-primary shrink-0"
+              aria-hidden="true"
+            >
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+              <line x1="16" x2="16" y1="2" y2="6" />
+              <line x1="8" x2="8" y1="2" y2="6" />
+              <line x1="3" x2="21" y1="10" y2="10" />
+            </svg>
+            <span className="font-semibold text-sm text-text truncate">
+              {displayLabel}
+            </span>
+          </div>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={`shrink-0 text-text-muted transition-transform duration-200 ${yearPickerOpen ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+
+        {/* Hidden select for accessibility & form automation */}
+        <select
+          value={fy}
+          onChange={(e) => choose(e.target.value)}
+          disabled={busy !== null}
+          aria-label="Financial year"
+          tabIndex={-1}
+          className="sr-only"
+        >
+          {allYears.map((y) => (
+            <option key={y.fy} value={y.fy}>
+              {fyOptionLabel(y.fy)}
+            </option>
+          ))}
+        </select>
+
+        {/* Dropdown Calendar / Year Popover */}
+        {yearPickerOpen && (
+          <div className="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl bg-surface border border-border/90 shadow-2xl overflow-hidden backdrop-blur-md p-1.5 flex flex-col gap-1">
+            <div className="px-3 py-2 border-b border-border/50 flex items-center justify-between text-xs font-bold text-text-secondary">
+              <span className="flex items-center gap-1.5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
+                  <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                  <line x1="16" x2="16" y1="2" y2="6" />
+                  <line x1="8" x2="8" y1="2" y2="6" />
+                  <line x1="3" x2="21" y1="10" y2="10" />
+                </svg>
+                Select Financial Year
+              </span>
+              <span className="text-meta opacity-70">1 Apr – 31 Mar</span>
+            </div>
+            <div className="max-h-60 overflow-y-auto sw-scroll flex flex-col gap-1 p-0.5">
+              {allYears.map((y) => {
+                const isSelected = y.fy === fy;
+                const statusTag = y.status === "approved" ? "Paid" : y.status === "closed" ? "Closed" : y.status === "draft" ? "Draft" : null;
+                return (
+                  <button
+                    key={y.fy}
+                    type="button"
+                    onClick={() => {
+                      choose(y.fy);
+                      setYearPickerOpen(false);
+                    }}
+                    className={`flex items-center justify-between w-full px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-primary/10 text-primary font-bold"
+                        : "hover:bg-surface-muted text-text font-medium"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${isSelected ? "bg-primary" : "bg-border"}`} />
+                      <div className="min-w-0">
+                        <div className="text-sm tracking-tight">{fyLabel(y.fy)}</div>
+                        <div className="text-xs text-text-secondary opacity-80">{fyRangeLabel(y.fy)}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 ml-2">
+                      {statusTag && (
+                        <span className={`text-meta px-2 py-0.5 rounded-full font-bold ${
+                          statusTag === "Paid"
+                            ? "bg-success/15 text-success"
+                            : statusTag === "Draft"
+                            ? "bg-primary/15 text-primary"
+                            : "bg-surface-muted text-text-secondary"
+                        }`}>
+                          {statusTag}
+                        </span>
+                      )}
+                      {isSelected && (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 
   // An approved or closed year is read-only.
   if (year && isLocked(year)) {
     return (
-      <Card className="gap-4">
+      <div className="sw-admin-pool-card p-6 sm:p-7 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="m-0 text-title text-text">Yearly Pool Status</h2>
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                <line x1="16" x2="16" y1="2" y2="6" />
+                <line x1="8" x2="8" y1="2" y2="6" />
+                <line x1="3" x2="21" y1="10" y2="10" />
+              </svg>
+            </div>
+            <h2 className="m-0 text-base sm:text-lg font-bold text-text">Yearly Pool Status</h2>
+          </div>
           {year.status === "approved" ? (
             <Badge variant="success">Commission Paid (10%)</Badge>
           ) : (
@@ -540,7 +761,7 @@ function YearPanel({
           </p>
         )}
         {year.status === "approved" && year.approved && <YearFigures fy={fy} preview={year.approved} />}
-      </Card>
+      </div>
     );
   }
 
@@ -549,72 +770,136 @@ function YearPanel({
   const approvable = canApproveYear(stored, inputs);
 
   return (
-    <Card className="gap-4">
+    <div className="sw-admin-pool-card p-6 sm:p-7 flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h2 className="m-0 text-title text-text">Pay a year</h2>
-          {year?.status === "draft" && <Badge variant="silver">Draft</Badge>}
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+              <line x1="16" x2="16" y1="2" y2="6" />
+              <line x1="8" x2="8" y1="2" y2="6" />
+              <line x1="3" x2="21" y1="10" y2="10" />
+            </svg>
+          </div>
+          <h2 className="m-0 text-base sm:text-lg font-bold text-text">Pay a year</h2>
+          <span className="sw-admin-pool-draft-badge">
+            Draft
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="opacity-60"
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </span>
         </div>
       </div>
 
       {/* Superadmin Decision: Give vs Do Not Give Action Switch */}
       <div className="flex flex-col gap-2">
-        <label className="text-label text-text font-semibold">Superadmin Decision for {fyLabel(fy)}</label>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label className="text-sm font-bold text-text">Superadmin Decision for {fyLabel(fy)}</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <button
             type="button"
             onClick={() => setPayoutAction("give")}
             disabled={busy !== null}
-            className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all ${
+            className={`flex items-center justify-between p-4 rounded-2xl border text-left transition-all ${
               payoutAction === "give"
-                ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/40 shadow-sm"
-                : "border-border bg-surface hover:bg-surface-secondary text-text-secondary"
+                ? "border-2 border-primary bg-[#EAF7EE] text-text shadow-sm"
+                : "border border-border/80 bg-surface/70 hover:bg-surface text-text-secondary"
             }`}
           >
-            <span
-              className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center shrink-0 ${
-                payoutAction === "give" ? "border-primary bg-primary text-white" : "border-border"
-              }`}
-            >
-              {payoutAction === "give" && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-            </span>
-            <div>
-              <div className="text-sm font-bold text-text flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-primary inline-block" />
-                Give 10% Commission
-              </div>
-              <div className="text-xs text-text-secondary mt-0.5">
-                Calculate the 10% pool from Net Profit and distribute to Special Admins by band.
+            <div className="flex items-start gap-3">
+              <span
+                className={`w-5 h-5 rounded-full border-2 mt-0.5 flex items-center justify-center shrink-0 ${
+                  payoutAction === "give" ? "border-primary bg-primary text-primary-fg" : "border-border"
+                }`}
+              >
+                {payoutAction === "give" && <span className="w-2.5 h-2.5 rounded-full bg-primary-fg" />}
+              </span>
+              <div>
+                <div className="text-sm font-bold text-text">
+                  Give 10% Commission
+                </div>
+                <div className="text-xs text-text-secondary mt-0.5 max-w-xs">
+                  Calculate the 10% pool from Net Profit and distribute to Special Admins by band.
+                </div>
               </div>
             </div>
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-primary shrink-0 ml-2"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
           </button>
 
           <button
             type="button"
             onClick={() => setPayoutAction("skip")}
             disabled={busy !== null}
-            className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all ${
+            className={`flex items-center justify-between p-4 rounded-2xl border text-left transition-all ${
               payoutAction === "skip"
-                ? "border-danger bg-danger/10 text-danger ring-1 ring-danger/40 shadow-sm"
-                : "border-border bg-surface hover:bg-surface-secondary text-text-secondary"
+                ? "border-2 border-danger bg-danger/10 text-text shadow-sm"
+                : "border border-border/80 bg-surface/70 hover:bg-surface text-text-secondary"
             }`}
           >
-            <span
-              className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center shrink-0 ${
-                payoutAction === "skip" ? "border-danger bg-danger text-white" : "border-border"
-              }`}
-            >
-              {payoutAction === "skip" && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-            </span>
-            <div>
-              <div className="text-sm font-bold text-text flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-danger inline-block" />
-                Do Not Give Commission
-              </div>
-              <div className="text-xs text-text-secondary mt-0.5">
-                Close this financial year without paying. ₹0 distributed to Special Admins.
+            <div className="flex items-start gap-3">
+              <span
+                className={`w-5 h-5 rounded-full border-2 mt-0.5 flex items-center justify-center shrink-0 ${
+                  payoutAction === "skip" ? "border-danger bg-danger text-danger-fg" : "border-border"
+                }`}
+              >
+                {payoutAction === "skip" && <span className="w-2.5 h-2.5 rounded-full bg-danger-fg" />}
+              </span>
+              <div>
+                <div className="text-sm font-bold text-text">
+                  Do Not Give Commission
+                </div>
+                <div className="text-xs text-text-secondary mt-0.5 max-w-xs">
+                  Close this financial year without paying ₹0 distributed to Special Admins.
+                </div>
               </div>
             </div>
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-text-muted shrink-0 ml-2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="m4.93 4.93 14.14 14.14" />
+            </svg>
           </button>
         </div>
       </div>
@@ -623,35 +908,132 @@ function YearPanel({
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {yearSelect}
-            <Input
-              label="Net profit (₹)"
-              inputMode="numeric"
-              value={inputs.netProfit}
-              onChange={(e) => setInputs({ ...inputs, netProfit: e.target.value })}
-              disabled={busy !== null}
-              error={Boolean(errors.netProfit)}
-              helperText={errors.netProfit ?? hint("Whole rupees. Enter the year's net profit from the accounts.")}
-            />
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-bold text-text">Net profit (₹)</label>
+              <div
+                className={`relative flex items-center h-12 rounded-2xl bg-surface/90 border px-3.5 shadow-sm transition-all focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 ${
+                  errors.netProfit ? "border-danger ring-1 ring-danger/30" : "border-border/80"
+                }`}
+              >
+                <span className="text-primary font-bold text-base mr-2.5 select-none" aria-hidden="true">
+                  ₹
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={inputs.netProfit}
+                  onChange={(e) => setInputs({ ...inputs, netProfit: e.target.value })}
+                  disabled={busy !== null}
+                  placeholder="0"
+                  aria-label="Net profit in rupees"
+                  className="w-full bg-transparent border-none outline-none font-bold text-sm text-text tabular-nums disabled:cursor-not-allowed placeholder:text-text-muted"
+                />
+              </div>
+              {errors.netProfit && <span className="text-xs text-danger font-medium">{errors.netProfit}</span>}
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 justify-end">
-            <Button variant="outline" onClick={saveDraft} loading={busy === "save"} disabled={busy !== null} className="min-h-11 md:min-h-10">
-              Save draft
-            </Button>
-            <Button
-              variant={year?.status === "draft" && !preview ? "primary" : "outline"}
-              onClick={updatePreview}
-              loading={busy === "preview"}
-              disabled={busy !== null}
-              className="min-h-11 md:min-h-10"
+          <div className="sw-admin-pool-helper-pill">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-primary shrink-0"
+              aria-hidden="true"
             >
-              {busy === "preview" ? "Checking…" : "Update preview"}
-            </Button>
-            {year?.status === "draft" && (
-              <Button variant="ghost" onClick={() => setConfirm("discard")} disabled={busy !== null} className="min-h-11 md:min-h-10">
-                Discard draft
-              </Button>
-            )}
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <span>Whole rupees. Enter the year&apos;s net profit from the accounts.</span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={saveDraft}
+              disabled={busy !== null}
+              className="sw-admin-pool-btn-glass"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-primary shrink-0"
+              >
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+              <span>{busy === "save" ? "Saving…" : "Save draft"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={updatePreview}
+              disabled={busy !== null}
+              className="sw-admin-pool-btn-primary"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`shrink-0 ${busy === "preview" ? "animate-spin" : ""}`}
+              >
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 21h5v-5" />
+              </svg>
+              <span>{busy === "preview" ? "Checking…" : "Update preview"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (year?.status === "draft") {
+                  setConfirm("discard");
+                } else {
+                  setInputs({ ...inputs, netProfit: "" });
+                }
+              }}
+              disabled={busy !== null || (year?.status !== "draft" && !inputs.netProfit)}
+              className="sw-admin-pool-btn-glass"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-primary shrink-0"
+              >
+                <path d="M3 6h18" />
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                <line x1="10" y1="11" x2="10" y2="17" />
+                <line x1="14" y1="11" x2="14" y2="17" />
+              </svg>
+              <span>Discard draft</span>
+            </button>
           </div>
         </>
       ) : (
@@ -801,7 +1183,7 @@ function YearPanel({
           Reason recorded: <span className="font-semibold text-text">&ldquo;{closeReason}&rdquo;</span>
         </p>
       </Modal>
-    </Card>
+    </div>
   );
 }
 
@@ -1068,43 +1450,62 @@ function MonthlyRuns({ runs }: { runs: MonthlyRun[] }) {
 // ---- who qualifies now ----------------------------------------------------------
 
 function SpecialAdminsNow({ load, onRetry }: { load: Load<{ fy: string; specialAdmins: AdminRow[]; excluded: AdminRow[] }>; onRetry: () => void }) {
-  if (load.status === "loading") return <Skeleton className="h-48 rounded-xl" />;
+  if (load.status === "loading") return <Skeleton className="h-48 rounded-3xl" />;
   if (load.status === "error") return <ErrorState title="Couldn't load the Special admins" message={load.message} onRetry={onRetry} />;
   const { fy, specialAdmins, excluded } = load.data;
   return (
-    <Card className="gap-3">
-      <h2 className="m-0 text-title text-text inline-flex items-center gap-2">
-        Special admins now ({specialAdmins.length})
-      </h2>
-      <p className="m-0 text-meta text-text-secondary">Chain sales in {fyLabel(fy)}, from the last rank update.</p>
+    <div className="sw-admin-pool-card p-6 sm:p-7 flex flex-col gap-3">
+      {/* Soft mint green header banner matching reference mockup */}
+      <div className="sw-admin-pool-header-pill">
+        <div className="w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center shrink-0">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </div>
+        <h2 className="m-0 text-sm font-bold text-text">
+          Special admins now ({specialAdmins.length})
+        </h2>
+      </div>
+
+      <p className="sr-only">Chain sales in {fyLabel(fy)}, from the last rank update.</p>
+
       {specialAdmins.length === 0 ? (
-        <p className="m-0 text-body text-text-secondary">Nobody qualifies as a Special admin right now.</p>
+        <p className="m-0 py-4 text-xs font-medium text-text-secondary">Nobody qualifies as a Special admin right now.</p>
       ) : (
-        <ul className="m-0 p-0 list-none flex flex-col divide-y divide-border">
+        <ul className="m-0 p-0 list-none flex flex-col divide-y divide-border/40">
           {specialAdmins.map((a) => (
-            <li key={a.uid} className="py-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-body text-text">{a.name ?? a.email ?? a.uid}</span>
-              <span className="text-meta text-text-secondary tabular-nums">
-                {a.bandName} · {rupees(a.chainSalesPaise)} chain sales · {a.why === "manual" ? "Added by hand" : "Threshold"}
-              </span>
+            <li key={a.uid} className="py-3.5 flex items-center justify-between gap-3">
+              <span className="text-sm font-bold text-text truncate">{a.name ?? a.email ?? a.uid}</span>
+              <div className="text-right shrink-0">
+                <div className="text-xs font-bold text-text tabular-nums">
+                  {a.bandName} · {rupees(a.chainSalesPaise)}
+                </div>
+                <div className="text-meta text-text-secondary mt-0.5">
+                  Chain sales · {a.why === "manual" ? "Added by hand" : "Threshold"}
+                </div>
+              </div>
             </li>
           ))}
         </ul>
       )}
+
       {excluded.length > 0 && (
-        <>
-          <h3 className="m-0 mt-2 text-label text-text">Not counted, removed by hand ({excluded.length})</h3>
-          <ul className="m-0 p-0 list-none flex flex-col divide-y divide-border">
+        <div className="mt-3 pt-3 border-t border-border/50">
+          <h3 className="m-0 text-xs font-bold text-text mb-2">Not counted, removed by hand ({excluded.length})</h3>
+          <ul className="m-0 p-0 list-none flex flex-col divide-y divide-border/40">
             {excluded.map((a) => (
-              <li key={a.uid} className="py-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-body text-text">{a.name ?? a.email ?? a.uid}</span>
-                <span className="text-meta text-text-secondary tabular-nums">{rupees(a.chainSalesPaise)} chain sales · Removed by hand</span>
+              <li key={a.uid} className="py-2.5 flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-text">{a.name ?? a.email ?? a.uid}</span>
+                <span className="text-meta text-text-secondary tabular-nums">{rupees(a.chainSalesPaise)} · Removed by hand</span>
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -1211,7 +1612,7 @@ function PoolRules({ settings, authed, onSaved }: { settings: Settings; authed: 
       )}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {dirty && <UnsavedMarker />}
-        <Button onClick={check} loading={saving} disabled={!dirty} className="min-h-11 md:min-h-10">
+        <Button onClick={check} loading={saving} disabled={saving} className="min-h-11 md:min-h-10">
           Save
         </Button>
       </div>
@@ -1373,7 +1774,7 @@ function BandsEditor({ settings, authed, onSaved }: { settings: Settings; authed
       )}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {dirty && <UnsavedMarker />}
-        <Button onClick={() => setConfirming(true)} loading={saving} disabled={!valid || !totalOk || (!dirty && settings.bandsConfirmed)} className="min-h-11 md:min-h-10">
+        <Button onClick={() => setConfirming(true)} loading={saving} disabled={saving || !valid || !totalOk} className="min-h-11 md:min-h-10">
           Save bands
         </Button>
       </div>

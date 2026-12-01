@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useId, useRef, useState } from "react";
-import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { PRESETS, type Granularity, type PresetId } from "@/lib/reports/range";
@@ -48,7 +47,7 @@ export function Segmented<V extends string>({
   };
 
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex h-11 md:h-10 rounded-md border border-border bg-surface p-0.5 gap-0.5">
+    <div role="radiogroup" aria-label={label} className="sw-reports-segmented-box">
       {options.map((o, i) => {
         const checked = o.value === value;
         return (
@@ -64,15 +63,32 @@ export function Segmented<V extends string>({
             tabIndex={checked ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`h-full px-3 rounded-sm text-label transition-colors duration-fast ease-out outline-none focus-visible:shadow-focus-ring ${
-              checked
-                ? "bg-primary-soft text-primary"
-                : o.disabled
-                ? "text-text-muted cursor-not-allowed"
-                : "text-text-secondary hover:bg-surface-muted"
-            }`}
+            className={checked ? "sw-reports-segmented-active" : "sw-reports-segmented-idle"}
           >
-            {o.label}
+            {o.value === "day" && (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            )}
+            {o.value === "week" && (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+            )}
+            {o.value === "month" && (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            )}
+            <span>{o.label}</span>
           </button>
         );
       })}
@@ -129,23 +145,73 @@ export function ReportRangeBar({
     <form
       role="search"
       aria-label="Report period"
-      className="flex flex-col gap-3 mb-6 print:hidden"
+      className="sw-reports-range-card flex flex-col gap-3 print:hidden"
       onSubmit={(e) => {
         e.preventDefault();
         onApply();
       }}
     >
-      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
-        <div className="md:w-56">
-          <Select label="Period" value={selectValue} onChange={(e) => onPreset(e.target.value)} className="h-11 md:h-10">
-            {PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-            <option value="custom">Custom…</option>
-          </Select>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        {/* Left: Period dropdown */}
+        <div className="flex flex-col gap-1.5">
+          <label className="sw-reports-section-label">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-primary"
+            >
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            Period
+          </label>
+          <div className="relative inline-block">
+            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-primary">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </div>
+            <select
+              value={selectValue}
+              onChange={(e) => onPreset(e.target.value)}
+              className="sw-reports-select"
+            >
+              {PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+              <option value="custom">Custom…</option>
+            </select>
+            <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-60">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
+          </div>
         </div>
+
+        {/* Custom date range if open */}
         {customOpen && (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <Input
@@ -154,7 +220,7 @@ export function ReportRangeBar({
               value={from}
               max={today}
               onChange={(e) => setFrom(e.target.value)}
-              className="h-11 md:h-10"
+              className="h-10"
               error={Boolean(error)}
               aria-describedby={error ? errorId : undefined}
             />
@@ -164,34 +230,79 @@ export function ReportRangeBar({
               value={to}
               max={today}
               onChange={(e) => setTo(e.target.value)}
-              className="h-11 md:h-10"
+              className="h-10"
               error={Boolean(error)}
               aria-describedby={error ? errorId : undefined}
             />
-            <Button type="submit" disabled={Boolean(error) || unchanged} className="h-11 md:h-10">
+            <Button type="submit" disabled={Boolean(error) || unchanged} className="h-10">
               Apply
             </Button>
           </div>
         )}
-        <div className="flex flex-col gap-1.5">
-          {/* The same label style and gap as Select's "Period", so both share one baseline. */}
-          <span className="text-label font-medium text-text" aria-hidden="true">
+
+        {/* Right: Granularity segmented options + Trend Arrow with Leaves */}
+        <div className="flex flex-col gap-1.5 sm:items-end">
+          <span className="sw-reports-section-label" aria-hidden="true">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-primary"
+            >
+              <line x1="18" y1="20" x2="18" y2="10" />
+              <line x1="12" y1="20" x2="12" y2="4" />
+              <line x1="6" y1="20" x2="6" y2="14" />
+            </svg>
             Granularity
           </span>
-          <Segmented
-            label="Granularity"
-            options={granularityOptions(state.range.days)}
-            value={state.granularity}
-            onChange={(g) => onChange({ selection: state.selection, range: state.range, chosenGranularity: g })}
-          />
+          <div className="flex items-center gap-4">
+            <Segmented
+              label="Granularity"
+              options={granularityOptions(state.range.days)}
+              value={state.granularity}
+              onChange={(g) => onChange({ selection: state.selection, range: state.range, chosenGranularity: g })}
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/reports-trend-arrow-clean.png"
+              alt=""
+              aria-hidden="true"
+              className="hidden md:block h-12 w-auto object-contain select-none"
+            />
+          </div>
         </div>
       </div>
+
       {error && (
         <p id={errorId} className="m-0 text-meta text-danger">
           {error}
         </p>
       )}
-      <p className="m-0 text-meta text-text-secondary">{rangeContextLine(state.range, state.granularity)}</p>
+
+      {/* Date comparison caption pill */}
+      <div className="sw-reports-range-context-strip">
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="shrink-0 text-primary"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+        <span>{rangeContextLine(state.range, state.granularity)}</span>
+      </div>
+
       {state.fellBack && (
         <p className="m-0 text-meta text-text-muted">That link&apos;s period wasn&apos;t valid, so the last 30 days are shown.</p>
       )}

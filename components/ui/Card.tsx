@@ -11,7 +11,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`border border-border rounded-xl bg-surface ${padding} flex flex-col ${className}`}
+      className={`border border-border rounded-xl bg-surface shadow-xs transition-shadow duration-fast ${padding} flex flex-col ${className}`}
     >
       {children}
     </div>

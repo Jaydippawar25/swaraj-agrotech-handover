@@ -170,8 +170,8 @@ function AdminReports() {
         emptyText="No orders in this period."
         body={(d) => (
           <p className="m-0 text-body text-text-secondary tabular-nums">
-            Gross {formatPaise(d.breakdown.grossPaise)} − Refunds {formatPaise(d.breakdown.refundsPaise)} = Net{" "}
-            <span className="text-text font-medium">{formatPaise(d.breakdown.netPaise)}</span> · Delivered{" "}
+            Gross {formatPaise(d.breakdown.grossPaise)} • Refunds {formatPaise(d.breakdown.refundsPaise)} = Net{" "}
+            <span className="text-primary font-bold underline decoration-primary/40 underline-offset-2">{formatPaise(d.breakdown.netPaise)}</span> • Delivered{" "}
             {formatPaise(d.breakdown.deliveredPaise)}
           </p>
         )}
@@ -208,80 +208,43 @@ function AdminReports() {
         )}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ReportSection
-          id="fulfilment"
-          title="Fulfilment"
-          description="Paid orders placed in the period, by delivery status."
-          state={fulfilment}
-          isEmpty={(d) => d.counts.pending + d.counts.shipped + d.counts.delivered === 0}
-          emptyText="No paid orders in this period."
-          body={(d) => (
-            <div className="flex flex-col gap-4">
-              <Figures>
-                <Figure label="Pending" badge="warning" value={count(d.counts.pending)} />
-                <Figure label="Shipped" badge="silver" value={count(d.counts.shipped)} />
-                <Figure label="Delivered" badge="success" value={count(d.counts.delivered)} />
-              </Figures>
-              <dl className="m-0 grid grid-cols-1 sm:grid-cols-2 gap-3 text-body">
-                <div>
-                  <dt className="text-meta text-text-secondary">Order → shipped (average)</dt>
-                  <dd className="m-0 text-text tabular-nums">
-                    {d.timings.avgOrderToShippedDays === null ? "No shipped orders yet" : `${d.timings.avgOrderToShippedDays} days`}
-                    <span className="text-meta text-text-muted"> · {count(d.timings.orderToShippedSamples)} orders</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-meta text-text-secondary">Shipped → delivered (average)</dt>
-                  <dd className="m-0 text-text tabular-nums">
-                    {d.timings.avgShippedToDeliveredDays === null ? "No deliveries yet" : `${d.timings.avgShippedToDeliveredDays} days`}
-                    <span className="text-meta text-text-muted"> · {count(d.timings.shippedToDeliveredSamples)} orders</span>
-                  </dd>
-                </div>
-              </dl>
-              <p className="m-0 text-meta text-text-muted">Measured from the order date: no payment time is recorded.</p>
-            </div>
-          )}
-          exportButton={(d, disabled) => (
-            <ExportCsvButton report="fulfilment" label="fulfilment" range={range} rows={d ? fulfilmentRows(d) : []} columns={FULFILMENT_COLUMNS} disabled={disabled} />
-          )}
-        />
-
-        <ReportSection
-          id="network"
-          title="Network"
-          description="New clients by sign-up date; client totals as of today."
-          state={network}
-          isEmpty={() => false}
-          emptyText=""
-          body={(d) => (
+      <ReportSection
+        id="fulfilment"
+        title="Fulfilment"
+        description="Paid orders placed in the period, by delivery status."
+        state={fulfilment}
+        isEmpty={(d) => d.counts.pending + d.counts.shipped + d.counts.delivered === 0}
+        emptyText="No paid orders in this period."
+        body={(d) => (
+          <div className="flex flex-col gap-4">
             <Figures>
-              <Figure label="New clients" value={count(d.newClients)} />
-              <Figure label="Active clients" value={count(d.activeClients)} />
-              <Figure label="Suspended" value={count(d.suspendedClients)} />
+              <Figure label="Pending" badge="warning" value={count(d.counts.pending)} />
+              <Figure label="Shipped" badge="silver" value={count(d.counts.shipped)} />
+              <Figure label="Delivered" badge="success" value={count(d.counts.delivered)} />
             </Figures>
-          )}
-          chart={(d) =>
-            d.newClients === 0 ? (
-              <p className="m-0 py-6 text-body text-text-secondary">No new clients in this period.</p>
-            ) : (
-              <BarChart
-                title={`New clients by ${unit}`}
-                summary={seriesSummary({ title: `New clients by ${unit}`, span, points: d.series.map((r) => ({ rangeLabel: r.rangeLabel, value: r.newClients })), format: count })}
-                orientation="vertical"
-                data={d.series.map((r) => ({ key: r.key, label: r.label, rangeLabel: r.rangeLabel, value: r.newClients, note: partialNote(r, granularity) }))}
-                seriesName="New clients"
-                formatValue={count}
-                formatAxis={formatCompactCount}
-              />
-            )
-          }
-          table={(d) => <ReportTable caption={`New clients by ${unit}, ${span}`} columns={NETWORK_COLUMNS} rows={d.series} rowKey={(r) => r.key} />}
-          exportButton={(d, disabled) => (
-            <ExportCsvButton report="new-clients" label="new clients" range={range} rows={d?.series ?? []} columns={NETWORK_COLUMNS} disabled={disabled} />
-          )}
-        />
-      </div>
+            <dl className="m-0 grid grid-cols-1 sm:grid-cols-2 gap-3 text-body">
+              <div>
+                <dt className="text-meta text-text-secondary">Order → shipped (average)</dt>
+                <dd className="m-0 text-text tabular-nums">
+                  {d.timings.avgOrderToShippedDays === null ? "No shipped orders yet" : `${d.timings.avgOrderToShippedDays} days`}
+                  <span className="text-meta text-text-muted"> · {count(d.timings.orderToShippedSamples)} orders</span>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-meta text-text-secondary">Shipped → delivered (average)</dt>
+                <dd className="m-0 text-text tabular-nums">
+                  {d.timings.avgShippedToDeliveredDays === null ? "No deliveries yet" : `${d.timings.avgShippedToDeliveredDays} days`}
+                  <span className="text-meta text-text-muted"> · {count(d.timings.shippedToDeliveredSamples)} orders</span>
+                </dd>
+              </div>
+            </dl>
+            <p className="m-0 text-meta text-text-muted">Measured from the order date: no payment time is recorded.</p>
+          </div>
+        )}
+        exportButton={(d, disabled) => (
+          <ExportCsvButton report="fulfilment" label="fulfilment" range={range} rows={d ? fulfilmentRows(d) : []} columns={FULFILMENT_COLUMNS} disabled={disabled} />
+        )}
+      />
 
       <ReportSection
         id="products"
@@ -360,6 +323,41 @@ function AdminReports() {
         table={(d) => <ReportTable caption={`Top sellers by net sales, ${span}`} columns={SELLER_COLUMNS} rows={ranked(d.top)} rowKey={(r) => r.sellerId} />}
         exportButton={(d, disabled) => (
           <ExportCsvButton report="top-sellers" label="top sellers" range={range} rows={d ? ranked(d.top) : []} columns={SELLER_COLUMNS} disabled={disabled} />
+        )}
+      />
+
+      <ReportSection
+        id="network"
+        title="Network"
+        description="New clients by sign-up date; client totals as of today."
+        state={network}
+        isEmpty={() => false}
+        emptyText=""
+        body={(d) => (
+          <Figures>
+            <Figure label="New clients" value={count(d.newClients)} />
+            <Figure label="Active clients" value={count(d.activeClients)} />
+            <Figure label="Suspended" value={count(d.suspendedClients)} />
+          </Figures>
+        )}
+        chart={(d) =>
+          d.newClients === 0 ? (
+            <p className="m-0 py-6 text-body text-text-secondary">No new clients in this period.</p>
+          ) : (
+            <BarChart
+              title={`New clients by ${unit}`}
+              summary={seriesSummary({ title: `New clients by ${unit}`, span, points: d.series.map((r) => ({ rangeLabel: r.rangeLabel, value: r.newClients })), format: count })}
+              orientation="vertical"
+              data={d.series.map((r) => ({ key: r.key, label: r.label, rangeLabel: r.rangeLabel, value: r.newClients, note: partialNote(r, granularity) }))}
+              seriesName="New clients"
+              formatValue={count}
+              formatAxis={formatCompactCount}
+            />
+          )
+        }
+        table={(d) => <ReportTable caption={`New clients by ${unit}, ${span}`} columns={NETWORK_COLUMNS} rows={d.series} rowKey={(r) => r.key} />}
+        exportButton={(d, disabled) => (
+          <ExportCsvButton report="new-clients" label="new clients" range={range} rows={d?.series ?? []} columns={NETWORK_COLUMNS} disabled={disabled} />
         )}
       />
 

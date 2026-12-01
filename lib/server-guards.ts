@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth, db } from "@/lib/firebase-admin";
+import { getClockSkew } from "@/lib/clock-skew";
 
 /**
  * Server-only shared invariants (M5.1a).
@@ -124,6 +125,7 @@ export async function loadCaller(
   | { ok: true; uid: string; profile: CallerProfile }
   | { ok: false; response: NextResponse }
 > {
+  await getClockSkew();
   const requireActive = opts.requireActive !== false;
 
   const authHeader = request.headers.get("Authorization") ?? request.headers.get("authorization");
@@ -145,7 +147,39 @@ export async function loadCaller(
     };
   }
 
-  const snap = await db.collection("users").doc(uid).get();
+  let snap;
+  try {
+    snap = await db.collection("users").doc(uid).get();
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("Firestore user lookup failed:", msg);
+    if (/unauthenticated/i.test(msg) || /jwt/i.test(msg) || /oauth/i.test(msg)) {
+      // Force clock re-sync and retry once
+      try {
+        const skew = await getClockSkew(true);
+        if (Math.abs(skew) > 10000) {
+          snap = await db.collection("users").doc(uid).get();
+        }
+      } catch {
+        // Retry failed, fall through to error response
+      }
+
+      if (!snap) {
+        return {
+          ok: false,
+          response: NextResponse.json(
+            {
+              error: "Authentication failed with Google Cloud: Windows system clock is out of sync. Please synchronize your Windows clock in Date & Time settings.",
+              code: "CLOCK_SKEW",
+            },
+            { status: 500 }
+          ),
+        };
+      }
+    } else {
+      throw err;
+    }
+  }
   if (!snap.exists) {
     return {
       ok: false,

@@ -36,19 +36,19 @@ interface OverviewResponse {
 }
 
 export async function GET(request: Request) {
-  // A3: a suspended admin loses privileged reads too.
-  const caller = await loadCaller(request);
-  if (!caller.ok) return caller.response;
-
-  const roles = caller.profile.roles;
-  const isSuperadmin = roles.includes("superadmin");
-  const isAdmin = roles.includes("admin") || isSuperadmin;
-
-  if (!isAdmin) {
-    return NextResponse.json({ error: "Forbidden. Admin or Superadmin role required." }, { status: 403 });
-  }
-
   try {
+    // A3: a suspended admin loses privileged reads too.
+    const caller = await loadCaller(request);
+    if (!caller.ok) return caller.response;
+
+    const roles = caller.profile.roles;
+    const isSuperadmin = roles.includes("superadmin");
+    const isAdmin = roles.includes("admin") || isSuperadmin;
+
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Forbidden. Admin or Superadmin role required." }, { status: 403 });
+    }
+
     const countOf = async (query: FirebaseFirestore.Query): Promise<number> => {
       const snap = await query.count().get();
       return snap.data().count;

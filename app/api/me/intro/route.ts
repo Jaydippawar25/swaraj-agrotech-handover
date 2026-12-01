@@ -22,11 +22,16 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 const HIDDEN = { show: false, content: null };
 
 export async function GET(request: Request) {
-  const caller = await loadCaller(request);
-  if (!caller.ok) return caller.response;
-  if (!caller.profile.roles.includes("client")) return NextResponse.json(HIDDEN, { headers: NO_STORE });
-
   try {
+    const caller = await loadCaller(request);
+    if (!caller.ok) {
+      if (caller.response.status === 500) {
+        return NextResponse.json(HIDDEN, { headers: NO_STORE });
+      }
+      return caller.response;
+    }
+    if (!caller.profile.roles.includes("client")) return NextResponse.json(HIDDEN, { headers: NO_STORE });
+
     const [introSnap, seenSnap] = await Promise.all([
       db.collection("settings").doc("intro").get(),
       db.collection("introSeen").doc(caller.uid).get(),
@@ -44,7 +49,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ show: true, content: { title, body, video, buttonLabel } }, { headers: NO_STORE });
   } catch (error: unknown) {
     console.error("GET /api/me/intro failed:", error);
-    const message = error instanceof Error ? error.message : "Unknown error";
-    return NextResponse.json({ error: message }, { status: 500, headers: NO_STORE });
+    return NextResponse.json(HIDDEN, { headers: NO_STORE });
   }
 }

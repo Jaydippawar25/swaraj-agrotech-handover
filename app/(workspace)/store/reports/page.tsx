@@ -332,7 +332,7 @@ function MyReports() {
           isEmpty={(d) => Object.values(d.byType).every((t) => t.count === 0)}
           emptyText="No wallet activity in this period."
           body={(d) => (
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               <Figure label="In" value={formatPaise(d.creditsPaise)} />
               <Figure label="Out" value={formatPaise(d.debitsPaise)} />
               <Figure label="Net" value={`${d.netPaise > 0 ? "+" : ""}${formatPaise(d.netPaise)}`} />

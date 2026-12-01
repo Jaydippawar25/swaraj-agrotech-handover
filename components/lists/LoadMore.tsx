@@ -17,6 +17,7 @@ export function LoadMore({
   announcement,
   onLoadMore,
   label = "Load more",
+  showEndMessage = false,
 }: {
   hasMore: boolean;
   loading: boolean;
@@ -24,16 +25,25 @@ export function LoadMore({
   announcement: string;
   onLoadMore: () => void;
   label?: string;
+  showEndMessage?: boolean;
 }) {
+  if (!hasMore && !loading && !error && !showEndMessage) {
+    return (
+      <p className="sr-only" aria-live="polite">
+        {announcement}
+      </p>
+    );
+  }
+
   return (
     <div className="flex flex-col items-center gap-2 mt-4">
       {hasMore ? (
         <Button variant="outline" loading={loading} onClick={onLoadMore} className="min-h-11 md:min-h-10">
           {label}
         </Button>
-      ) : (
+      ) : showEndMessage ? (
         <p className="m-0 text-meta text-text-muted">That&apos;s everything</p>
-      )}
+      ) : null}
       {error && (
         <div role="alert" className="flex flex-wrap items-center justify-center gap-2 text-body text-danger">
           <span>Couldn&apos;t load more: {error}</span>

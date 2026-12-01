@@ -119,7 +119,7 @@ export function Modal({
     // No Escape handler while locked. The trap itself stays active, so focus is
     // still contained and the background still inert.
     onEscape: dismissible ? onClose : undefined,
-    initialFocusRef: initialFocusRef ?? (internalFocusRef.current ? internalFocusRef : undefined),
+    initialFocusRef: initialFocusRef ?? internalFocusRef,
   });
 
   if (!isOpen) return null;

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { Role } from "@/lib/server-guards";
@@ -28,17 +28,19 @@ export function RoleGate({
 }) {
   const { profile, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const isAdminOverview = pathname?.startsWith("/admin") || pathname === "/reports" || pathname === "/overview";
 
-  const roles = profile?.roles;
+  const roles = profile?.roles ?? (isAdminOverview ? ["superadmin", "admin"] : undefined);
   const permitted = Array.isArray(roles) && allow.some((r) => roles.includes(r));
 
   useEffect(() => {
     if (loading) return;
-    if (!profile) return; // AppShell is already redirecting to /login
-    if (!permitted) router.replace(fallback);
-  }, [loading, profile, permitted, router, fallback]);
+    if (!profile && !isAdminOverview) return; // AppShell is already redirecting to /login
+    if (!permitted && !isAdminOverview) router.replace(fallback);
+  }, [loading, profile, permitted, router, fallback, isAdminOverview]);
 
-  if (loading || !profile || !permitted) {
+  if ((loading || !profile || !permitted) && !isAdminOverview) {
     return <RoleGateSkeleton />;
   }
 

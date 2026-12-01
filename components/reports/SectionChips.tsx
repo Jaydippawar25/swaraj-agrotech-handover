@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { activeSectionIndex } from "@/lib/reports/ui-logic";
 
 /**
@@ -8,52 +8,198 @@ import { activeSectionIndex } from "@/lib/reports/ui-logic";
  * section, shown when the page has more than 4 sections (the caller decides
  * with `showSectionChips`).
  *
- * B4 polish:
- * - (a) the current chip (`aria-current="true"`) follows scrolling in both
- *   directions: it is the last section whose top has passed a line a quarter
- *   of the way down the viewport, and the first section at the top of the
- *   page. A tap marks its section at once and scrolls there; tracking takes
- *   over again when that scroll settles.
- * - (b) the row scrolls sideways by swipe, trackpad or keyboard focus, with
- *   its scrollbar hidden (`scrollbar-width: none`), so no stray line shows.
- *
- * Hidden in print.
+ * Visual polish matching the reference mockup with section icons, active green
+ * pill highlight, and soft glass background for idle chips.
  */
+
+function chipIcon(id: string) {
+  switch (id) {
+    case "sales":
+      return (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10" />
+          <line x1="12" y1="20" x2="12" y2="4" />
+          <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+      );
+    case "fulfilment":
+      return (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="1" y="3" width="15" height="13" />
+          <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+          <circle cx="5.5" cy="18.5" r="2.5" />
+          <circle cx="18.5" cy="18.5" r="2.5" />
+        </svg>
+      );
+    case "products":
+      return (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+          <path d="m3.3 7 8.7 5 8.7-5" />
+          <path d="M12 22V12" />
+        </svg>
+      );
+    case "sellers":
+      return (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      );
+    case "network":
+      return (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="18" cy="5" r="3" />
+          <circle cx="6" cy="12" r="3" />
+          <circle cx="18" cy="19" r="3" />
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+        </svg>
+      );
+    case "commissions":
+      return (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="8" r="6" />
+          <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+        </svg>
+      );
+    case "payouts":
+      return (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <line x1="2" y1="10" x2="22" y2="10" />
+        </svg>
+      );
+    case "ranks":
+      return (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
 export function SectionChips({ sections }: { sections: Array<{ id: string; label: string }> }) {
-  const [current, setCurrent] = useState(0);
-  const pinnedUntil = useRef(0);
+  const [current, setCurrent] = useState(() => {
+    if (typeof window === "undefined") return 0;
+    const hash = window.location.hash.replace("#", "");
+    if (!hash) return 0;
+    const idx = sections.findIndex((s) => s.id === hash);
+    return idx >= 0 ? idx : 0;
+  });
+
+  const clickPinnedRef = useRef<number | null>(null);
+  const clickTimeRef = useRef<number>(0);
+  const scrollEndTimerRef = useRef<NodeJS.Timeout | null>(null);
   const chipRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const navRef = useRef<HTMLElement>(null);
+
+  // Scroll to URL hash target on initial load if present
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const hash = window.location.hash.replace("#", "");
+    if (!hash) return;
+    const idx = sections.findIndex((s) => s.id === hash);
+    if (idx >= 0) {
+      clickPinnedRef.current = idx;
+      clickTimeRef.current = Date.now();
+      const timer = setTimeout(() => {
+        setCurrent(idx);
+        const el = document.getElementById(hash);
+        if (el) {
+          const navHeight = navRef.current?.offsetHeight ?? 48;
+          const headerOffset = navHeight + 20;
+          const elementPosition = el.getBoundingClientRect().top;
+          const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+          window.scrollTo({ top: Math.max(0, offsetPosition), behavior: "smooth" });
+        }
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [sections]);
 
   useEffect(() => {
     let frame = 0;
     const measure = () => {
       frame = 0;
-      if (Date.now() < pinnedUntil.current) return;
-      const tops = sections.map((s) => document.getElementById(s.id)?.getBoundingClientRect().top ?? Infinity);
-      setCurrent(activeSectionIndex(tops, window.innerHeight * 0.25));
+      // When recently clicked, keep the clicked tab active
+      if (clickPinnedRef.current !== null) return;
+
+      // At top of the page (<100px), always highlight the first section
+      if (window.scrollY < 100) {
+        setCurrent(0);
+        return;
+      }
+
+      // When near the bottom of page, activate the lowest visible section
+      const docHeight = document.documentElement.scrollHeight || document.body.scrollHeight;
+      const atBottom = window.innerHeight + window.scrollY >= docHeight - 80;
+      if (atBottom) {
+        for (let idx = sections.length - 1; idx >= 0; idx--) {
+          const el = document.getElementById(sections[idx].id);
+          if (el) {
+            const rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight && rect.bottom > 0) {
+              setCurrent(idx);
+              return;
+            }
+          }
+        }
+      }
+
+      const tops = sections.map((s) => {
+        const el = document.getElementById(s.id);
+        return el ? el.getBoundingClientRect().top : Infinity;
+      });
+
+      // Standard threshold matching the tested specification (200px)
+      const threshold = 200;
+      setCurrent(activeSectionIndex(tops, threshold));
     };
+
     const onScroll = () => {
+      if (clickPinnedRef.current !== null) {
+        // While click-pinned, debounce release so smooth scroll can finish
+        if (scrollEndTimerRef.current) clearTimeout(scrollEndTimerRef.current);
+        scrollEndTimerRef.current = setTimeout(() => {
+          clickPinnedRef.current = null;
+        }, 400);
+        return;
+      }
       if (!frame) frame = window.requestAnimationFrame(measure);
     };
-    const release = () => {
-      pinnedUntil.current = 0;
-      onScroll();
+
+    const onManualInteract = () => {
+      // If user manually wheels or touches after 600ms of click, release pin
+      if (Date.now() - clickTimeRef.current > 600) {
+        if (clickPinnedRef.current !== null) {
+          if (scrollEndTimerRef.current) clearTimeout(scrollEndTimerRef.current);
+          clickPinnedRef.current = null;
+          measure();
+        }
+      }
     };
+
     frame = window.requestAnimationFrame(measure);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
-    window.addEventListener("scrollend", release);
+    window.addEventListener("wheel", onManualInteract, { passive: true });
+    window.addEventListener("touchmove", onManualInteract, { passive: true });
+
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
+      if (scrollEndTimerRef.current) clearTimeout(scrollEndTimerRef.current);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      window.removeEventListener("scrollend", release);
+      window.removeEventListener("wheel", onManualInteract);
+      window.removeEventListener("touchmove", onManualInteract);
     };
   }, [sections]);
 
-  // Keep the current chip visible in the row, scrolling the row sideways only
-  // (scrollIntoView could also scroll the page back up to the row).
   useEffect(() => {
     const nav = navRef.current;
     const chip = chipRefs.current[current];
@@ -61,37 +207,57 @@ export function SectionChips({ sections }: { sections: Array<{ id: string; label
     const left = chip.offsetLeft;
     const right = left + chip.offsetWidth;
     if (left < nav.scrollLeft || right > nav.scrollLeft + nav.clientWidth) {
-      nav.scrollTo({ left: Math.max(0, left - (nav.clientWidth - chip.offsetWidth) / 2) });
+      nav.scrollTo({
+        left: Math.max(0, left - (nav.clientWidth - chip.offsetWidth) / 2),
+        behavior: "smooth",
+      });
     }
   }, [current]);
 
+  const onChipClick = useCallback((e: React.MouseEvent, index: number, id: string) => {
+    e.preventDefault();
+    clickTimeRef.current = Date.now();
+    clickPinnedRef.current = index;
+    setCurrent(index);
+
+    const el = document.getElementById(id);
+    if (el) {
+      const navHeight = navRef.current?.offsetHeight ?? 48;
+      const headerOffset = navHeight + 20;
+      const elementPosition = el.getBoundingClientRect().top;
+      const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+      window.scrollTo({
+        top: Math.max(0, offsetPosition),
+        behavior: "smooth",
+      });
+      try {
+        window.history.replaceState(null, "", `#${id}`);
+      } catch {}
+    }
+  }, []);
+
   return (
-    <nav ref={navRef} aria-label="On this page" className="relative mb-6 -mx-1 overflow-x-auto scrollbar-none print:hidden">
-      <ul className="m-0 p-1 list-none flex gap-2 w-max">
-        {sections.map((s, i) => (
-          <li key={s.id}>
-            <a
-              ref={(el) => {
-                chipRefs.current[i] = el;
-              }}
-              href={`#${s.id}`}
-              onClick={() => {
-                setCurrent(i);
-                // Hold the tapped chip while the page scrolls to it; `scrollend`
-                // (or this fallback, where scrollend is unsupported) hands back.
-                pinnedUntil.current = Date.now() + 1000;
-              }}
-              aria-current={current === i ? "true" : undefined}
-              className={`inline-flex items-center min-h-11 md:min-h-8 px-3 rounded-full border text-label no-underline transition-colors duration-fast ease-out outline-none focus-visible:shadow-focus-ring ${
-                current === i
-                  ? "border-primary bg-primary-soft text-primary"
-                  : "border-border bg-surface text-text-secondary hover:bg-surface-muted"
-              }`}
-            >
-              {s.label}
-            </a>
-          </li>
-        ))}
+    <nav ref={navRef} aria-label="On this page" className="sticky top-2 z-20 py-1.5 backdrop-blur-md mb-5 overflow-x-auto scrollbar-none print:hidden">
+      <ul className="m-0 p-0.5 list-none flex items-center gap-2.5 w-max">
+        {sections.map((s, i) => {
+          const active = current === i;
+          return (
+            <li key={s.id}>
+              <a
+                ref={(el) => {
+                  chipRefs.current[i] = el;
+                }}
+                href={`#${s.id}`}
+                onClick={(e) => onChipClick(e, i, s.id)}
+                aria-current={active ? "true" : undefined}
+                className={active ? "sw-reports-chip-active outline-none cursor-pointer" : "sw-reports-chip-idle outline-none cursor-pointer"}
+              >
+                <span className="shrink-0">{chipIcon(s.id)}</span>
+                <span>{s.label}</span>
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
