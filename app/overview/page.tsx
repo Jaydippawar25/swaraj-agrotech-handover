@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useTheme } from "@/components/ThemeProvider";
 import Link from "next/link";
 import { AdminUserMenu } from "@/components/layout/AdminUserMenu";
+import { WorkspaceProvider } from "@/components/workspace/WorkspaceProvider";
 
 export default function StandaloneOverviewPage() {
   const { theme, setTheme } = useTheme();
@@ -11,6 +12,7 @@ export default function StandaloneOverviewPage() {
   const [activeNav, setActiveNav] = useState("Overview");
 
   return (
+    <WorkspaceProvider>
     <div className="flex w-full min-h-screen bg-[#F8F7E9] font-sans text-[#19241d] overflow-x-auto select-none">
       <style jsx global>{`
         @keyframes floatLeaf {
@@ -788,5 +790,6 @@ export default function StandaloneOverviewPage() {
         </div>
     </main>
     </div>
+    </WorkspaceProvider>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { collection, onSnapshot } from "firebase/firestore";
@@ -130,7 +130,7 @@ function formatOrderDate(val: number | string | undefined): string {
   return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 }
 
-export default function AdminOrdersPage() {
+function AdminOrdersContent() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
 
@@ -1241,5 +1241,22 @@ export default function AdminOrdersPage() {
         )}
       </Modal>
     </div>
+  );
+}
+
+function AdminOrdersLoading() {
+  return (
+    <div className="p-6 flex flex-col gap-4" aria-busy="true">
+      <Skeleton className="h-24 rounded-2xl" />
+      <Skeleton className="h-96 rounded-2xl" />
+    </div>
+  );
+}
+
+export default function AdminOrdersPage() {
+  return (
+    <Suspense fallback={<AdminOrdersLoading />}>
+      <AdminOrdersContent />
+    </Suspense>
   );
 }
