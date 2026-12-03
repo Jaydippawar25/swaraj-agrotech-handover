@@ -12,6 +12,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { formatCataloguePaise } from "@/lib/catalogue-price";
 import { gstMetaLine } from "@/lib/gst";
 import { findOffer, findSize, isValidSizePrice } from "@/lib/catalogue/sizes";
+import { useLanguage } from "@/components/LanguageProvider";
 import {
   buildRows,
   createRunGuard,
@@ -54,6 +55,7 @@ function problemText(row: CartRow): string {
 export default function CartPage() {
   const router = useRouter();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { cart, loading: cartLoading, updateQty, clearCart } = useCart();
 
   const items = useMemo(() => cart?.items ?? [], [cart]);
@@ -81,17 +83,10 @@ export default function CartPage() {
   useEffect(() => {
     if (items.length === 0) return;
 
-    // Every cart change starts a new run, so anything still in flight is dropped.
     const runId = runGuardRef.current.next();
     const missing = missingDetailKeys(items, detailCache);
 
-    // A quantity change touches no new key: the rows re-render from `cart.items`
-    // and nothing is read at all.
     if (missing.length === 0) {
-      // Deferred to a microtask, as the other set-state-in-effect fixes in this
-      // repository are (B4). It matters only in one corner: if a cart change
-      // supersedes the very first fetch and needs nothing new, this is what
-      // releases the first-load spinner.
       let settled = false;
       void Promise.resolve().then(() => {
         if (!settled) setFirstDetailsDone(true);
@@ -102,7 +97,6 @@ export default function CartPage() {
     }
 
     let cancelled = false;
-
     const itemByKey = new Map(items.map((item) => [detailKey(item), item]));
 
     void (async () => {
@@ -124,9 +118,10 @@ export default function CartPage() {
                 details.productImageUrl = prodSnap.data().imageUrl;
                 details.currentActive = prodSnap.data().active;
                 details.gstBp = prodSnap.data().gstBp;
-                // The pack's catalogue price now (size price × the line's pack).
-                // No valid size price → NaN, which reads as "price changed".
-                details.currentPricePaise = size && isValidSizePrice(size.pricePaise) ? size.pricePaise * linePackSize(item) : Number.NaN;
+                details.currentPricePaise =
+                  size && isValidSizePrice(size.pricePaise)
+                    ? size.pricePaise * linePackSize(item)
+                    : Number.NaN;
                 if (!size) sizeOnSale = false;
               }
               details.listingActive = listSnap.exists() ? listSnap.data().active : false;
@@ -173,16 +168,8 @@ export default function CartPage() {
   }, [rows]);
 
   const cartGrandTotal = useMemo(() => sumRowsPaise(rows), [rows]);
+  const itemCount = rows.length;
 
-  /**
-   * A row whose details have not arrived cannot be judged yet.
-   *
-   * Before §4.16 this state was unreachable — the page was a spinner until every
-   * item was populated — so excluding pending rows changes nothing that used to
-   * render, and stops a newly added item from flashing "no longer available"
-   * while its two documents are still in flight. Checkout stays disabled while
-   * anything is pending, which is the safe side.
-   */
   const detailsPending = useMemo(() => rows.some((row) => row.detailsPending), [rows]);
 
   const hasInvalidItems = useMemo(
@@ -190,21 +177,11 @@ export default function CartPage() {
     [rows]
   );
 
-  // P1 (M5.1c §4.11): an item of your own can only be here from before that rule,
-  // since your listings are no longer offered to you. Checkout would refuse the
-  // whole cart with SELF_PURCHASE, so say so here rather than at the last step.
   const selfItems = useMemo(
     () => rows.filter((row) => user?.uid && row.sellerId === user.uid),
     [rows, user]
   );
 
-  /**
-   * Runs one row's write with that row alone marked pending (§4.16).
-   *
-   * Other rows stay interactive throughout, and the pending mark clears whether
-   * the write succeeds or fails. `updateQty` with a quantity below 1 is the
-   * provider's remove path, so removal is covered by the same guard.
-   */
   const runRowAction = useCallback(async (key: string, action: () => Promise<void>) => {
     setPendingKeys((prev) => ({ ...prev, [key]: true }));
     setRowErrors((prev) => {
@@ -217,7 +194,10 @@ export default function CartPage() {
       await action();
     } catch (e) {
       console.error("Cart update failed", e);
-      setRowErrors((prev) => ({ ...prev, [key]: "Couldn't update this item. Please try again." }));
+      setRowErrors((prev) => ({
+        ...prev,
+        [key]: "Couldn't update this item. Please try again.",
+      }));
     } finally {
       setPendingKeys((prev) => {
         const next = { ...prev };
@@ -227,48 +207,120 @@ export default function CartPage() {
     }
   }, []);
 
-  // The full-page state is for the cart itself loading, and for the very first
-  // detail fetch before anything has been shown. Never for a later change.
   if (cartLoading || (!firstDetailsDone && items.length > 0)) {
     return (
-      <>
-        <div className="w-full flex items-center justify-center min-h-100">
-          <div className="w-8 h-8 rounded-full border-2 border-border border-t-primary animate-spin"></div>
-        </div>
-      </>
+      <div className="sw-cart-page flex items-center justify-center min-h-100">
+        <div className="w-8 h-8 rounded-full border-2 border-border border-t-primary animate-spin" />
+      </div>
     );
   }
 
   return (
-    <>
-      <div className="p-4 md:p-8 max-w-225 mx-auto animate-[sw-fade-in_220ms_ease-out]">
-        <h1 className="text-display font-display font-semibold mb-8">Your Cart</h1>
+    <div className="sw-cart-page animate-[sw-fade-in_220ms_ease-out]">
+      {/* Top sunlit green farm panorama hero with curved grass + sprout crest */}
+      <div className="sw-cart-hero-bg" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/client-home-hero.jpg"
+          alt=""
+          className="sw-home-hero-img"
+        />
+        <div className="sw-home-hero-fade" />
+        <svg
+          className="sw-cart-hero-sprout"
+          viewBox="0 0 1200 96"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id="swCartWaveGreen" x1="560" y1="60" x2="1120" y2="20" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#A6E064" stopOpacity="0.45" />
+              <stop offset="50%" stopColor="#65B83E" stopOpacity="0.72" />
+              <stop offset="100%" stopColor="#267D29" stopOpacity="0.85" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M420 96 C620 92 760 44 960 56 C1065 62 1140 76 1200 66 L1200 96 Z"
+            fill="url(#swCartWaveGreen)"
+          />
+          <path
+            className="sw-products-hero-wave-fill"
+            d="M0 96 L0 88 C380 92 670 68 920 74 C1050 78 1135 88 1200 82 L1200 96 Z"
+          />
+        </svg>
+        <svg className="sw-cart-sprout-icon hidden sm:block" viewBox="0 0 64 64" fill="none">
+          <path d="M32 56 C32 41 32 30 33 18" stroke="#2D842A" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M32 32 C17 26 9 14 11 5 C23 7 33 17 32 32 Z" fill="#6EC446" />
+          <path d="M33 28 C44 20 55 12 57 4 C45 4 34 13 33 28 Z" fill="#2A8228" />
+        </svg>
+      </div>
+
+      <div className="relative z-10 w-full max-w-270 mx-auto px-4 md:px-[clamp(16px,3vw,32px)] pt-4 md:pt-5 pb-10">
+        {/* Cart Hero Title Row */}
+        <div className="flex items-center gap-3.5 mb-4">
+          <div className="sw-cart-hero-icon" aria-hidden="true">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="9" cy="20" r="1.2" fill="currentColor" />
+              <circle cx="18" cy="20" r="1.2" fill="currentColor" />
+              <path d="M2 3h3l2.2 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.5L21 7H6.2" />
+            </svg>
+          </div>
+          <div className="min-w-0">
+            <h1 className="sw-cart-title">{t("Your Cart")}</h1>
+            <p className="sw-home-welcome-sub text-label">
+              {t("Review your items and proceed to checkout.")}
+            </p>
+          </div>
+        </div>
 
         {!cart || cart.items.length === 0 ? (
-          <div className="p-12 text-center border border-border rounded-2xl bg-surface">
-            <h2 className="text-lg font-medium mb-2">Your cart is empty</h2>
+          <div className="sw-cart-seller-card p-12 text-center">
+            <h2 className="text-lg font-semibold text-text mb-2">Your cart is empty</h2>
             <p className="text-text-secondary mb-6">Looks like you haven&apos;t added anything yet.</p>
-            <Link href="/products">
+            <Link href="/products" className="no-underline">
               <Button variant="primary">Browse Products</Button>
             </Link>
           </div>
         ) : (
-          <div className="flex flex-col gap-8">
+          <div className="flex flex-col gap-3.5">
             {Object.entries(groupedBySeller).map(([sellerId, group]) => {
               const sellerTotal = sumRowsPaise(group.items);
 
               return (
-                <div key={sellerId} className="border border-border rounded-2xl bg-surface overflow-hidden">
-                  <div className="p-4 bg-surface-muted border-b border-border flex items-center gap-3">
-                     <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold text-meta">
-                        {group.sellerName.substring(0, 2).toUpperCase()}
-                     </div>
-                     <span className="font-semibold text-title">Seller: {group.sellerName}</span>
+                <div key={sellerId} className="sw-cart-seller-card">
+                  {/* Seller Header Bar */}
+                  <div className="sw-cart-seller-header">
+                    <span className="sw-cart-seller-avatar" aria-hidden="true">
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M5 20a7 7 0 0 1 14 0" />
+                      </svg>
+                    </span>
+                    <span className="font-semibold text-label text-text">
+                      Seller: {group.sellerName}
+                    </span>
                   </div>
 
-                  <div className="p-0">
+                  {/* Seller Line Items */}
+                  <div>
                     {group.items.map((item, idx) => {
-                      // A row still waiting for its two documents is not an error.
                       const hasError = !item.detailsPending && hasRowError(item);
                       const isPending = Boolean(pendingKeys[item.key]);
                       const rowError = rowErrors[item.key];
@@ -283,106 +335,204 @@ export default function CartPage() {
                             item.sizeLabel ? `pack of ${linePackSize(item)}` : null,
                             `${item.qty} ${item.qty === 1 ? "pack" : "packs"}`,
                             hasError ? null : formatCataloguePaise(item.pricePaiseSnapshot * item.qty),
-                          ].filter(Boolean).join(", ")}
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}
                           aria-busy={isPending || undefined}
-                          className={`p-4 md:p-6 flex flex-col md:flex-row gap-6 transition-opacity duration-fast ease-out ${idx !== 0 ? 'border-t border-border' : ''} ${hasError ? 'bg-danger/5' : ''} ${isPending ? 'opacity-60' : ''}`}
+                          className={`px-4 py-3 sm:px-5 sm:py-3.5 flex flex-col md:flex-row md:items-center gap-4 transition-opacity duration-fast ease-out ${
+                            idx !== 0 ? "border-t border-border" : ""
+                          } ${hasError ? "bg-danger/5" : ""} ${isPending ? "opacity-60" : ""}`}
                         >
-                          <div className="flex gap-4 flex-1">
-                            <ProductImage src={item.productImageUrl || ""} alt={item.productName || "Product"} className="w-20 h-20 rounded-md bg-surface-muted shrink-0" />
-                            <div className="flex flex-col">
-                               <h3 className="font-medium text-base mb-1">{item.productName || "Unknown Product"}</h3>
-                               {lineMeta(item) && <div className="text-meta text-text-secondary">{lineMeta(item)}</div>}
+                          <div className="flex items-center gap-3.5 flex-1 min-w-0">
+                            <ProductImage
+                              src={item.productImageUrl || ""}
+                              alt={item.productName || "Product"}
+                              className="w-16 h-16 rounded-xl bg-surface-muted shrink-0"
+                            />
+                            <div className="flex flex-col min-w-0">
+                              <h3 className="m-0 font-bold text-body text-text truncate">
+                                {item.productName || "Unknown Product"}
+                              </h3>
+                              {lineMeta(item) && (
+                                <div className="text-meta text-text-secondary">
+                                  {lineMeta(item)}
+                                </div>
+                              )}
 
-                               {hasError ? (
-                                  <div className="text-danger text-label mt-1 font-medium">{problemText(item)}</div>
-                               ) : (
-                                  <div className="text-text-secondary text-body tabular-nums">
-                                    {item.qty} × {formatCataloguePaise(item.pricePaiseSnapshot)}
-                                  </div>
-                               )}
-                               {gstMetaLine(item.gstBp) && <div className="text-meta text-text-muted">{gstMetaLine(item.gstBp)}</div>}
+                              {hasError ? (
+                                <div className="text-danger text-label mt-0.5 font-medium">
+                                  {problemText(item)}
+                                </div>
+                              ) : (
+                                <div className="text-text font-semibold text-label tabular-nums mt-0.5">
+                                  {formatCataloguePaise(item.pricePaiseSnapshot)}
+                                  {item.qty > 1 && (
+                                    <span className="text-meta font-normal text-text-muted ml-1.5">
+                                      × {item.qty}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                              {gstMetaLine(item.gstBp) && (
+                                <div className="text-meta text-text-muted">
+                                  {gstMetaLine(item.gstBp)}
+                                </div>
+                              )}
 
-                               {rowError && (
-                                  <div role="alert" className="text-danger text-label mt-1 font-medium">
-                                    {rowError}
-                                  </div>
-                               )}
+                              {rowError && (
+                                <div role="alert" className="text-danger text-label mt-0.5 font-medium">
+                                  {rowError}
+                                </div>
+                              )}
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between md:justify-end gap-6 md:w-48 shrink-0">
-                             <div className="flex flex-col items-center gap-1">
-                               <span className="text-meta text-text-secondary">Packs</span>
-                               <div className="flex items-center gap-3">
-                                  <Button
-                                    variant="outline"
-                                    className="w-11 h-11 p-0 rounded-full"
-                                    aria-label={item.qty > 1 ? "Fewer packs" : "Remove item"}
-                                    disabled={isPending}
-                                    onClick={() => runRowAction(item.key, () => updateQty(item, item.qty - 1))}
-                                  >-</Button>
-                                  <span className="min-w-6 text-center font-medium tabular-nums" aria-label={`${item.qty} packs`}>{item.qty}</span>
-                                  <Button
-                                    variant="outline"
-                                    className="w-11 h-11 p-0 rounded-full"
-                                    aria-label="More packs"
-                                    onClick={() => runRowAction(item.key, () => updateQty(item, item.qty + 1))}
-                                    disabled={hasError || isPending || item.detailsPending || item.qty >= MAX_LINE_PACKS}
-                                  >+</Button>
-                               </div>
-                             </div>
-                             <div className="font-semibold text-base">
-                                {hasError ? "—" : formatCataloguePaise(item.pricePaiseSnapshot * item.qty)}
-                             </div>
+                          <div className="hidden md:block w-px h-11 bg-border shrink-0" aria-hidden="true" />
+
+                          <div className="flex items-center justify-between md:justify-end gap-6 md:gap-8 shrink-0">
+                            <div className="flex flex-col items-center gap-1">
+                              <span className="text-meta text-text-secondary font-medium">
+                                Quantity
+                              </span>
+                              <div className="flex items-center gap-2.5">
+                                <button
+                                  type="button"
+                                  className="sw-cart-qty-btn"
+                                  aria-label={item.qty > 1 ? "Fewer packs" : "Remove item"}
+                                  disabled={isPending}
+                                  onClick={() => runRowAction(item.key, () => updateQty(item, item.qty - 1))}
+                                >
+                                  −
+                                </button>
+                                <span
+                                  className="min-w-5 text-center font-bold text-label text-text tabular-nums"
+                                  aria-label={`${item.qty} packs`}
+                                >
+                                  {item.qty}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="sw-cart-qty-btn"
+                                  aria-label="More packs"
+                                  onClick={() => runRowAction(item.key, () => updateQty(item, item.qty + 1))}
+                                  disabled={
+                                    hasError || isPending || item.detailsPending || item.qty >= MAX_LINE_PACKS
+                                  }
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="min-w-22 text-right font-sans font-bold text-lg text-text tabular-nums">
+                              {hasError ? "—" : formatCataloguePaise(item.pricePaiseSnapshot * item.qty)}
+                            </div>
                           </div>
                         </div>
                       );
                     })}
                   </div>
 
-                  <div className="p-4 bg-surface-muted/50 border-t border-border flex justify-end items-center gap-4">
-                     <span className="text-body text-text-secondary">Seller Subtotal</span>
-                     <span className="text-lg font-semibold">{formatCataloguePaise(sellerTotal)}</span>
+                  {/* Seller Subtotal Footer */}
+                  <div className="sw-cart-seller-footer">
+                    <span className="text-meta font-medium text-text-secondary">
+                      Seller Subtotal:
+                    </span>
+                    <span className="font-sans font-bold text-base text-text tabular-nums">
+                      {formatCataloguePaise(sellerTotal)}
+                    </span>
                   </div>
                 </div>
               );
             })}
 
-            <div className="flex flex-col md:flex-row justify-between items-center gap-6 p-6 border border-border rounded-2xl bg-surface mt-4">
-               <Button variant="ghost" className="text-danger hover:text-danger hover:bg-danger/10" onClick={() => clearCart()}>
+            {/* Grand Total & Proceed to Checkout Card */}
+            <div className="sw-cart-summary-card flex flex-col md:flex-row md:items-center md:justify-between gap-4 mt-0.5">
+              <div className="flex items-center justify-between md:justify-start gap-3 flex-wrap">
+                <div className="flex items-center gap-2.5">
+                  <span className="sw-home-icon-box-sm" aria-hidden="true">
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <circle cx="9" cy="20" r="1.2" fill="currentColor" />
+                      <circle cx="18" cy="20" r="1.2" fill="currentColor" />
+                      <path d="M2 3h3l2.2 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.5L21 7H6.2" />
+                    </svg>
+                  </span>
+                  <span className="font-semibold text-label text-text tabular-nums">
+                    {itemCount} {itemCount === 1 ? "Item" : "Items"} in Cart
+                  </span>
+                </div>
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-danger hover:text-danger hover:bg-danger/10"
+                  onClick={() => clearCart()}
+                >
                   Empty Cart
-               </Button>
-               <div className="flex flex-col md:flex-row items-center gap-6 w-full md:w-auto">
-                 <div className="text-center md:text-right">
-                    <div className="text-body text-text-secondary">Grand Total</div>
-                    <div className="text-money font-display font-bold text-primary">{formatCataloguePaise(cartGrandTotal)}</div>
-                 </div>
-                 <Button
-                   variant="primary"
-                   className="w-full md:w-auto px-10 h-12 text-title rounded-md"
-                   disabled={hasInvalidItems || detailsPending || selfItems.length > 0 || cartGrandTotal === 0}
-                   onClick={() => router.push('/checkout')}
-                 >
-                   Proceed to Checkout
-                 </Button>
-               </div>
+                </Button>
+              </div>
+
+              <div className="hidden md:block w-px h-9 bg-border shrink-0" aria-hidden="true" />
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between md:justify-end gap-5">
+                <div className="text-center sm:text-right">
+                  <div className="text-meta font-medium text-text-secondary">Grand Total</div>
+                  <div className="font-sans font-extrabold text-2xl text-text tabular-nums leading-tight">
+                    {formatCataloguePaise(cartGrandTotal)}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="sw-cart-checkout-btn w-full sm:w-auto"
+                  disabled={hasInvalidItems || detailsPending || selfItems.length > 0 || cartGrandTotal === 0}
+                  onClick={() => router.push("/checkout")}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="9" cy="20" r="1.2" fill="currentColor" />
+                    <circle cx="18" cy="20" r="1.2" fill="currentColor" />
+                    <path d="M2 3h3l2.2 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.5L21 7H6.2" />
+                  </svg>
+                  <span>Proceed to Checkout</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
             </div>
 
             {selfItems.length > 0 && (
-               <div role="alert" className="text-center text-body text-danger mt-2">
-                 You can&apos;t buy your own listing. Remove
-                 {selfItems.length === 1 ? " it" : " them"} to continue.
-               </div>
+              <div role="alert" className="text-center text-body text-danger mt-1">
+                You can&apos;t buy your own listing. Remove
+                {selfItems.length === 1 ? " it" : " them"} to continue.
+              </div>
             )}
 
             {hasInvalidItems && (
-               <div className="text-center text-body text-danger mt-2">
-                 Please remove unavailable, changed or price-changed items to proceed.
-               </div>
+              <div className="text-center text-body text-danger mt-1">
+                Please remove unavailable, changed or price-changed items to proceed.
+              </div>
             )}
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 }

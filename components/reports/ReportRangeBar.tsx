@@ -240,6 +240,8 @@ export function ReportRangeBar({
           </div>
         )}
 
+        {!customOpen && <div className="hidden lg:block w-px h-14 bg-border shrink-0" aria-hidden="true" />}
+
         {/* Right: Granularity segmented options + Trend Arrow with Leaves */}
         <div className="flex flex-col gap-1.5 sm:items-end">
           <span className="sw-reports-section-label" aria-hidden="true">

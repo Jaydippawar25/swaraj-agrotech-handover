@@ -59,6 +59,7 @@ export default function CropScannerPage() {
   const [conditionLoading, setConditionLoading] = useState(false);
 
   const [showCropsList, setShowCropsList] = useState(false);
+  const [showTips, setShowTips] = useState(false);
   const [language, setLanguage] = useState<"en" | "mr">("en");
 
   // Fetch scanner config on mount
@@ -109,13 +110,11 @@ export default function CropScannerPage() {
     const check = checkImageFile(file);
     if (!check.ok) {
       if (check.reason === "too_large") {
-        setFileError("Image must be under 10 MB. (फोटो १० MB पेक्षा कमी असावा.)");
+        setFileError("Image must be under 10 MB.");
       } else if (check.reason === "heic") {
-        setFileError(
-          "Live iPhone HEIC photos are not directly supported. Please select a JPG or take a standard photo. (आयफोन HEIC फोटो चालत नाही. कृपया JPG फोटो निवडा.)"
-        );
+        setFileError("Live iPhone HEIC photos are not directly supported. Please select a JPG or take a standard photo.");
       } else {
-        setFileError("Please upload a JPG, PNG, or WebP photo. (कृपया JPG, PNG किंवा WebP स्वरूपात फोटो निवडा.)");
+        setFileError("Please upload a JPG, PNG, or WebP photo.");
       }
       setPreviewUrl(null);
       return;
@@ -231,9 +230,6 @@ export default function CropScannerPage() {
           <p className="text-body text-text-secondary max-w-md mx-auto m-0">
             Our diagnostic service is undergoing scheduled maintenance. Please check back shortly or contact support.
           </p>
-          <p className="text-meta text-text-muted m-0">
-            आमची स्कॅनर सेवा सध्या देखभालीसाठी बंद आहे. कृपया थोड्या वेळाने प्रयत्न करा.
-          </p>
         </Card>
       </div>
     );
@@ -243,150 +239,241 @@ export default function CropScannerPage() {
   const isHighConfidence = inferenceResult ? inferenceResult.topConfidenceBp >= 8000 : false;
 
   return (
-    <motion.div
-      variants={pageVariants}
-      initial="hidden"
-      animate="visible"
-      className="max-w-2xl mx-auto px-4 py-6 space-y-6"
-    >
-      <PageHeader
-        title="Crop Scanner"
-        description="Photograph a plant leaf to identify issues and get tailored remedies."
-      />
+    <div className="sw-scanner-page">
+      <div className="sw-scanner-top-glow" aria-hidden="true" />
 
-      {/* Advisory Banner (Permanent legal & agronomic disclaimer) */}
-      <Card className="p-4 bg-surface border border-warning/40 rounded-xl">
-        <div className="flex items-start gap-3">
-          <span className="text-warning text-xl shrink-0 leading-none mt-0.5" aria-hidden="true">
-            ⚠️
-          </span>
-          <div className="text-meta text-text-secondary space-y-1">
-            <p className="m-0 font-medium text-text">
+      <motion.div
+        variants={pageVariants}
+        initial="hidden"
+        animate="visible"
+        className="relative z-10 max-w-3xl mx-auto px-4 md:px-6 pt-7 pb-12 space-y-4"
+      >
+        {/* Centered Header */}
+        <header className="text-center pb-1">
+          <h1 className="sw-scanner-title">Crop Scanner</h1>
+          <p className="m-0 mt-1.5 text-body text-text-secondary">
+            Photograph a plant leaf to identify issues and get tailored remedies.
+          </p>
+        </header>
+
+        {/* Advisory Banner (Warm Amber Pill) */}
+        <div className="sw-scanner-advisory">
+          <div className="flex items-start gap-3">
+            <span className="text-warning shrink-0 mt-0.5" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 3 2 20h20L12 3Zm0 6c.55 0 1 .45 1 1v4a1 1 0 1 1-2 0v-4c0-.55.45-1 1-1Zm0 8a1.15 1.15 0 1 1 0 2.3A1.15 1.15 0 0 1 12 17Z" />
+              </svg>
+            </span>
+            <p className="m-0 text-meta text-text leading-relaxed">
               <strong>Advisory only:</strong> This AI scanner is a preliminary diagnostic aid. Always verify with an
               agronomist before applying major chemical treatments.
             </p>
-            <p className="m-0 text-text-muted">
-              <strong>केवळ मार्गदर्शनासाठी:</strong> हा AI स्कॅनर प्राथमिक मार्गदर्शनासाठी आहे. कोणतीही रासायनिक फवारणी
-              करण्यापूर्वी कृषी तज्ञांचा सल्ला अवश्य घ्या.
-            </p>
           </div>
         </div>
-      </Card>
 
-      {/* Supported Crops Collapsible Pill List */}
-      <Card className="p-4 border-border rounded-xl">
-        <button
-          type="button"
-          onClick={() => setShowCropsList((v) => !v)}
-          className="w-full flex items-center justify-between text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg py-1"
-          aria-expanded={showCropsList}
-        >
-          <div className="flex items-center gap-2">
-            <Badge variant="gold">
-              Beta
-            </Badge>
-            <span className="font-medium text-text text-body">
-              Supported crops (14 crops / १४ पिके)
+        {/* Supported Crops Collapsible Bar */}
+        <div className="sw-scanner-bar">
+          <button
+            type="button"
+            onClick={() => setShowCropsList((v) => !v)}
+            className="w-full flex items-center justify-between text-left border-none bg-transparent p-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+            aria-expanded={showCropsList}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="sw-scanner-beta-badge shrink-0">Beta</span>
+              <span className="font-semibold text-text text-label sm:text-body truncate">
+                Supported crops (14 crops)
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-meta font-medium text-text-secondary shrink-0 ml-2">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`transition-transform duration-150 ${showCropsList ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+              <span>{showCropsList ? "Hide" : "Show list"}</span>
             </span>
-          </div>
-          <span className="text-text-muted text-sm">{showCropsList ? "▲ Hide" : "▼ Show list"}</span>
-        </button>
+          </button>
 
-        {showCropsList && (
-          <div className="mt-4 pt-3 border-t border-border grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {Object.entries(CROPS_META).map(([key, meta]) => (
-              <div
-                key={key}
-                className="flex items-center gap-2 p-2 rounded-lg bg-surface-muted text-meta text-text"
-              >
-                <span>{meta.icon}</span>
-                <span className="font-medium">{meta.en}</span>
-                <span className="text-text-muted text-xs">({meta.mr})</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      {/* Hidden file inputs */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={(e) => {
-          if (e.target.files && e.target.files[0]) handleFileSelect(e.target.files[0]);
-        }}
-      />
-      <input
-        ref={galleryInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          if (e.target.files && e.target.files[0]) handleFileSelect(e.target.files[0]);
-        }}
-      />
-
-      {/* Step 1: Capture or Upload (when no preview) */}
-      {!previewUrl && (
-        <div
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-          className="rounded-2xl"
-        >
-          <Card className="p-8 border-2 border-dashed border-border rounded-2xl text-center space-y-4 hover:border-primary/50 transition-colors">
-            <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center text-primary text-3xl">
-              📷
+          {showCropsList && (
+            <div className="mt-4 pt-3 border-t border-border grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {Object.entries(CROPS_META).map(([key, meta]) => (
+                <div
+                  key={key}
+                  className="flex items-center gap-2 p-2 rounded-lg bg-surface-muted text-meta text-text"
+                >
+                  <span>{meta.icon}</span>
+                  <span className="font-medium">{meta.en}</span>
+                </div>
+              ))}
             </div>
-            <div>
-              <h3 className="text-heading font-medium text-text m-0">Take or upload a leaf photo</h3>
-              <p className="text-meta text-text-secondary mt-1 m-0">
-                Drag and drop an image here, or select an option below
-              </p>
-            </div>
-
-            {fileError && (
-              <div
-                role="alert"
-                className="p-3 bg-danger/10 text-danger text-meta rounded-xl border border-danger/30 text-left"
-              >
-                {fileError}
-              </div>
-            )}
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-              <Button
-                variant="primary"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full sm:w-auto min-h-12 px-6"
-              >
-                Take leaf photo
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => galleryInputRef.current?.click()}
-                className="w-full sm:w-auto min-h-12 px-6"
-              >
-                Choose from gallery
-              </Button>
-            </div>
-
-            {/* Photo Tips */}
-            <div className="pt-6 border-t border-border text-left">
-              <h4 className="text-meta font-semibold text-text uppercase tracking-wider mb-2">
-                Tips for an accurate diagnosis
-              </h4>
-              <ul className="text-meta text-text-secondary space-y-1.5 pl-4 list-disc">
-                <li>Focus closely on a single infected or healthy leaf.</li>
-                <li>Ensure natural daylight without deep shadows or glare.</li>
-                <li>Avoid capturing soil, weeds, or multiple overlapping leaves.</li>
-              </ul>
-            </div>
-          </Card>
+          )}
         </div>
-      )}
+
+        {/* Hidden file inputs */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files && e.target.files[0]) handleFileSelect(e.target.files[0]);
+          }}
+        />
+        <input
+          ref={galleryInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files && e.target.files[0]) handleFileSelect(e.target.files[0]);
+          }}
+        />
+
+        {/* Step 1: Capture or Upload (when no preview) */}
+        {!previewUrl && (
+          <>
+            <div onDrop={handleDrop} onDragOver={handleDragOver}>
+              <div className="sw-scanner-dropzone space-y-4">
+                <div className="sw-scanner-cam-circle" aria-hidden="true">
+                  <svg
+                    width="26"
+                    height="26"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+                    <circle cx="12" cy="13" r="3.5" />
+                  </svg>
+                </div>
+
+                <div>
+                  <h2 className="font-sans text-heading font-bold text-text m-0">
+                    Take or upload a leaf photo
+                  </h2>
+                  <p className="text-meta text-text-secondary mt-1 m-0">
+                    Drag and drop an image here, or select an option below
+                  </p>
+                </div>
+
+                {fileError && (
+                  <div
+                    role="alert"
+                    className="p-3 bg-danger/10 text-danger text-meta rounded-xl border border-danger/30 text-left"
+                  >
+                    {fileError}
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="sw-scanner-btn-primary w-full sm:w-auto"
+                  >
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+                      <circle cx="12" cy="13" r="3" />
+                    </svg>
+                    <span>Take leaf photo</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => galleryInputRef.current?.click()}
+                    className="sw-scanner-btn-outline w-full sm:w-auto"
+                  >
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="text-primary"
+                      aria-hidden="true"
+                    >
+                      <rect x="3" y="4" width="18" height="16" rx="2" />
+                      <circle cx="8.5" cy="9.5" r="1.5" />
+                      <path d="m21 15-5-5L5 20" />
+                    </svg>
+                    <span>Choose from gallery</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Collapsible Tips for an accurate diagnosis */}
+            <div className="sw-scanner-tips-card">
+              <button
+                type="button"
+                onClick={() => setShowTips((v) => !v)}
+                className="w-full flex items-center justify-between text-left border-none bg-transparent p-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+                aria-expanded={showTips}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-primary shrink-0" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+                      <path d="M9 18h6M10 22h4" />
+                    </svg>
+                  </span>
+                  <span className="font-semibold text-text text-label sm:text-body">
+                    Tips for an accurate diagnosis
+                  </span>
+                </div>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={`text-text-secondary shrink-0 transition-transform duration-150 ${showTips ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+
+              {showTips && (
+                <ul className="text-meta text-text-secondary space-y-1.5 pl-6 mt-3 mb-0 list-disc border-t border-border/70 pt-3">
+                  <li>Focus closely on a single infected or healthy leaf.</li>
+                  <li>Ensure natural daylight without deep shadows or glare.</li>
+                  <li>Avoid capturing soil, weeds, or multiple overlapping leaves.</li>
+                </ul>
+              )}
+            </div>
+          </>
+        )}
 
       {/* Step 2: Image Preview & Trigger Diagnosis */}
       {previewUrl && !inferenceResult && (
@@ -425,9 +512,6 @@ export default function CropScannerPage() {
               <h4 className="font-medium text-text m-0">Analyzing leaf on device...</h4>
               <p className="text-meta text-text-secondary m-0">
                 Complete privacy: your photo never leaves your phone.
-              </p>
-              <p className="text-xs text-text-muted m-0">
-                आपल्या मोबाईलवर फोटो तपासत आहे... संपूर्ण गोपनीयता.
               </p>
             </div>
           ) : (
@@ -600,7 +684,6 @@ export default function CropScannerPage() {
                 </span>
                 <div>
                   <h3 className="text-heading font-medium text-text m-0">Not sure — contact an expert</h3>
-                  <p className="text-meta text-text-muted mt-0.5 m-0">खात्रीशीर निदान नाही — तज्ञांशी संपर्क साधा</p>
                 </div>
               </div>
 
@@ -643,7 +726,6 @@ export default function CropScannerPage() {
               </div>
               <div>
                 <h3 className="text-heading font-medium text-text m-0">Unrecognized leaf or image</h3>
-                <p className="text-meta text-text-muted mt-0.5 m-0">अनोळखी पान किंवा फोटो</p>
               </div>
 
               <p className="text-body text-text-secondary max-w-md mx-auto m-0">
@@ -659,5 +741,6 @@ export default function CropScannerPage() {
         </motion.div>
       )}
     </motion.div>
+    </div>
   );
 }

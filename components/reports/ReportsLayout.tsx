@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AdminUserMenu } from "@/components/layout/AdminUserMenu";
 
 /**
@@ -43,6 +44,8 @@ export function ReportsLayout({
   liveMessage: string;
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const showCustomHeader = pathname?.startsWith("/admin") || pathname === "/reports";
   const [generated, setGenerated] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -53,10 +56,11 @@ export function ReportsLayout({
   }, []);
 
   return (
-    <div data-report-page className="sw-reports-root px-4 sm:px-7 pt-2">
+    <div data-report-page className={`sw-reports-root ${showCustomHeader ? "px-4 sm:px-7 pt-2" : ""}`}>
       {/* Top Atmospheric Sky & Light Gradient */}
       <div className="sw-reports-hero-bg print:hidden" />
 
+      <div className={showCustomHeader ? "" : "max-w-290 mx-auto px-4 md:px-[clamp(16px,3vw,32px)] pt-5 relative z-10"}>
       {/* Floating leaves in the sky matching reference image */}
       <div className="sw-reports-floating-leaf-1 hidden sm:block">
         <svg width="34" height="26" viewBox="0 0 34 26" fill="currentColor">
@@ -69,7 +73,8 @@ export function ReportsLayout({
         </svg>
       </div>
 
-      {/* ── TOP HEADER (Brand, Version, Search, Cart, Bell, Super Admin) ── */}
+      {/* ── TOP HEADER (Admin Reports only — client pages use AppShell TopBar) ── */}
+      {showCustomHeader && (
       <header className="sw-reports-topbar print:hidden relative z-40">
         <div className="flex flex-wrap md:flex-nowrap items-center gap-2.5 md:gap-3 flex-1 min-w-0">
           <div className="flex items-center gap-2.5 shrink-0">
@@ -190,12 +195,25 @@ export function ReportsLayout({
           <AdminUserMenu variant="reports" />
         </div>
       </header>
+      )}
 
-      {/* ── HERO BANNER (Fraunces Title + Tractor Meadow on Right) ── */}
+      {/* ── HERO BANNER (Title Badge + Tractor Meadow on Right) ── */}
       <div className="sw-reports-hero-banner print:hidden">
-        <div className="relative z-10 min-w-0">
-          <h1 className="sw-reports-title">{title}</h1>
-          <p className="sw-reports-subtitle">{description}</p>
+        <div className="relative z-10 min-w-0 flex items-start gap-4">
+          {!showCustomHeader && (
+            <div className="sw-wallet-hero-icon mt-0.5" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="4" y="13" width="4" height="8" rx="1" />
+                <rect x="10" y="9" width="4" height="12" rx="1" />
+                <rect x="16" y="4" width="4" height="17" rx="1" />
+              </svg>
+            </div>
+          )}
+          <div className="min-w-0">
+            <h1 className="sw-reports-title">{title}</h1>
+            <p className="sw-reports-subtitle">{description}</p>
+            {!showCustomHeader && <div className="sw-products-accent-bar" aria-hidden="true" />}
+          </div>
         </div>
 
         {/* Right Agricultural Modern Tractor in Sunlit Farmland */}
@@ -256,24 +274,7 @@ export function ReportsLayout({
 
       {/* Main Content Sections (Summary, Sales, Fulfilment, Network, Products, etc.) */}
       <div className="flex flex-col gap-6 relative z-10">{children}</div>
-
-      {/* Bottom rolling landscape wave matching reference mockup */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/reports-bottom-wave.png"
-        alt=""
-        aria-hidden="true"
-        className="sw-reports-bottom-wave select-none"
-      />
-
-      {/* Bottom-left Fresh Tea Leaves matching reference mockup */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/reports-bottom-leaves.png"
-        alt=""
-        aria-hidden="true"
-        className="sw-reports-bottom-leaves select-none"
-      />
+      </div>
     </div>
   );
 }

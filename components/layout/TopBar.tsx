@@ -91,10 +91,25 @@ export function TopBar() {
   }
 
   return (
-    <header className="flex items-center gap-4 h-15 px-4 md:px-[clamp(16px,3vw,32px)] glass border-x-0 border-t-0 relative z-40">
-      <span className="m-0 text-title tracking-[-0.01em] text-text font-display font-semibold">Swaraj Agrotech</span>
+    <header className="flex items-center gap-4 h-15 px-4 md:px-[clamp(16px,3vw,32px)] sw-topbar-surface border-b border-border relative z-40">
+      <Link href="/" className="flex items-center gap-2 no-underline shrink-0 group">
+        <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-primary-soft text-primary shrink-0" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path
+              d="M12 20V11M12 11C12 6.8 8.7 4 4 4.5C4.2 9.1 7.2 12.2 12 11ZM12 13C12 8.8 15.3 6 20 6.5C19.8 11.1 16.8 14.2 12 13Z"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+        <span className="m-0 text-title tracking-[-0.01em] text-text font-display font-semibold whitespace-nowrap">
+          Swaraj Agrotech
+        </span>
+      </Link>
       {process.env.NEXT_PUBLIC_APP_VERSION && (
-        <span className="inline-flex items-center h-5.5 px-2 rounded-full border border-border text-meta text-text-muted">
+        <span className="inline-flex items-center h-5.5 px-2 rounded-full border border-border text-meta text-text-muted shrink-0">
           v{process.env.NEXT_PUBLIC_APP_VERSION}
         </span>
       )}

@@ -111,21 +111,21 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         </div>
       )}
 
-      {/* Scrollable Navigation Menu Items */}
-      <div className="flex-1 min-h-0 overflow-y-auto sw-scroll flex flex-col gap-1 pr-0.5 relative z-10">
+      {/* Scrollable Navigation Menu Items (scrollbar visually hidden) */}
+      <div className="flex-1 min-h-0 overflow-y-auto sw-scroll sw-sidebar-scroll flex flex-col gap-0.5 pr-0.5 relative z-10">
         {groups.map((group, index) => (
           <React.Fragment key={group.group || `group-${index}`}>
             {group.group && (
               <>
-                <div className={`mt-3 mb-1 px-3 ${collapsed ? "hidden" : "block"} shrink-0`}>
+                <div className={`mt-2 mb-0.5 px-3 ${collapsed ? "hidden" : "block"} shrink-0`}>
                   <span className="sw-sidebar-section-heading">
                     {t(group.group)}
                   </span>
                 </div>
-                {collapsed && <div className="h-px bg-sidebar-border mx-2 mt-3 mb-2 shrink-0" aria-hidden="true" />}
+                {collapsed && <div className="h-px bg-sidebar-border mx-2 mt-2 mb-1.5 shrink-0" aria-hidden="true" />}
               </>
             )}
-            <div className="flex flex-col gap-1 shrink-0">{group.items.map(renderItem)}</div>
+            <div className="flex flex-col gap-0.5 shrink-0">{group.items.map(renderItem)}</div>
           </React.Fragment>
         ))}
       </div>

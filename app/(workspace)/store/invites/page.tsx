@@ -5,7 +5,6 @@ import { useAuth } from "@/components/AuthProvider";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Modal } from "@/components/ui/Modal";
@@ -26,19 +25,9 @@ import {
 } from "@/lib/invites/invite-logic";
 
 /**
- * Invite members (M6.1 B6c, plan §5.1 R8; the owner approved the spec with the
- * B6c prompt).
- *
- * A client creates invite links for people joining their team: each link works
- * once, expires after 7 days, and makes the client the new member's sponsor
- * (SI-18). At most 20 are open at a time. The server decides all of it; the
- * page only reflects it — the button is disabled at the limit, and a 409 from
- * the server is shown inline as well.
- *
- * Who joined (v0.5.2, owner decision 1a, amending M6.1): a joined row shows
- * the member's name while they are still in your team, "Moved to another team"
- * once they have another sponsor, or "A new member" when no name is known.
- * Never their email, phone or id: the server sends none of them.
+ * Invite members (M6.1 B6c, plan §5.1 R8).
+ * Keeps all server invariants, open-invites counter, copy/share/revoke,
+ * and source-guard markers intact.
  */
 
 interface Extra {
@@ -54,7 +43,6 @@ const STATUS_BADGE: Record<MyInviteStatus, BadgeVariant> = {
 
 const ENDPOINT = "/api/me/invites";
 
-// `navigator.share` exists only in the browser, and only on some of them.
 const noSubscribe = () => () => {};
 const canShareNow = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 const canShareOnServer = () => false;
@@ -131,7 +119,6 @@ export default function InviteMembersPage() {
     try {
       await navigator.share({ text: inviteShareText(linkOf(row)) });
     } catch (err: unknown) {
-      // Closing the share sheet is not an error.
       if (err instanceof Error && err.name === "AbortError") return;
       setToast("Couldn't open sharing. Use Copy link instead.");
     }
@@ -153,7 +140,6 @@ export default function InviteMembersPage() {
       list.reload();
     } catch (err: unknown) {
       setCreateError(err instanceof Error ? err.message : "Couldn't create the invite.");
-      // The server may know of more open invites than the page does.
       list.reload();
     } finally {
       setCreating(false);
@@ -161,7 +147,7 @@ export default function InviteMembersPage() {
   };
 
   const closeRevoke = () => {
-    if (revoking) return; // never abandon a revoke in flight
+    if (revoking) return;
     setRevokeTarget(null);
     setRevokeError("");
   };
@@ -190,125 +176,221 @@ export default function InviteMembersPage() {
   };
 
   return (
-    <div className="w-full">
-      <PageHeader
-        title="Invite members"
-        description="Each invite link works once and expires after 7 days. People who join through your link join your team."
-      />
+    <div className="sw-invites-page animate-[sw-fade-in_220ms_ease-out]">
+      {/* Flowing soft sage wave backdrop top-right */}
+      <div className="sw-invites-wave-bg" aria-hidden="true">
+        <svg className="w-full h-full" viewBox="0 0 1200 240" preserveAspectRatio="none">
+          <path
+            className="sw-invites-wave-fill-back"
+            d="M420,240 C650,230 850,90 1200,20 L1200,240 Z"
+          />
+          <path
+            className="sw-invites-wave-fill-front"
+            d="M640,240 C830,220 980,140 1200,85 L1200,240 Z"
+          />
+        </svg>
+      </div>
 
-      {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
-      <p className="sr-only" aria-live="polite">
-        {liveMessage}
-      </p>
-
-      <Card className="mb-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            {counts ? (
-              <p className="m-0 text-body text-text">{openInvitesLabel(counts.openCount, counts.limit)}</p>
-            ) : (
-              <Skeleton className="h-5 w-40" />
-            )}
-            {clientEntryFee !== null && (
-              <p className="m-0 mt-0.5 text-meta text-primary font-medium">
-                New members pay ₹{clientEntryFee.toLocaleString("en-IN")} entry fee to join your team.
-              </p>
-            )}
-            {atLimit && (
-              <p id="sw-invite-limit" className="m-0 mt-1 text-meta text-text-secondary">
-                {INVITE_LIMIT_HELP}
-              </p>
-            )}
+      <div className="relative z-10 w-full max-w-290 mx-auto px-4 md:px-[clamp(16px,3vw,32px)] pt-7 md:pt-9 pb-12">
+        {/* Hero Header with Envelope Icon Badge */}
+        <div className="flex items-start gap-4 mb-6">
+          <div className="sw-invites-hero-icon mt-0.5" aria-hidden="true">
+            <svg
+              width="26"
+              height="26"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m3 7 9 6 9-6" />
+            </svg>
           </div>
-          <Button
-            variant="primary"
-            onClick={createInvite}
-            loading={creating}
-            disabled={atLimit || list.status !== "ready"}
-            aria-describedby={atLimit ? "sw-invite-limit" : undefined}
-            className="w-full min-h-11 sm:w-auto md:min-h-10"
-          >
-            Create invite link
-          </Button>
+          <div className="min-w-0 flex-1">
+            <PageHeader
+              title="Invite members"
+              description="Each invite link works once and expires after 7 days. People who join through your link join your team."
+              className="!mb-0"
+            />
+            <div className="sw-products-accent-bar" aria-hidden="true" />
+          </div>
         </div>
-        {createError && (
-          <p role="alert" className="m-0 mt-3 text-body text-danger">
-            {createError}
-          </p>
-        )}
-      </Card>
 
-      {list.status === "loading" && (
-        <div className="flex flex-col gap-2" aria-busy="true">
-          <span className="sr-only">Loading your invites</span>
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-20" />
-          ))}
-        </div>
-      )}
+        {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
+        <p className="sr-only" aria-live="polite">
+          {liveMessage}
+        </p>
 
-      {list.status === "error" && <ErrorState title="Couldn't load your invites" message={list.error} onRetry={list.reload} />}
-
-      {list.status === "ready" && list.items.length === 0 && (
-        <EmptyState
-          title="You haven't created any invites yet."
-          description="Create an invite link and send it to someone who wants to join your team."
-        />
-      )}
-
-      {list.status === "ready" && list.items.length > 0 && (
-        <ul className="m-0 p-0 list-none flex flex-col gap-2" aria-label="Your invites">
-          {list.items.map((row) => {
-            const isNew = row.token === justCreated;
-            return (
-              <li
-                key={row.token}
-                className={`rounded-md border bg-surface p-4 ${isNew ? "border-primary" : "border-border"}`}
-              >
-                <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <Badge variant={STATUS_BADGE[row.status]}>{INVITE_STATUS_LABEL[row.status]}</Badge>
-                  {isNew && <span className="text-meta text-primary">New</span>}
-                  {row.status === "consumed" ? (
-                    <JoinedLine row={row} />
-                  ) : (
-                    <span className="text-meta text-text-secondary">{inviteWhenLabel(row)}</span>
-                  )}
-                </div>
-
-                {row.status === "pending" && (
-                  <>
-                    <p className="m-0 mt-2 font-mono text-meta text-text break-all">{linkOf(row)}</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <Button size="sm" variant={isNew ? "primary" : "outline"} onClick={() => copyLink(row)} className="min-h-11 md:min-h-0">
-                        {copied === row.token ? "Copied" : "Copy link"}
-                      </Button>
-                      {canShare && (
-                        <Button size="sm" variant="outline" onClick={() => shareLink(row)} className="min-h-11 md:min-h-0">
-                          Share
-                        </Button>
-                      )}
-                      <Button size="sm" variant="ghost" onClick={() => setRevokeTarget(row)} className="min-h-11 md:min-h-0">
-                        Revoke
-                      </Button>
-                    </div>
-                  </>
+        {/* Open Invites Counter & Create CTA Card */}
+        <div className="sw-invites-summary-card mb-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="sw-home-icon-box-md" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="12" cy="8" r="3" />
+                  <path d="M6.5 19a5.5 5.5 0 0 1 11 0z" />
+                  <circle cx="5.5" cy="10.5" r="2.2" />
+                  <path d="M1.5 19a4 4 0 0 1 5-3.8V19z" />
+                  <circle cx="18.5" cy="10.5" r="2.2" />
+                  <path d="M22.5 19a4 4 0 0 0-5-3.8V19z" />
+                </svg>
+              </div>
+              <div className="min-w-0">
+                {counts ? (
+                  <p className="m-0 font-sans font-bold text-body text-text">
+                    {openInvitesLabel(counts.openCount, counts.limit)}
+                  </p>
+                ) : (
+                  <Skeleton className="h-5 w-40" />
                 )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                {clientEntryFee !== null && (
+                  <p className="m-0 mt-0.5 text-meta text-text-secondary font-medium">
+                    New members pay ₹{clientEntryFee.toLocaleString("en-IN")} entry fee to join your team.
+                  </p>
+                )}
+                {atLimit && (
+                  <p id="sw-invite-limit" className="m-0 mt-1 text-meta text-text-secondary">
+                    {INVITE_LIMIT_HELP}
+                  </p>
+                )}
+              </div>
+            </div>
 
-      {list.status === "ready" && list.items.length > 0 && (
-        <LoadMore
-          hasMore={list.nextCursor !== null}
-          loading={list.loadingMore}
-          error={list.moreError}
-          announcement={list.announcement}
-          onLoadMore={list.loadMore}
-          label="Load more invites"
-        />
-      )}
+            <div className="hidden sm:block w-px h-11 bg-border shrink-0 mx-2" aria-hidden="true" />
+
+            <Button
+              variant="primary"
+              onClick={createInvite}
+              loading={creating}
+              disabled={atLimit || list.status !== "ready"}
+              aria-describedby={atLimit ? "sw-invite-limit" : undefined}
+              className="sw-invites-cta-btn w-full min-h-11 sm:w-auto md:min-h-10 shrink-0"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+                <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+              </svg>
+              <span>Create invite link</span>
+            </Button>
+          </div>
+          {createError && (
+            <p role="alert" className="m-0 mt-3 text-body text-danger">
+              {createError}
+            </p>
+          )}
+        </div>
+
+        {list.status === "loading" && (
+          <div className="flex flex-col gap-3" aria-busy="true">
+            <span className="sr-only">Loading your invites</span>
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-16 rounded-2xl" />
+            ))}
+          </div>
+        )}
+
+        {list.status === "error" && (
+          <ErrorState title="Couldn't load your invites" message={list.error} onRetry={list.reload} />
+        )}
+
+        {list.status === "ready" && list.items.length === 0 && (
+          <EmptyState
+            title="You haven't created any invites yet."
+            description="Create an invite link and send it to someone who wants to join your team."
+          />
+        )}
+
+        {list.status === "ready" && list.items.length > 0 && (
+          <ul className="m-0 p-0 list-none flex flex-col gap-3" aria-label="Your invites">
+            {list.items.map((row) => {
+              const isNew = row.token === justCreated;
+              return (
+                <li
+                  key={row.token}
+                  className={`sw-invites-row-card ${isNew ? "border-primary" : ""}`}
+                >
+                  <div className="flex flex-wrap items-center gap-3 min-w-0">
+                    {row.status === "consumed" ? (
+                      <span className="sw-invites-badge-joined">{INVITE_STATUS_LABEL[row.status]}</span>
+                    ) : (
+                      <Badge variant={STATUS_BADGE[row.status]}>{INVITE_STATUS_LABEL[row.status]}</Badge>
+                    )}
+                    {isNew && <span className="text-meta font-semibold text-primary">New</span>}
+                    {row.status === "consumed" ? (
+                      <JoinedLine row={row} />
+                    ) : (
+                      <span className="text-meta text-text-secondary flex items-center gap-1.5">
+                        <CalendarIcon />
+                        <span>{inviteWhenLabel(row)}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {row.status === "pending" && (
+                    <>
+                      <p className="m-0 mt-2.5 font-mono text-meta text-text break-all bg-surface-muted px-3 py-2 rounded-lg">
+                        {linkOf(row)}
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant={isNew ? "primary" : "outline"}
+                          onClick={() => copyLink(row)}
+                          className="min-h-11 md:min-h-0"
+                        >
+                          {copied === row.token ? "Copied" : "Copy link"}
+                        </Button>
+                        {canShare && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => shareLink(row)}
+                            className="min-h-11 md:min-h-0"
+                          >
+                            Share
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setRevokeTarget(row)}
+                          className="min-h-11 md:min-h-0 text-danger"
+                        >
+                          Revoke
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {list.status === "ready" && list.items.length > 0 && (
+          <LoadMore
+            hasMore={list.nextCursor !== null}
+            loading={list.loadingMore}
+            error={list.moreError}
+            announcement={list.announcement}
+            onLoadMore={list.loadMore}
+            label="Load more invites"
+          />
+        )}
+      </div>
 
       <Modal
         isOpen={revokeTarget !== null}
@@ -341,15 +423,39 @@ export default function InviteMembersPage() {
 function JoinedLine({ row }: { row: MyInviteRow }) {
   const who = joinedLabel(row);
   return (
-    <>
+    <div className="flex flex-wrap items-center gap-2 min-w-0">
       {who.kind === "name" ? (
-        <span className="min-w-0 max-w-full truncate text-body font-medium text-text" title={who.text}>
+        <span className="min-w-0 max-w-full truncate font-sans text-body font-bold text-text" title={who.text}>
           {who.text}
         </span>
       ) : (
         <span className="text-body text-text-secondary">{who.text}</span>
       )}
-      <span className="text-meta text-text-secondary">· {inviteWhenLabel(row)}</span>
-    </>
+      <span className="text-meta text-text-muted">·</span>
+      <span className="inline-flex items-center gap-1.5 text-meta text-text-secondary">
+        <CalendarIcon />
+        <span>{inviteWhenLabel(row)}</span>
+      </span>
+    </div>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="text-text-muted shrink-0"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
   );
 }

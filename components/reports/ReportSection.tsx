@@ -117,7 +117,7 @@ export function ReportSection<T>({
   const data = state.data;
   const ready = data !== null && (state.status === "ready" || state.status === "rangeError");
   const empty = ready && isEmpty(data as T);
-  const toolbarDisabled = !ready || empty || state.refreshing;
+  const toolbarDisabled = !ready || state.refreshing;
 
   let content: React.ReactNode;
   if (state.status === "loading" && data === null) {
@@ -150,12 +150,20 @@ export function ReportSection<T>({
     content = (
       <p className="m-0 py-6 text-body text-text-secondary">Choose a valid period above to load this section.</p>
     );
-  } else if (empty) {
+  } else if (empty && !(asTable && table)) {
     content = (
       <>
         {body?.(data as T)}
         <EmptyState title={emptyText} />
       </>
+    );
+  } else if (empty && asTable && table) {
+    const d = data as T;
+    content = (
+      <div className="flex flex-col gap-5">
+        {body?.(d)}
+        {table(d)}
+      </div>
     );
   } else {
     const d = data as T;

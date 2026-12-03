@@ -45,7 +45,7 @@ export function ExportCsvButton<T>({
     <button
       type="button"
       onClick={onExport}
-      disabled={disabled || rows.length === 0}
+      disabled={disabled}
       aria-label={`Export ${label} as CSV`}
       className="sw-reports-action-pill disabled:opacity-50 disabled:cursor-not-allowed print:hidden"
     >

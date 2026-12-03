@@ -23,6 +23,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const isAdminDashboard = pathname?.startsWith("/admin") || pathname === "/reports" || pathname === "/overview";
+  const isClientHome =
+    pathname === "/" ||
+    pathname === "/products" ||
+    pathname === "/cart" ||
+    pathname === "/orders" ||
+    pathname === "/scanner" ||
+    pathname === "/store/orders" ||
+    pathname === "/wallet" ||
+    pathname === "/store/commissions" ||
+    pathname === "/store/reports" ||
+    pathname === "/store/invites";
   const { user, profile, loading, signOut } = useAuth();
 
   const [collapsed, setCollapsed] = useState(false);
@@ -131,7 +142,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <MobileTopBar />
 
-        <main className={isAdminDashboard ? "flex-1 w-full min-w-0 pb-24 md:pb-6" : "flex-1 w-full min-w-0 max-w-290 mx-auto md:py-10 px-4 md:px-[clamp(16px,3vw,32px)] py-4 pb-24 md:pb-30"}>
+        <main
+          className={
+            isAdminDashboard
+              ? "flex-1 w-full min-w-0 pb-24 md:pb-6"
+              : isClientHome
+              ? "flex-1 w-full min-w-0 pb-24 md:pb-6"
+              : "flex-1 w-full min-w-0 max-w-290 mx-auto md:py-10 px-4 md:px-[clamp(16px,3vw,32px)] py-4 pb-24 md:pb-30"
+          }
+        >
           {children}
         </main>
 
