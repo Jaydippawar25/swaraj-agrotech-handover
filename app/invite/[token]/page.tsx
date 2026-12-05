@@ -279,7 +279,7 @@ export default function InviteLandingPage() {
 
     try {
       await signInWithEmailAndPassword(auth, loginEmail, loginPassword);
-      router.push("/");
+      router.push("/dashboard");
     } catch (err: unknown) {
       setLoginLoading(false);
       const code = (err as { code?: string }).code;
@@ -1230,7 +1230,7 @@ export default function InviteLandingPage() {
                     <Button
                       type="button"
                       variant="primary"
-                      onClick={() => window.location.assign("/")}
+                      onClick={() => router.push("/dashboard")}
                       className="w-full max-w-md h-12 text-base font-semibold shadow-md"
                     >
                       {t("Continue to Your Dashboard")} →

@@ -27,8 +27,9 @@ export default function LoginPage() {
 
     if (user) {
       if (profile) {
-        // We have a fully validated user + profile
-        router.replace("/");
+        // We have a fully validated user + profile — send directly to their dashboard
+        const isSuperadmin = Array.isArray(profile.roles) && profile.roles.includes("superadmin");
+        router.replace(isSuperadmin ? "/admin" : "/dashboard");
       } else {
         // Authenticated, but no profile was found or permissions denied
         signOut().then(() => {
