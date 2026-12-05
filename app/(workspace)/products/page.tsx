@@ -9,19 +9,20 @@ import { ProductCard } from "@/components/ProductCard";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Card } from "@/components/ui/Card";
 import { useLanguage } from "@/components/LanguageProvider";
+import { PublicLayout } from "@/components/landing/PublicLayout";
+import { PublicProductsPage } from "@/components/landing/PublicProductsPage";
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const [error, setError] = useState("");
   const { t } = useLanguage();
 
   useEffect(() => {
     if (authLoading) return;
 
-    if (!user) {
-      // Optional: handle unauthenticated state if needed, or just let it redirect
+    if (!user || !profile) {
       return;
     }
 
@@ -58,7 +59,15 @@ export default function ProductsPage() {
     );
 
     return () => unsubscribe();
-  }, [user, authLoading]);
+  }, [user, profile, authLoading]);
+
+  if (!user || !profile) {
+    return (
+      <PublicLayout>
+        <PublicProductsPage />
+      </PublicLayout>
+    );
+  }
 
   return (
     <div className="sw-products-page animate-[sw-fade-in_220ms_ease-out]">

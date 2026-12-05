@@ -57,7 +57,7 @@ export function MobileTopBar() {
   return (
     <header className="md:hidden flex items-center gap-2.5 h-14 px-4 border-b border-border bg-surface sticky top-0 z-40">
       <Link
-        href={active === "admin" ? "/admin" : "/"}
+        href={active === "admin" ? "/admin" : "/dashboard"}
         aria-label="Home"
         className="inline-flex items-center justify-center w-8 h-8 rounded-full overflow-hidden border border-border bg-surface shrink-0 p-0.5"
       >

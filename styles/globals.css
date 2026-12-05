@@ -7225,3 +7225,50 @@ body:has(.sw-admin-products-root),
   background-color: var(--primary-soft);
   color: var(--primary);
 }
+
+/* ── Public Marketing / Landing Website Animations ─────────────────────────── */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5s ease-in-out infinite;
+}
+
+@keyframes fadeUpReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-card-reveal {
+  animation: fadeUpReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardShineSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.group:hover .animate-card-shine {
+  animation: cardShineSweep 0.85s ease-out;
+}
+
+.leaf-grid-bg {
+  background-image: radial-gradient(rgba(22, 163, 74, 0.08) 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
+}

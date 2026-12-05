@@ -45,7 +45,7 @@ export interface NavGroup {
 
 /** Client workspace navigation (plan §4.1). */
 export const CLIENT_NAV: NavItem[] = [
-  { href: "/", label: "Home", title: "Home", group: "", exact: true, mobileTab: true },
+  { href: "/dashboard", label: "Home", title: "Home", group: "", exact: true, mobileTab: true },
 
   { href: "/products", label: "Products", title: "Products", group: "Shop", mobileTab: true, tabLabel: "Shop" },
   { href: "/cart", label: "Cart", title: "Cart", group: "Shop" },
@@ -152,6 +152,7 @@ export const ADMIN_NAV: NavItem[] = [
  * `client` role is redirected away from these (UX only — see the note above).
  */
 export const CLIENT_PATH_PREFIXES = [
+  "/dashboard",
   "/store",
   "/wallet",
   "/cart",
@@ -177,7 +178,7 @@ export const SHARED_PATHS = ["/settings"] as const;
 
 /** Where each workspace lands. */
 export const WORKSPACE_HOME: Record<Workspace, string> = {
-  client: "/",
+  client: "/dashboard",
   admin: "/admin",
 };
 
@@ -191,7 +192,7 @@ function hasRole(roles: readonly string[] | undefined, role: Role): boolean {
 }
 
 function isAdminCapable(roles: readonly string[] | undefined): boolean {
-  return hasRole(roles, "admin") || hasRole(roles, "superadmin");
+  return hasRole(roles, "superadmin");
 }
 
 /** Workspaces this user may enter, in display order (Admin first). */

@@ -20,11 +20,14 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   const { active, isSuperadmin, canSwitch } = useWorkspace();
   const { t } = useLanguage();
 
-  const effectiveRoles = profile?.roles ?? (pathname.startsWith("/admin") ? ["superadmin", "admin"] : undefined);
-  const effectiveActive = active === "admin" || pathname.startsWith("/admin") ? "admin" : active;
+  const effectiveRoles = profile?.roles ?? (pathname.startsWith("/admin") ? ["superadmin"] : undefined);
+  const effectiveActive =
+    active === "admin" || (pathname.startsWith("/admin") && (!profile || isSuperadmin))
+      ? "admin"
+      : active;
   const groups = navFor(effectiveActive, effectiveRoles);
 
-  const workspaceName = effectiveActive === "admin" ? (isSuperadmin || !profile ? t("Superadmin") : t("Special Admin")) : t("Client");
+  const workspaceName = effectiveActive === "admin" ? t("Superadmin") : t("Client");
 
   const renderItem = (item: NavItem) => {
     const isActive = isNavItemActive(item, pathname);

@@ -23,8 +23,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const isAdminDashboard = pathname?.startsWith("/admin") || pathname === "/reports" || pathname === "/overview";
+  const isPublicLandingRoute = pathname === "/products";
   const isClientHome =
-    pathname === "/" ||
+    pathname === "/dashboard" ||
     pathname === "/products" ||
     pathname === "/cart" ||
     pathname === "/orders" ||
@@ -42,17 +43,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!loading) {
       if (!user) {
-        if (!isAdminDashboard) router.replace("/login");
+        if (!isAdminDashboard && !isPublicLandingRoute) router.replace("/login");
       } else if (!profile) {
-        if (!isAdminDashboard) {
+        if (!isAdminDashboard && !isPublicLandingRoute) {
           signOut();
           router.replace("/login?profile=missing");
         }
       }
     }
-  }, [user, profile, loading, router, signOut, isAdminDashboard]);
+  }, [user, profile, loading, router, signOut, isAdminDashboard, isPublicLandingRoute]);
 
-  if (loading && !isAdminDashboard) {
+  if (loading && !isAdminDashboard && !isPublicLandingRoute) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-bg">
         <div
@@ -65,6 +66,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   if (!user || !profile) {
+    if (isPublicLandingRoute) {
+      return <>{children}</>;
+    }
     if (isAdminDashboard) {
       return (
         <div className="flex min-h-screen bg-[#F8F7E9] text-[#19241d] font-sans">

@@ -23,19 +23,14 @@ export function WorkspaceSwitch({
   idPrefix?: string;
   variant?: "default" | "sidebar";
 }) {
-  const { available, active, setActive, canSwitch, isSuperadmin } = useWorkspace();
+  const { available, active, setActive, canSwitch } = useWorkspace();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   if (!canSwitch) return null;
 
   const isSidebar = variant === "sidebar";
 
-  const getWorkspaceLabel = (ws: Workspace) => {
-    if (ws === "admin") {
-      return isSuperadmin ? "Admin" : "Special Admin";
-    }
-    return WORKSPACE_LABEL[ws];
-  };
+  const getWorkspaceLabel = (ws: Workspace) => WORKSPACE_LABEL[ws];
 
   const onKeyDown = (e: React.KeyboardEvent, index: number) => {
     let next: number | null = null;

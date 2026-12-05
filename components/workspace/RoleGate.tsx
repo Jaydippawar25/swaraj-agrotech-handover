@@ -30,17 +30,28 @@ export function RoleGate({
   const router = useRouter();
   const pathname = usePathname();
   const isAdminOverview = pathname?.startsWith("/admin") || pathname === "/reports" || pathname === "/overview";
+  const isPublicProducts = pathname === "/products";
+  const isUnauthenticatedAdminPreview = !loading && !profile && isAdminOverview;
 
-  const roles = profile?.roles ?? (isAdminOverview ? ["superadmin", "admin"] : undefined);
+  const roles = profile?.roles ?? (isUnauthenticatedAdminPreview ? ["superadmin"] : undefined);
   const permitted = Array.isArray(roles) && allow.some((r) => roles.includes(r));
 
   useEffect(() => {
     if (loading) return;
-    if (!profile && !isAdminOverview) return; // AppShell is already redirecting to /login
-    if (!permitted && !isAdminOverview) router.replace(fallback);
-  }, [loading, profile, permitted, router, fallback, isAdminOverview]);
+    if (!profile) return; // AppShell redirects non-public routes to /login; unauthenticated landing/preview stays visible
+    if (!permitted) router.replace(fallback);
+  }, [loading, profile, permitted, router, fallback]);
 
-  if ((loading || !profile || !permitted) && !isAdminOverview) {
+  if (!profile && isPublicProducts) {
+    return <>{children}</>;
+  }
+  if ((loading || !profile) && !isAdminOverview) {
+    return <RoleGateSkeleton />;
+  }
+  if (profile && !permitted) {
+    return <RoleGateSkeleton />;
+  }
+  if (!profile && isAdminOverview && !permitted) {
     return <RoleGateSkeleton />;
   }
 

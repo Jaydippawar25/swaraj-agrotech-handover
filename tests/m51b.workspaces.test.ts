@@ -36,9 +36,9 @@ const JUNK = ['not_a_real_role'];
 describe('availableWorkspaces', () => {
   it.each([
     ['client', CLIENT, ['client']],
-    ['admin', ADMIN, ['admin']],
+    ['admin', ADMIN, []],
     ['superadmin', SUPERADMIN, ['admin']],
-    ['admin+client', ADMIN_CLIENT, ['admin', 'client']],
+    ['admin+client', ADMIN_CLIENT, ['client']],
     ['superadmin+client', SUPER_CLIENT, ['admin', 'client']],
     ['junk role', JUNK, []],
     ['empty', [], []],
@@ -53,12 +53,12 @@ describe('availableWorkspaces', () => {
   });
 });
 
-describe('defaultWorkspace — admin wins when both are available', () => {
+describe('defaultWorkspace — admin wins when both are available (superadmin only)', () => {
   it.each([
     ['client', CLIENT, 'client'],
-    ['admin', ADMIN, 'admin'],
+    ['admin', ADMIN, 'client'],
     ['superadmin', SUPERADMIN, 'admin'],
-    ['admin+client', ADMIN_CLIENT, 'admin'],
+    ['admin+client', ADMIN_CLIENT, 'client'],
     ['superadmin+client', SUPER_CLIENT, 'admin'],
   ])('%s -> %s', (_l, roles, expected) => {
     expect(defaultWorkspace(roles)).toBe(expected);
@@ -105,37 +105,44 @@ describe('workspaceForPath', () => {
 
 describe('resolveActiveWorkspace', () => {
   it('the path wins over any stored preference', () => {
-    expect(resolveActiveWorkspace(ADMIN_CLIENT, '/admin/orders', 'client')).toBe('admin');
-    expect(resolveActiveWorkspace(ADMIN_CLIENT, '/wallet', 'admin')).toBe('client');
+    expect(resolveActiveWorkspace(SUPER_CLIENT, '/admin/orders', 'client')).toBe('admin');
+    expect(resolveActiveWorkspace(SUPER_CLIENT, '/wallet', 'admin')).toBe('client');
   });
 
   it('a shared path keeps the stored workspace', () => {
-    expect(resolveActiveWorkspace(ADMIN_CLIENT, '/settings', 'client')).toBe('client');
-    expect(resolveActiveWorkspace(ADMIN_CLIENT, '/settings', 'admin')).toBe('admin');
+    expect(resolveActiveWorkspace(SUPER_CLIENT, '/settings', 'client')).toBe('client');
+    expect(resolveActiveWorkspace(SUPER_CLIENT, '/settings', 'admin')).toBe('admin');
   });
 
   it('a shared path with no stored value uses the role default', () => {
-    expect(resolveActiveWorkspace(ADMIN_CLIENT, '/settings', null)).toBe('admin');
+    expect(resolveActiveWorkspace(SUPER_CLIENT, '/settings', null)).toBe('admin');
+    expect(resolveActiveWorkspace(ADMIN_CLIENT, '/settings', null)).toBe('client');
     expect(resolveActiveWorkspace(CLIENT, '/settings', null)).toBe('client');
   });
 
   it('ignores a stored workspace the user is not entitled to', () => {
-    // A plain admin has no client workspace, so a stored "client" is ignored.
-    expect(resolveActiveWorkspace(ADMIN, '/settings', 'client')).toBe('admin');
-    // A plain client has no admin workspace.
+    // A plain superadmin has no client workspace, so a stored "client" is ignored.
+    expect(resolveActiveWorkspace(SUPERADMIN, '/settings', 'client')).toBe('admin');
+    // A plain client or special admin has no admin workspace.
     expect(resolveActiveWorkspace(CLIENT, '/settings', 'admin')).toBe('client');
+    expect(resolveActiveWorkspace(ADMIN_CLIENT, '/settings', 'admin')).toBe('client');
   });
 
   it('ignores a junk stored value', () => {
-    expect(resolveActiveWorkspace(ADMIN_CLIENT, '/settings', 'nonsense')).toBe('admin');
-    expect(resolveActiveWorkspace(ADMIN_CLIENT, '/settings', '')).toBe('admin');
+    expect(resolveActiveWorkspace(SUPER_CLIENT, '/settings', 'nonsense')).toBe('admin');
+    expect(resolveActiveWorkspace(SUPER_CLIENT, '/settings', '')).toBe('admin');
   });
 
-  it('a plain admin on "/" still resolves to the admin workspace', () => {
-    // "/" maps to the client workspace by path, but a plain admin cannot enter it,
+  it('a plain superadmin on "/" still resolves to the admin workspace', () => {
+    // "/" maps to the client workspace by path, but a superadmin-only user cannot enter it,
     // so the admin workspace is used (and `/` then redirects to `/admin`).
-    expect(resolveActiveWorkspace(ADMIN, '/', null)).toBe('admin');
     expect(resolveActiveWorkspace(SUPERADMIN, '/', null)).toBe('admin');
+  });
+
+  it('special admin without superadmin always resolves to the client workspace', () => {
+    expect(resolveActiveWorkspace(ADMIN_CLIENT, '/', null)).toBe('client');
+    expect(resolveActiveWorkspace(ADMIN_CLIENT, '/admin', 'admin')).toBe('client');
+    expect(resolveActiveWorkspace(ADMIN, '/', null)).toBe('client');
   });
 
   it('a user with no workspaces falls back to the default without throwing', () => {
@@ -144,14 +151,17 @@ describe('resolveActiveWorkspace', () => {
 
   // The landing route must not oscillate between "/" and "/admin".
   describe('"/" landing does not loop', () => {
-    it('admin+client with no preference lands in admin, so "/" forwards to /admin once', () => {
-      expect(resolveActiveWorkspace(ADMIN_CLIENT, '/', null)).toBe('admin');
+    it('superadmin+client with no preference lands in admin, so "/" forwards to /admin once', () => {
+      expect(resolveActiveWorkspace(SUPER_CLIENT, '/', null)).toBe('admin');
     });
 
-    it('admin+client who switched to Client stays on "/" and renders the client home', () => {
+    it('admin+client with no preference stays in client on "/"', () => {
+      expect(resolveActiveWorkspace(ADMIN_CLIENT, '/', null)).toBe('client');
+    });
+
+    it('superadmin+client who switched to Client stays on "/" and renders the client home', () => {
       // If this returned "admin", "/" would redirect to /admin and the switch
       // could never reach the client workspace.
-      expect(resolveActiveWorkspace(ADMIN_CLIENT, '/', 'client')).toBe('client');
       expect(resolveActiveWorkspace(SUPER_CLIENT, '/', 'client')).toBe('client');
     });
 
@@ -160,14 +170,13 @@ describe('resolveActiveWorkspace', () => {
       expect(resolveActiveWorkspace(CLIENT, '/', 'admin')).toBe('client');
     });
 
-    it('a plain admin always forwards "/" to the admin workspace', () => {
-      expect(resolveActiveWorkspace(ADMIN, '/', null)).toBe('admin');
-      expect(resolveActiveWorkspace(ADMIN, '/', 'client')).toBe('admin');
+    it('a plain superadmin always forwards "/" to the admin workspace', () => {
+      expect(resolveActiveWorkspace(SUPERADMIN, '/', null)).toBe('admin');
       expect(resolveActiveWorkspace(SUPERADMIN, '/', 'client')).toBe('admin');
     });
 
-    it('once on /admin the workspace stays admin, so there is no bounce back', () => {
-      expect(resolveActiveWorkspace(ADMIN_CLIENT, '/admin', 'client')).toBe('admin');
+    it('once on /admin the workspace stays admin for superadmin, so there is no bounce back', () => {
+      expect(resolveActiveWorkspace(SUPER_CLIENT, '/admin', 'client')).toBe('admin');
     });
   });
 });
@@ -333,12 +342,12 @@ describe('the styleguide is not linked from any navigation (I-28)', () => {
 });
 
 describe('isNavItemActive', () => {
-  const home = CLIENT_NAV.find((i) => i.href === '/')!;
+  const home = CLIENT_NAV.find((i) => i.href === '/dashboard')!;
   const products = CLIENT_NAV.find((i) => i.href === '/products')!;
   const store = CLIENT_NAV.find((i) => i.href === '/store')!;
 
-  it('home matches only "/"', () => {
-    expect(isNavItemActive(home, '/')).toBe(true);
+  it('home matches only "/dashboard"', () => {
+    expect(isNavItemActive(home, '/dashboard')).toBe(true);
     expect(isNavItemActive(home, '/products')).toBe(false);
   });
 
@@ -356,7 +365,7 @@ describe('isNavItemActive', () => {
 
 describe('titleForPath', () => {
   it.each([
-    ['/', 'Home'],
+    ['/dashboard', 'Home'],
     ['/wallet', 'Wallet'],
     ['/admin', 'Overview'],
     ['/admin/orders', 'Orders'],

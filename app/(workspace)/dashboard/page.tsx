@@ -15,18 +15,7 @@ import { formatPaise } from "@/lib/money";
 import { useLanguage } from "@/components/LanguageProvider";
 
 /**
- * Role landing and client home (M5.1b, plan §6.3 and §7.6).
- *
- * "/" is the shared landing route. When the active workspace is Admin we
- * forward to /admin; otherwise we render the client home. Because the workspace
- * is resolved from the stored preference (not from the path), an Admin+Client
- * user who switches to Client stays here instead of being bounced back — see
- * the "/" landing tests in tests/m51b.workspaces.test.ts.
- *
- * **Money first, and never a silent zero.** Everything on this page is fetched
- * in one `try`: if any query fails the whole page shows an `ErrorState` with a
- * retry. A balance of ₹0.00 must only ever mean the wallet really is empty —
- * rendering zeros over a failed read is the I-30 bug this page used to have.
+ * Client workspace home dashboard (`/dashboard`).
  */
 
 interface HomeData {
@@ -38,7 +27,7 @@ interface HomeData {
 
 type LoadState = "loading" | "ready" | "error";
 
-export default function HomePage() {
+export default function ClientDashboardPage() {
   const { user, profile } = useAuth();
   const { active } = useWorkspace();
   const router = useRouter();
@@ -63,7 +52,6 @@ export default function HomePage() {
       const uid = user.uid;
       const database = db;
 
-      // M6.3 D4: the units-sold reads are gone; the rank card loads its own data.
       const [walletSnap, commissionsSnap, ordersSnap, bankRes] = await Promise.all([
         getDoc(doc(database, "wallets", uid)),
         getDocs(
@@ -90,18 +78,15 @@ export default function HomePage() {
       });
       setState("ready");
     } catch (err: unknown) {
-      console.error("Home error:", err);
+      console.error("Dashboard error:", err);
       setError(err instanceof Error ? err.message : "Couldn't load your dashboard.");
       setData(null);
       setState("error");
     }
   }, [user]);
 
-  // Deferred to a microtask so the first state update is not synchronous inside
-  // the effect, and cancelled on unmount so a late response can't set state on
-  // a gone component.
   useEffect(() => {
-    if (goingToAdmin) return;
+    if (!user || !profile || goingToAdmin) return;
     let cancelled = false;
     void (async () => {
       await Promise.resolve();
@@ -110,7 +95,7 @@ export default function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [load, goingToAdmin]);
+  }, [load, user, profile, goingToAdmin]);
 
   if (goingToAdmin) {
     return (
@@ -365,8 +350,7 @@ export default function HomePage() {
 
 /**
  * Whether a bank account is on file, which decides between Withdraw and the
- * "add bank details" prompt. Only the masked view is ever returned; this just
- * asks whether it exists (plan §7.2, Q5).
+ * "add bank details" prompt.
  */
 async function fetchBankDetails(user: { getIdToken: () => Promise<string> }): Promise<boolean> {
   const token = await user.getIdToken();
