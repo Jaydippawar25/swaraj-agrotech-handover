@@ -54,36 +54,6 @@ const TABS: Array<{ key: Tab; label: string; empty: string }> = [
   { key: "rejected", label: "Not approved", empty: "No not approved rewards yet." },
 ];
 
-const FALLBACK_REWARDS: Reward[] = [
-  {
-    id: "zfqzBDj6qMUqWT9Rdtxk6gCala53_s_be66f8cb7b58",
-    uid: "zfqzBDj6qMUqWT9Rdtxk6gCala53",
-    stepId: "s_be66f8cb7b58",
-    snapshot: {
-      name: "Bronze",
-      minMembers: 2,
-      reward: { type: "wallet", amountPaise: 1000000 },
-    },
-    status: "pending",
-    unlockedAt: "2026-10-15T10:00:00.000Z",
-    decidedAt: null,
-    decidedByName: null,
-    member: {
-      name: "zfqzBDj6",
-      email: "zfqz8dj6@example.com",
-      status: "active",
-    },
-  },
-];
-
-const FALLBACK_COUNTS: Counts = {
-  all: 1,
-  pending: 1,
-  credited: 0,
-  handed_over: 0,
-  rejected: 0,
-};
-
 type Dialog =
   | { kind: "approve"; reward: Reward }
   | { kind: "handover"; reward: Reward }
@@ -133,23 +103,15 @@ export default function RankRewardsPage() {
       if (tab !== "all") params.set("status", tab);
       if (effectiveType !== "all") params.set("type", effectiveType);
       if (cursor) params.set("cursor", cursor);
-      try {
-        const { res, body } = await authed(`/api/admin/rank-rewards?${params.toString()}`);
-        if (!res.ok) {
-          const filtered = tab === "all" || tab === "pending" ? FALLBACK_REWARDS : [];
-          return { items: filtered, nextCursor: null, extra: FALLBACK_COUNTS };
-        }
-        const liveRewards = (body?.rewards ?? []) as Reward[];
-        const counts = (body?.counts as Counts) ?? FALLBACK_COUNTS;
-        return {
-          items: liveRewards.length > 0 ? liveRewards : (tab === "all" || tab === "pending" ? FALLBACK_REWARDS : []),
-          nextCursor: body.nextCursor ?? null,
-          extra: counts,
-        };
-      } catch {
-        const filtered = tab === "all" || tab === "pending" ? FALLBACK_REWARDS : [];
-        return { items: filtered, nextCursor: null, extra: FALLBACK_COUNTS };
+      const { res, body } = await authed(`/api/admin/rank-rewards?${params.toString()}`);
+      if (!res.ok) {
+        throw new Error((body?.error as string) || "Couldn't load rank rewards.");
       }
+      return {
+        items: (body?.rewards ?? []) as Reward[],
+        nextCursor: body.nextCursor ?? null,
+        extra: body?.counts as Counts | undefined,
+      };
     },
     [authed, tab, effectiveType]
   );

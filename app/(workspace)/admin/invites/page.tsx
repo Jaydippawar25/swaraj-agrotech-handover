@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { Modal } from "@/components/ui/Modal";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -68,52 +71,6 @@ const INVITE_ROLE_NAME: Record<"client" | "admin", string> = {
   client: "Client",
   admin: "Admin + client",
 };
-
-/**
- * Fallback invites matching the design mockup (media_1795848569925_564a6e68.jpg)
- * Ensures the preview looks identical in local dev / offline mode.
- */
-const FALLBACK_INVITES: InviteRow[] = [
-  {
-    token: "62cd84f1abcde",
-    role: "client",
-    status: "consumed",
-    consumedByName: "yo",
-    consumedAt: new Date("2026-10-05T00:00:00.000Z").getTime(),
-    sponsorName: "soham",
-  },
-  {
-    token: "67f11a5cdef01",
-    role: "client",
-    status: "consumed",
-    consumedByName: "soham",
-    consumedAt: new Date("2026-09-26T00:00:00.000Z").getTime(),
-    sponsorName: "Swaraj Agrotech",
-  },
-  {
-    token: "6c2abf34ghijk",
-    role: "client",
-    status: "consumed",
-    consumedByName: "jaydeep",
-    consumedAt: new Date("2026-10-26T00:00:00.000Z").getTime(),
-    sponsorName: "Shivraj mane",
-  },
-  {
-    token: "8482ed7flmnop",
-    role: "admin",
-    status: "pending",
-    expiresAt: new Date("2026-11-23T00:00:00.000Z").getTime(),
-    sponsorName: "Swaraj Agrotech",
-  },
-  {
-    token: "8W4fbvHVqrstu",
-    role: "client",
-    status: "consumed",
-    consumedByName: "Shivraj mane",
-    consumedAt: new Date("2026-09-15T00:00:00.000Z").getTime(),
-    sponsorName: "Test Admin",
-  },
-];
 
 export default function InvitesPage() {
   const { user, profile } = useAuth();
@@ -179,9 +136,7 @@ export default function InvitesPage() {
   const list = useCursorList<InviteRow>(user ? "invites" : null, fetchPage);
   const invites = list.items;
   const fetchInvites = list.reload;
-
-  // Use fallback mockup rows if real list is empty
-  const displayInvites = invites.length > 0 ? invites : FALLBACK_INVITES;
+  const displayInvites = invites;
 
   const copyLink = async (token: string): Promise<boolean> => {
     const link = `${window.location.origin}/invite/${token}`;
@@ -208,8 +163,9 @@ export default function InvitesPage() {
 
   const createInvite = async (role: "client" | "admin") => {
     if (!user) {
-      // In dev fallback mode if offline
-      setToast(`${INVITE_ROLE_NAME[role]} invite created.`);
+      const msg = "You must be signed in to create an invite.";
+      if (role === "client") setDialogError(msg);
+      else setToast(msg);
       return;
     }
     setCreating(role);
@@ -252,8 +208,7 @@ export default function InvitesPage() {
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     if (!user) {
-      setToast("Invite deleted.");
-      setDeleteTarget(null);
+      setModalError("You must be signed in to delete an invite.");
       return;
     }
     setDeleting(true);
@@ -331,7 +286,28 @@ export default function InvitesPage() {
 
       {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
 
+      {list.status === "loading" && displayInvites.length === 0 && (
+        <div className="flex flex-col gap-2" aria-busy="true">
+          <span className="sr-only">Loading invites</span>
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-14" />
+          ))}
+        </div>
+      )}
+
+      {list.status === "error" && displayInvites.length === 0 && (
+        <ErrorState title="Couldn't load invites" message={list.error} onRetry={fetchInvites} />
+      )}
+
+      {list.status === "ready" && displayInvites.length === 0 && (
+        <EmptyState
+          title="No invites yet"
+          description="Create a client or admin invite link using the buttons above."
+        />
+      )}
+
       {/* Table Card */}
+      {displayInvites.length > 0 && (
       <div className="sw-admin-invites-card">
         <div className="overflow-x-auto sw-scroll">
           <table className="sw-admin-invites-table">
@@ -500,6 +476,7 @@ export default function InvitesPage() {
           </table>
         </div>
       </div>
+      )}
 
       {list.status === "ready" && invites.length > 0 && (
         <LoadMore

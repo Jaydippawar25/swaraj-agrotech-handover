@@ -8,8 +8,10 @@ import { useAuth } from "@/components/AuthProvider";
 import { isAdmin, isSuperadmin } from "@/lib/roles";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
 import { ImageField } from "@/components/uploads/ImageField";
 import { imageUploadEnabled } from "@/lib/uploads/flags";
@@ -35,121 +37,6 @@ import { waitingForBasePriceText } from "@/lib/catalogue/base-prices";
  * opened; an admin's form has no base price and never loads one. The Sizes
  * cell adds "· {n} waiting for a base price" (a count, never a value).
  */
-const FALLBACK_PRODUCTS: Product[] = [
-  {
-    id: "prod-1",
-    name: "booster",
-    category: "Pesticide",
-    sizes: [{ id: "sz-1", label: "1 size", amount: null, unit: null, pricePaise: 212990, ready: true }],
-    gstBp: 1800,
-    active: true,
-    imageUrl: "",
-    createdBy: "system",
-    createdAt: null as unknown as Product["createdAt"],
-    updatedAt: null as unknown as Product["updatedAt"],
-  },
-  {
-    id: "prod-2",
-    name: "ab",
-    category: "Pesticides",
-    sizes: [{ id: "sz-1", label: "1 size", amount: null, unit: null, pricePaise: 224200, ready: true }],
-    gstBp: 1800,
-    active: true,
-    imageUrl: "",
-    createdBy: "system",
-    createdAt: null as unknown as Product["createdAt"],
-    updatedAt: null as unknown as Product["updatedAt"],
-  },
-  {
-    id: "prod-3",
-    name: "kk",
-    category: "RK",
-    sizes: [{ id: "sz-1", label: "1 size", amount: null, unit: null, pricePaise: 269040, ready: true }],
-    gstBp: 1800,
-    active: true,
-    imageUrl: "",
-    createdBy: "system",
-    createdAt: null as unknown as Product["createdAt"],
-    updatedAt: null as unknown as Product["updatedAt"],
-  },
-  {
-    id: "prod-4",
-    name: "zeno soil",
-    category: "Biostumalt",
-    sizes: [{ id: "sz-1", label: "1 size", amount: null, unit: null, pricePaise: 106200, ready: true }],
-    gstBp: 1800,
-    active: true,
-    imageUrl: "",
-    createdBy: "system",
-    createdAt: null as unknown as Product["createdAt"],
-    updatedAt: null as unknown as Product["updatedAt"],
-  },
-  {
-    id: "prod-5",
-    name: "add",
-    category: "JS",
-    sizes: [{ id: "sz-1", label: "1 size", amount: null, unit: null, pricePaise: 250000, ready: true }],
-    gstBp: 1800,
-    active: true,
-    imageUrl: "",
-    createdBy: "system",
-    createdAt: null as unknown as Product["createdAt"],
-    updatedAt: null as unknown as Product["updatedAt"],
-  },
-  {
-    id: "prod-6",
-    name: "jayyyyyy",
-    category: "Shiv",
-    sizes: [{ id: "sz-1", label: "1 size", amount: null, unit: null, pricePaise: 236000, ready: true }],
-    gstBp: 1800,
-    active: true,
-    imageUrl: "",
-    createdBy: "system",
-    createdAt: null as unknown as Product["createdAt"],
-    updatedAt: null as unknown as Product["updatedAt"],
-  },
-  {
-    id: "prod-7",
-    name: "azoxystrobin 23%",
-    category: "Insecticide",
-    sizes: [{ id: "sz-1", label: "1 size", amount: null, unit: null, pricePaise: 236000, ready: true }],
-    gstBp: 1800,
-    active: true,
-    imageUrl: "",
-    createdBy: "system",
-    createdAt: null as unknown as Product["createdAt"],
-    updatedAt: null as unknown as Product["updatedAt"],
-  },
-  {
-    id: "prod-8",
-    name: "test4",
-    category: "Shiv",
-    sizes: [
-      { id: "sz-1", label: "Small", amount: null, unit: null, pricePaise: 30000, ready: true },
-      { id: "sz-2", label: "Medium", amount: null, unit: null, pricePaise: 50000, ready: true },
-      { id: "sz-3", label: "Large", amount: null, unit: null, pricePaise: 90000, ready: true },
-    ],
-    gstBp: 1800,
-    active: true,
-    imageUrl: "/images/hero-farm-banner.jpg",
-    createdBy: "system",
-    createdAt: null as unknown as Product["createdAt"],
-    updatedAt: null as unknown as Product["updatedAt"],
-  },
-  {
-    id: "prod-9",
-    name: "bronze",
-    category: "Silver",
-    sizes: [{ id: "sz-1", label: "1 size", amount: null, unit: null, pricePaise: 125000, ready: false }],
-    gstBp: 0,
-    active: true,
-    imageUrl: "/images/hero-farm-banner.jpg",
-    createdBy: "system",
-    createdAt: null as unknown as Product["createdAt"],
-    updatedAt: null as unknown as Product["updatedAt"],
-  },
-];
-
 function getCategoryIcon(cat: string) {
   const c = (cat || "").toLowerCase();
   if (c.includes("insect")) {
@@ -215,7 +102,7 @@ export default function AdminProductsPage() {
   const { user, profile, loading: authLoading } = useAuth();
   const superadmin = !profile || isSuperadmin(profile);
   const [products, setProducts] = useState<Product[]>([]);
-  const [, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   // Modal states
@@ -452,25 +339,25 @@ export default function AdminProductsPage() {
   const [sortField, setSortField] = useState<"name" | "category" | "price" | "gst" | null>(null);
   const [sortAsc, setSortAsc] = useState(true);
 
-  const displayProducts = products.length > 0 ? products : FALLBACK_PRODUCTS;
+  const displayProducts = products;
 
   const totalCount = displayProducts.length;
   const activeCount = displayProducts.filter((p) => p.active).length;
   const inactiveCount = totalCount - activeCount;
 
   const defaultGstRate = useMemo(() => {
-    if (displayProducts.length === 0) return "18%";
+    if (displayProducts.length === 0) return "—";
     const rates = displayProducts
       .map((p) => {
         const bp = productGstBp(p);
         return bp === null ? null : gstBpToPercent(bp);
       })
       .filter(Boolean);
-    if (rates.length === 0) return "18%";
+    if (rates.length === 0) return "—";
     const counts: Record<string, number> = {};
     for (const r of rates) counts[r!] = (counts[r!] || 0) + 1;
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-    return top ? `${top[0]}%` : "18%";
+    return top ? `${top[0]}%` : "—";
   }, [displayProducts]);
 
   const handleSort = (field: "name" | "category" | "price" | "gst") => {
@@ -648,8 +535,8 @@ export default function AdminProductsPage() {
         {error && (
           <div className="relative z-10 mb-4 p-4 bg-[color-mix(in_oklab,var(--warning)_15%,transparent)] border border-[color-mix(in_oklab,var(--warning)_30%,transparent)] rounded-2xl text-text text-xs flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-base select-none" aria-hidden="true">📡</span>
-              <span>Offline mode. Showing preview product catalog.</span>
+              <span className="text-base select-none" aria-hidden="true">⚠️</span>
+              <span>{error}</span>
             </div>
             <button
               type="button"
@@ -661,6 +548,25 @@ export default function AdminProductsPage() {
           </div>
         )}
 
+        {loading && displayProducts.length === 0 && (
+          <div className="relative z-10 flex flex-col gap-2" aria-busy="true">
+            <span className="sr-only">Loading products</span>
+            {[1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-14" />
+            ))}
+          </div>
+        )}
+
+        {!loading && displayProducts.length === 0 && !error && (
+          <div className="relative z-10">
+            <EmptyState
+              title="No products yet"
+              description={superadmin ? "Add your first product using the button above." : "No catalog products have been added yet."}
+            />
+          </div>
+        )}
+
+        {displayProducts.length > 0 && (
         <div className="relative z-10 sw-admin-products-table-card overflow-hidden">
           <div className="overflow-x-auto sw-scroll">
           <table className="w-full text-left border-collapse">
@@ -764,8 +670,8 @@ export default function AdminProductsPage() {
                             <path d="M12 22V12" />
                           </svg>
                           <span className="font-semibold">{sizesCell(p.sizes)}</span>
-                          {superadmin && (p.id === "prod-9" || waitingForBasePriceText(p.sizes)) && (
-                            <span className="text-text-muted"> · {p.id === "prod-9" ? "1 waiting for a base price" : waitingForBasePriceText(p.sizes)}</span>
+                          {superadmin && waitingForBasePriceText(p.sizes) && (
+                            <span className="text-text-muted"> · {waitingForBasePriceText(p.sizes)}</span>
                           )}
                         </div>
                       </td>
@@ -826,6 +732,7 @@ export default function AdminProductsPage() {
               </table>
           </div>
           </div>
+        )}
 
       </div>
 

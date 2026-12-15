@@ -16,6 +16,8 @@ import { Toast } from "@/components/ui/Toast";
 import { ProductImage } from "@/components/ProductImage";
 import { formatCataloguePaise } from "@/lib/catalogue-price";
 import { formatPaise } from "@/lib/money";
+import { LoadMore } from "@/components/lists/LoadMore";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { useCursorList, type Page } from "@/components/lists/useCursorList";
 import type { Address, OrderItem } from "@/lib/types";
 
@@ -68,59 +70,16 @@ interface OrderRow {
   adminNote?: string;
 }
 
-type LoadState = "loading" | "ready" | "error";
+interface OrdersSummary {
+  total: number;
+  paid: number;
+  pending: number;
+  delivered: number;
+  revenuePaise: number;
+}
 
-/**
- * Fallback orders matching the exact reference screenshot records
- * to guarantee pixel-to-pixel parity when database is empty in preview/demo.
- */
-const FALLBACK_ORDERS: OrderRow[] = [
-  {
-    id: "shc1j33G53fe",
-    createdAt: "2026-10-26T10:00:00.000Z",
-    buyerId: "neMHiHvr",
-    sellerId: "wy2LshqG",
-    amountPaise: 236000,
-    status: "paid",
-    deliveryStatus: "delivered",
-  },
-  {
-    id: "aFlx1yuiLi4Ly",
-    createdAt: "2026-10-26T10:00:00.000Z",
-    buyerId: "QDwpR20A",
-    sellerId: "wy21shqG",
-    amountPaise: 30000,
-    status: "paid",
-    deliveryStatus: "delivered",
-  },
-  {
-    id: "4uMhsYuka1HZ",
-    createdAt: "2026-10-26T10:00:00.000Z",
-    buyerId: "QDwpR20A",
-    sellerId: "neMHiHvr",
-    amountPaise: 240000,
-    status: "paid",
-    deliveryStatus: "delivered",
-  },
-  {
-    id: "4tTNTMEJpfdR",
-    createdAt: "2026-10-05T10:00:00.000Z",
-    buyerId: "zFqz8Dj6",
-    sellerId: "neMHiHvr",
-    amountPaise: 400000,
-    status: "pending",
-    deliveryStatus: "pending",
-  },
-  {
-    id: "G99stzIZGze4q",
-    createdAt: "2026-10-05T10:00:00.000Z",
-    buyerId: "oryhTUKX",
-    sellerId: "D7ChIQ0K0",
-    amountPaise: 100000,
-    status: "paid",
-    deliveryStatus: "delivered",
-  },
-];
+type DateRangeKey = "all" | "30d" | "7d";
+type LoadState = "idle" | "loading" | "ready" | "error";
 
 function formatOrderDate(val: number | string | undefined): string {
   if (!val) return "—";
@@ -140,7 +99,24 @@ function AdminOrdersContent() {
 
   const [toast, setToast] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || searchParams.get("search") || "");
-  const [activeTab, setActiveTab] = useState<"all" | "paid" | "pending" | "delivered">("all");
+  const [activeTab, setActiveTab] = useState<"all" | "paid" | "pending" | "delivered">(() => {
+    if (deliveryStatusFilter === "delivered") return "delivered";
+    if (statusFilter === "paid") return "paid";
+    if (statusFilter === "pending") return "pending";
+    return "all";
+  });
+  const [dateRange, setDateRange] = useState<DateRangeKey>("all");
+  const [dateCutoffMs, setDateCutoffMs] = useState<number | null>(null);
+
+  const handleDateRangeChange = useCallback((next: DateRangeKey) => {
+    setDateRange(next);
+    if (next === "all") {
+      setDateCutoffMs(null);
+      return;
+    }
+    const days = next === "7d" ? 7 : 30;
+    setDateCutoffMs(Date.now() - days * 24 * 60 * 60 * 1000);
+  }, []);
 
   // Refund dialog
   const [refundTarget, setRefundTarget] = useState<OrderRow | null>(null);
@@ -180,55 +156,70 @@ function AdminOrdersContent() {
     return () => unsub();
   }, []);
 
+  const effectiveStatus = statusFilter ?? (activeTab === "paid" ? "paid" : activeTab === "pending" ? "pending" : null);
+  const effectiveDeliveryStatus = deliveryStatusFilter ?? (activeTab === "delivered" ? "delivered" : null);
+
   const fetchPage = useCallback(
-    async (cursor: string | null): Promise<Page<OrderRow>> => {
-      if (!user) return { items: FALLBACK_ORDERS, nextCursor: null };
+    async (cursor: string | null): Promise<Page<OrderRow, OrdersSummary>> => {
+      if (!user) throw new Error("You are not signed in.");
+      const token = await user.getIdToken();
+      const params = new URLSearchParams();
+      if (effectiveStatus) params.set("status", effectiveStatus);
+      if (effectiveDeliveryStatus) params.set("deliveryStatus", effectiveDeliveryStatus);
+      if (cursor) params.set("cursor", cursor);
+      const suffix = params.toString() ? `?${params.toString()}` : "";
+      const res = await fetch(`/api/admin/orders${suffix}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const text = await res.text();
+      let body: Record<string, unknown> | null = null;
       try {
-        const token = await user.getIdToken();
-        const params = new URLSearchParams();
-        if (statusFilter) params.set("status", statusFilter);
-        if (deliveryStatusFilter) params.set("deliveryStatus", deliveryStatusFilter);
-        if (cursor) params.set("cursor", cursor);
-        const suffix = params.toString() ? `?${params.toString()}` : "";
-        const res = await fetch(`/api/admin/orders${suffix}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const text = await res.text();
-        let body: Record<string, unknown> | null = null;
-        try {
-          body = text ? (JSON.parse(text) as Record<string, unknown>) : null;
-        } catch {
-          // Not JSON
-        }
-        if (!res.ok) {
-          return { items: (!statusFilter && !deliveryStatusFilter ? FALLBACK_ORDERS : []), nextCursor: null };
-        }
-        const liveOrders = (body?.orders ?? []) as OrderRow[];
-        return {
-          items: liveOrders.length > 0 ? liveOrders : (!statusFilter && !deliveryStatusFilter ? FALLBACK_ORDERS : []),
-          nextCursor: (body?.nextCursor as string | null) ?? null,
-        };
+        body = text ? (JSON.parse(text) as Record<string, unknown>) : null;
       } catch {
-        return { items: (!statusFilter && !deliveryStatusFilter ? FALLBACK_ORDERS : []), nextCursor: null };
+        // Not JSON
       }
+      if (!res.ok) {
+        throw new Error((body?.error as string) || "Couldn't load orders.");
+      }
+      const liveOrders = (body?.orders ?? []) as OrderRow[];
+      return {
+        items: liveOrders,
+        nextCursor: (body?.nextCursor as string | null) ?? null,
+        extra: body?.summary as OrdersSummary | undefined,
+      };
     },
-    [user, statusFilter, deliveryStatusFilter]
+    [user, effectiveStatus, effectiveDeliveryStatus]
   );
 
-  const list = useCursorList<OrderRow>(user ? `orders|${statusFilter ?? ""}|${deliveryStatusFilter ?? ""}` : null, fetchPage);
+  const list = useCursorList<OrderRow, OrdersSummary>(
+    user ? `orders|${effectiveStatus ?? ""}|${effectiveDeliveryStatus ?? ""}` : null,
+    fetchPage
+  );
   const orders = list.items;
-  const loadState: LoadState = list.status;
+  const loadState: LoadState = user ? list.status : "loading";
   const fetchOrders = list.reload;
 
-  // Compute displayed orders: real orders take precedence, fallback shown if none exist
+  const summary: OrdersSummary = useMemo(() => {
+    if (list.extra) return list.extra;
+    return {
+      total: orders.length,
+      paid: orders.filter((o) => (o.status || "").toLowerCase() === "paid").length,
+      pending: orders.filter((o) => (o.status || "").toLowerCase() === "pending").length,
+      delivered: orders.filter((o) => (o.deliveryStatus || "").toLowerCase() === "delivered").length,
+      revenuePaise: orders
+        .filter((o) => (o.status || "").toLowerCase() === "paid")
+        .reduce((acc, o) => acc + (typeof o.amountPaise === "number" ? o.amountPaise : 0), 0),
+    };
+  }, [list.extra, orders]);
+
   const displayOrders = useMemo(() => {
-    let raw = orders.length > 0 ? orders : FALLBACK_ORDERS;
-    if (activeTab === "paid") {
-      raw = raw.filter((o) => (o.status || "").toLowerCase() === "paid");
-    } else if (activeTab === "pending") {
-      raw = raw.filter((o) => (o.status || "").toLowerCase() === "pending" || (o.deliveryStatus || "").toLowerCase() === "pending");
-    } else if (activeTab === "delivered") {
-      raw = raw.filter((o) => (o.deliveryStatus || "").toLowerCase() === "delivered");
+    let raw = orders;
+    if (dateCutoffMs !== null) {
+      raw = raw.filter((o) => {
+        if (!o.createdAt) return false;
+        const ms = typeof o.createdAt === "number" ? o.createdAt : Date.parse(String(o.createdAt));
+        return Number.isFinite(ms) && ms >= dateCutoffMs;
+      });
     }
     if (!searchQuery.trim()) return raw;
     const q = searchQuery.toLowerCase().trim();
@@ -240,7 +231,17 @@ function AdminOrdersContent() {
         o.status.toLowerCase().includes(q) ||
         (o.deliveryStatus && o.deliveryStatus.toLowerCase().includes(q))
     );
-  }, [orders, activeTab, searchQuery]);
+  }, [orders, dateCutoffMs, searchQuery]);
+
+  const activeTotalCount = useMemo(() => {
+    if (searchQuery.trim() || dateRange !== "all" || statusFilter || deliveryStatusFilter) {
+      return displayOrders.length;
+    }
+    if (activeTab === "paid") return summary.paid;
+    if (activeTab === "pending") return summary.pending;
+    if (activeTab === "delivered") return summary.delivered;
+    return summary.total;
+  }, [searchQuery, dateRange, statusFilter, deliveryStatusFilter, displayOrders.length, activeTab, summary]);
 
   const openRefund = (order: OrderRow) => {
     setRefundTarget(order);
@@ -439,13 +440,16 @@ function AdminOrdersContent() {
               <circle cx="19" cy="21" r="1" />
               <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
             </svg>
-            <span className="sw-reports-badge-danger">2</span>
+            {summary.pending > 0 && (
+              <span className="sw-reports-badge-danger">{summary.pending}</span>
+            )}
           </Link>
 
           <button
             type="button"
+            onClick={() => setActiveTab("pending")}
             className="sw-reports-icon-btn relative cursor-pointer"
-            aria-label="Notifications"
+            aria-label="Pending orders"
           >
             <svg
               width="16"
@@ -462,7 +466,9 @@ function AdminOrdersContent() {
               <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
               <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
             </svg>
-            <span className="sw-reports-badge-danger">6</span>
+            {summary.pending > 0 && (
+              <span className="sw-reports-badge-danger">{summary.pending}</span>
+            )}
           </button>
 
           <AdminUserMenu variant="reports" />
@@ -501,7 +507,9 @@ function AdminOrdersContent() {
               </svg>
             </span>
             <div className="min-w-0">
-              <span className="block text-base sm:text-2xl font-black text-[#143d22] leading-none truncate">124</span>
+              <span className="block text-base sm:text-2xl font-black text-[#143d22] leading-none tabular-nums truncate">
+                {summary.total.toLocaleString("en-IN")}
+              </span>
               <span className="block text-micro sm:text-xs font-semibold text-[#2d553e] mt-1 tracking-tight truncate">Total Orders</span>
             </div>
           </div>
@@ -528,7 +536,9 @@ function AdminOrdersContent() {
               </svg>
             </span>
             <div className="min-w-0">
-              <span className="block text-base sm:text-2xl font-black text-[#0f3657] leading-none truncate">87</span>
+              <span className="block text-base sm:text-2xl font-black text-[#0f3657] leading-none tabular-nums truncate">
+                {summary.delivered.toLocaleString("en-IN")}
+              </span>
               <span className="block text-micro sm:text-xs font-semibold text-[#1e4a70] mt-1 tracking-tight truncate">Delivered</span>
             </div>
           </div>
@@ -556,7 +566,9 @@ function AdminOrdersContent() {
               </svg>
             </span>
             <div className="min-w-0">
-              <span className="block text-base sm:text-2xl font-black text-[#6d2808] leading-none truncate">20</span>
+              <span className="block text-base sm:text-2xl font-black text-[#6d2808] leading-none tabular-nums truncate">
+                {summary.pending.toLocaleString("en-IN")}
+              </span>
               <span className="block text-micro sm:text-xs font-semibold text-[#8c3a10] mt-1 tracking-tight truncate">Pending</span>
             </div>
           </div>
@@ -581,7 +593,9 @@ function AdminOrdersContent() {
               <span className="text-sm sm:text-base font-bold">₹</span>
             </span>
             <div className="min-w-0">
-              <span className="block text-base sm:text-2xl font-black text-[#431475] leading-none truncate">₹2,45,780</span>
+              <span className="block text-base sm:text-xl font-black text-[#431475] leading-none tabular-nums">
+                {formatPaise(summary.revenuePaise)}
+              </span>
               <span className="block text-micro sm:text-xs font-semibold text-[#5a2198] mt-1 tracking-tight truncate">Total Revenue</span>
             </div>
           </div>
@@ -614,7 +628,7 @@ function AdminOrdersContent() {
               <rect x="14" y="14" width="7" height="7" rx="1.5" />
               <rect x="3" y="14" width="7" height="7" rx="1.5" />
             </svg>
-            <span>All Orders (124)</span>
+            <span>All Orders ({summary.total.toLocaleString("en-IN")})</span>
           </button>
 
           {/* Paid */}
@@ -632,7 +646,7 @@ function AdminOrdersContent() {
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             </span>
-            <span>Paid (96)</span>
+            <span>Paid ({summary.paid.toLocaleString("en-IN")})</span>
           </button>
 
           {/* Pending */}
@@ -651,7 +665,7 @@ function AdminOrdersContent() {
                 <polyline points="12 6 12 12 16 14" />
               </svg>
             </span>
-            <span>Pending (20)</span>
+            <span>Pending ({summary.pending.toLocaleString("en-IN")})</span>
           </button>
 
           {/* Delivered */}
@@ -670,27 +684,53 @@ function AdminOrdersContent() {
                 <polygon points="16 8 20 8 23 11 23 16 16 16 8" />
               </svg>
             </span>
-            <span>Delivered (87)</span>
+            <span>Delivered ({summary.delivered.toLocaleString("en-IN")})</span>
           </button>
         </div>
 
         {/* Right: Date Range Dropdown */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="px-4 py-2 rounded-full bg-surface/85 text-[#19241d] border border-surface/90 shadow-2xs hover:bg-surface text-xs font-bold flex items-center gap-2 cursor-pointer"
+        <div className="relative flex items-center">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-[#16a34a] pointer-events-none absolute left-3.5"
+            aria-hidden="true"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#16a34a]">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
-            <span>Last 30 Days</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-500">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <select
+            aria-label="Filter orders by date range"
+            value={dateRange}
+            onChange={(e) => handleDateRangeChange(e.target.value as DateRangeKey)}
+            className="appearance-none pl-9 pr-8 py-2 rounded-full bg-surface/85 text-[#19241d] border border-surface/90 shadow-2xs hover:bg-surface text-xs font-bold cursor-pointer outline-none"
+          >
+            <option value="all">All Time</option>
+            <option value="30d">Last 30 Days</option>
+            <option value="7d">Last 7 Days</option>
+          </select>
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-gray-500 pointer-events-none absolute right-3"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </div>
       </div>
 
@@ -706,8 +746,15 @@ function AdminOrdersContent() {
         </div>
       )}
 
+      {/* Error state */}
+      {loadState === "error" && orders.length === 0 && (
+        <div className="relative z-10 mb-6">
+          <ErrorState title="Couldn't load orders" message={list.error} onRetry={fetchOrders} />
+        </div>
+      )}
+
       {/* Empty State when filter yields 0 */}
-      {displayOrders.length === 0 && loadState !== "loading" && (
+      {displayOrders.length === 0 && loadState === "ready" && (
         <div className="bg-surface/90 backdrop-blur-xl border border-surface/95 rounded-3xl shadow-sm p-8 text-center relative z-10 mb-6">
           <p className="text-sm font-bold text-text-muted">
             {filterNote ? `No orders match filter: ${filterNote}` : "No orders match that filter."}
@@ -773,7 +820,7 @@ function AdminOrdersContent() {
                 </tr>
               </thead>
               <tbody>
-                {displayOrders.slice(0, 5).map((order) => {
+                {displayOrders.map((order) => {
                   const pStatus = (order.status || "pending").toLowerCase();
                   const dStatus = (order.deliveryStatus || "pending").toLowerCase();
 
@@ -876,16 +923,17 @@ function AdminOrdersContent() {
 
           {/* Table Footer / Pagination */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-emerald-950/5 text-xs text-[#486352] font-medium">
-            <span>Showing 1 – {Math.min(5, displayOrders.length)} of 124 orders</span>
-            <div className="flex items-center gap-1">
-              <button type="button" className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-emerald-100/60 text-[#1e3d2a] font-bold cursor-pointer">‹</button>
-              <button type="button" className="w-7 h-7 flex items-center justify-center rounded-full bg-[#16a34a] text-primary-fg font-bold cursor-pointer">1</button>
-              <button type="button" className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-emerald-100/60 text-[#1e3d2a] font-semibold cursor-pointer">2</button>
-              <button type="button" className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-emerald-100/60 text-[#1e3d2a] font-semibold cursor-pointer">3</button>
-              <span className="px-1 text-[#1e3d2a]">…</span>
-              <button type="button" className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-emerald-100/60 text-[#1e3d2a] font-semibold cursor-pointer">25</button>
-              <button type="button" className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-emerald-100/60 text-[#1e3d2a] font-bold cursor-pointer">›</button>
-            </div>
+            <span>
+              Showing 1 – {displayOrders.length.toLocaleString("en-IN")} of {activeTotalCount.toLocaleString("en-IN")}{" "}
+              {activeTotalCount === 1 ? "order" : "orders"}
+            </span>
+            <LoadMore
+              hasMore={Boolean(list.nextCursor)}
+              loading={list.loadingMore}
+              error={list.moreError}
+              announcement={list.announcement}
+              onLoadMore={list.loadMore}
+            />
           </div>
         </div>
       )}

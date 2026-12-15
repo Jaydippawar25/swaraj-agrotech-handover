@@ -279,7 +279,7 @@ export default function InviteLandingPage() {
 
     try {
       await signInWithEmailAndPassword(auth, loginEmail, loginPassword);
-      router.push("/dashboard");
+      router.push("/");
     } catch (err: unknown) {
       setLoginLoading(false);
       const code = (err as { code?: string }).code;

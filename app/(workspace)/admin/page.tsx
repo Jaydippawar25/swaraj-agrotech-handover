@@ -44,7 +44,7 @@ export default function AdminOverviewPage() {
   const { t } = useLanguage();
 
   const [data, setData] = useState<Overview | null>(null);
-  const [, setLoadState] = useState<LoadState>("ready");
+  const [loadState, setLoadState] = useState<LoadState>("loading");
   const [error, setError] = useState("");
   const [dismissError, setDismissError] = useState(false);
 
@@ -56,7 +56,7 @@ export default function AdminOverviewPage() {
     if (/index/i.test(error)) {
       return "Firestore database index needed for live queries.";
     }
-    return "Live server metrics unavailable. Displaying design preview.";
+    return error;
   }, [error]);
 
   const [dueDeliveries, setDueDeliveries] = useState<DueDeliveries | null>(null);
@@ -90,7 +90,7 @@ export default function AdminOverviewPage() {
 
   const fetchOverview = useCallback(async () => {
     if (!user) {
-      setLoadState("ready");
+      setLoadState("loading");
       return;
     }
     setLoadState("loading");
@@ -114,9 +114,9 @@ export default function AdminOverviewPage() {
       setLoadState("ready");
     } catch (err: unknown) {
       console.warn("Overview error:", err);
+      setData(null);
       setError(err instanceof Error ? err.message : "Couldn't load live overview metrics.");
-      // Fallback gracefully so the overview dashboard is ALWAYS visible
-      setLoadState("ready");
+      setLoadState("error");
     }
   }, [user]);
 
@@ -205,15 +205,27 @@ export default function AdminOverviewPage() {
     };
   }, [user, isSuperadmin]);
 
-  // Design fallback numbers to preserve 100% exact design fidelity
-  const displayDispatch = data?.ordersAwaitingDispatch ?? 0;
-  const displayInTransit = data?.ordersInTransit ?? 0;
-  const displayClients = data?.activeClients ?? 9;
-  const displayProducts = data?.products?.total ?? 10;
-  const displayPendingRewards = pendingRankRewards ?? 1;
-  const displayPoolYear = data?.config?.poolNotRunYear ? fyLabel(data.config.poolNotRunYear) : "FY 2025-26";
-  const displayInvites = data?.pendingInvites ?? 9;
-  const displaySuspended = data?.suspendedUsers ?? 1;
+  const displayDispatch = data ? data.ordersAwaitingDispatch.toLocaleString("en-IN") : loadState === "error" ? "—" : "…";
+  const displayInTransit = data ? data.ordersInTransit.toLocaleString("en-IN") : loadState === "error" ? "—" : "…";
+  const displayClients = data ? data.activeClients.toLocaleString("en-IN") : loadState === "error" ? "—" : "…";
+  const displayProducts = data ? data.products.total.toLocaleString("en-IN") : loadState === "error" ? "—" : "…";
+  const pendingRewardsCount = pendingRankRewards;
+  const poolNotRunYear = data?.config?.poolNotRunYear ?? null;
+  const pendingInvitesCount = data ? data.pendingInvites : null;
+  const suspendedUsersCount = data ? data.suspendedUsers : null;
+  const attentionCount =
+    (pendingRewardsCount ?? 0) +
+    (poolNotRunYear ? 1 : 0) +
+    (pendingInvitesCount ?? 0) +
+    (suspendedUsersCount ?? 0);
+
+  const healthChecks = [
+    { label: "Database Connected", ok: Boolean(data) && !error },
+    { label: "Commission Rules Valid", ok: Boolean(data?.config?.commissionValid) },
+    { label: `Rank Tiers (${data?.config?.rankSteps ?? 0})`, ok: (data?.config?.rankSteps ?? 0) > 0 },
+    { label: "Admin Pool Current", ok: Boolean(data) && !poolNotRunYear },
+  ];
+  const healthPct = data ? Math.round((healthChecks.filter((c) => c.ok).length / healthChecks.length) * 100) : 0;
 
   return (
     <div className="relative w-full min-h-screen bg-[#F8F7E9] pb-10 overflow-hidden select-none font-sans text-[#19241d]">
@@ -295,10 +307,12 @@ export default function AdminOverviewPage() {
                 <circle cx="20" cy="21" r="1" />
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
               </svg>
-              <span className="sw-badge-red">2</span>
+              {data && data.ordersAwaitingDispatch > 0 && (
+                <span className="sw-badge-red">{data.ordersAwaitingDispatch}</span>
+              )}
             </Link>
 
-            {/* Notification Bell Button with Red Badge 2 */}
+            {/* Notification Bell Button */}
             <div
               title="Notifications"
               className="relative sw-overview-icon-btn cursor-pointer sw-animate-bell"
@@ -316,7 +330,7 @@ export default function AdminOverviewPage() {
                 <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                 <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
               </svg>
-              <span className="sw-badge-red">2</span>
+              {attentionCount > 0 && <span className="sw-badge-red">{attentionCount}</span>}
             </div>
 
             {/* Super Admin Profile Pill */}
@@ -497,11 +511,13 @@ export default function AdminOverviewPage() {
                       </svg>
                     </span>
                     <span className="block truncate min-w-0 text-micro sm:text-xs font-semibold text-[#1e2922] group-hover:text-emerald-800">
-                      {displayPendingRewards} rank reward waiting for approval
+                      {pendingRewardsCount === null
+                        ? "Checking rank rewards…"
+                        : `${pendingRewardsCount} rank ${pendingRewardsCount === 1 ? "reward" : "rewards"} waiting for approval`}
                     </span>
                   </div>
                   <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#ffedd5] text-[#c2410c] text-micro font-bold whitespace-nowrap ml-2">
-                    Pending
+                    {pendingRewardsCount && pendingRewardsCount > 0 ? "Pending" : pendingRewardsCount === 0 ? "Clear" : "…"}
                   </span>
                 </Link>
 
@@ -529,11 +545,11 @@ export default function AdminOverviewPage() {
                       </svg>
                     </span>
                     <span className="block truncate min-w-0 text-micro sm:text-xs font-semibold text-[#1e2922] group-hover:text-emerald-800">
-                      {displayPoolYear} Admin pool
+                      {poolNotRunYear ? `${fyLabel(poolNotRunYear)} Admin pool` : data ? "Admin pool up to date" : "Checking admin pool…"}
                     </span>
                   </div>
                   <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#fed7aa] text-[#9a3412] text-micro font-bold whitespace-nowrap ml-2">
-                    Action Required
+                    {poolNotRunYear ? "Action Required" : data ? "Clear" : "…"}
                   </span>
                 </Link>
 
@@ -559,11 +575,13 @@ export default function AdminOverviewPage() {
                       </svg>
                     </span>
                     <span className="block truncate min-w-0 text-micro sm:text-xs font-semibold text-[#1e2922] group-hover:text-emerald-800">
-                      {displayInvites} pending invites
+                      {pendingInvitesCount === null
+                        ? "Checking pending invites…"
+                        : `${pendingInvitesCount} pending ${pendingInvitesCount === 1 ? "invite" : "invites"}`}
                     </span>
                   </div>
                   <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#dbeafe] text-[#1d4ed8] text-micro font-bold whitespace-nowrap ml-2">
-                    Pending
+                    {pendingInvitesCount && pendingInvitesCount > 0 ? "Pending" : pendingInvitesCount === 0 ? "Clear" : "…"}
                   </span>
                 </Link>
 
@@ -589,11 +607,13 @@ export default function AdminOverviewPage() {
                       </svg>
                     </span>
                     <span className="block truncate min-w-0 text-micro sm:text-xs font-semibold text-[#1e2922] group-hover:text-emerald-800">
-                      {displaySuspended} suspended account
+                      {suspendedUsersCount === null
+                        ? "Checking suspended accounts…"
+                        : `${suspendedUsersCount} suspended ${suspendedUsersCount === 1 ? "account" : "accounts"}`}
                     </span>
                   </div>
                   <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#ffe4e6] text-[#be123c] text-micro font-bold whitespace-nowrap ml-2">
-                    Review
+                    {suspendedUsersCount && suspendedUsersCount > 0 ? "Review" : suspendedUsersCount === 0 ? "Clear" : "…"}
                   </span>
                 </Link>
               </div>
@@ -638,7 +658,7 @@ export default function AdminOverviewPage() {
                 </span>
               </div>
               <span className="sw-overview-kpi-badge text-[#16a34a] text-micro self-center z-10">
-                ↑ 0%
+                {data ? "Paid · Ready" : "…"}
               </span>
               <div className="absolute bottom-0 left-0 w-7 h-6 pointer-events-none select-none opacity-85">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -686,7 +706,7 @@ export default function AdminOverviewPage() {
                 </span>
               </div>
               <span className="sw-overview-kpi-badge text-[#0284c7] text-micro self-center z-10">
-                ↑ 0%
+                {data ? "Dispatched" : "…"}
               </span>
               <div className="absolute bottom-0 left-0 right-0 h-3.5 pointer-events-none select-none opacity-85">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -732,7 +752,7 @@ export default function AdminOverviewPage() {
                 </span>
               </div>
               <span className="sw-overview-kpi-badge text-[#9333ea] text-micro self-center z-10">
-                ↑ 12%
+                {data ? `${data.suspendedUsers} suspended` : "…"}
               </span>
               <div className="absolute bottom-0 left-0 right-0 h-3.5 pointer-events-none select-none opacity-80">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -779,7 +799,7 @@ export default function AdminOverviewPage() {
                 </span>
               </div>
               <span className="sw-overview-kpi-badge text-[#d97706] text-micro self-center z-10">
-                ↑ 8%
+                {data ? `${data.products.active} active` : "…"}
               </span>
               <div className="absolute bottom-0 right-0 w-7 h-8 pointer-events-none select-none opacity-90">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -829,12 +849,18 @@ export default function AdminOverviewPage() {
                 >
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                All Systems Running Smoothly
+                {healthPct === 100
+                  ? "All Systems Running Smoothly"
+                  : data
+                    ? "Attention Recommended"
+                    : loadState === "error"
+                      ? "Checks Unavailable"
+                      : "Checking Systems…"}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center pt-3 relative z-10">
-              {/* Circular 100% Progress Gauge */}
+              {/* Circular Progress Gauge */}
               <div className="sm:col-span-5 flex flex-col items-center justify-center">
                 <div className="relative w-28 h-28 flex items-center justify-center">
                   <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
@@ -854,7 +880,7 @@ export default function AdminOverviewPage() {
                       stroke="#22c55e"
                       strokeWidth="8"
                       strokeDasharray={2 * Math.PI * 40}
-                      strokeDashoffset={0}
+                      strokeDashoffset={2 * Math.PI * 40 * (1 - healthPct / 100)}
                       strokeLinecap="round"
                       className="sw-drop-shadow-glow"
                     />
@@ -865,7 +891,7 @@ export default function AdminOverviewPage() {
                       <path d="M12 11C12 7 16 6 20 6C20 10 17 12 12 12Z" fill="#22c55e" />
                       <path d="M12 15C12 12 9 11 5 11C5 15 8 16 12 16Z" fill="#16a34a" />
                     </svg>
-                    <span className="text-xl font-black text-[#143d22] leading-none mt-0.5">100%</span>
+                    <span className="text-xl font-black text-[#143d22] leading-none mt-0.5">{data ? `${healthPct}%` : "—"}</span>
                     <span className="text-micro font-bold text-[#456b54] tracking-tight uppercase mt-0.5">
                       System Health
                     </span>
@@ -875,28 +901,31 @@ export default function AdminOverviewPage() {
 
               {/* Checklist */}
               <div className="sm:col-span-7 flex flex-col gap-2">
-                {[
-                  "Database Connected",
-                  "Payment Gateway Ready",
-                  "Notifications Active",
-                  "Backup Completed",
-                ].map((item) => (
-                  <div key={item} className="flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-4.5 h-4.5 rounded-full bg-[#16a34a] text-primary-fg shrink-0 shadow-xs">
-                      <svg
-                        width="10"
-                        height="10"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="3.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
+                {healthChecks.map((item) => (
+                  <div key={item.label} className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center justify-center w-4.5 h-4.5 rounded-full text-primary-fg shrink-0 shadow-xs ${
+                        item.ok ? "bg-[#16a34a]" : "bg-amber-500"
+                      }`}
+                    >
+                      {item.ok ? (
+                        <svg
+                          width="10"
+                          height="10"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      ) : (
+                        <span className="text-[10px] font-bold leading-none">!</span>
+                      )}
                     </span>
-                    <span className="text-xs font-semibold text-[#1e2e24]">{item}</span>
+                    <span className="text-xs font-semibold text-[#1e2e24]">{item.label}</span>
                   </div>
                 ))}
               </div>

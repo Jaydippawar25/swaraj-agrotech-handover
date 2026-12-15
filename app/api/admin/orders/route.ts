@@ -66,17 +66,50 @@ export async function GET(request: Request) {
       throw error;
     }
 
-    let query: FirebaseFirestore.Query = db.collection("orders");
+    const ordersCol = db.collection("orders");
+    let query: FirebaseFirestore.Query = ordersCol;
     if (statusParam) query = query.where("status", "==", statusParam);
     if (deliveryStatusParam) query = query.where("deliveryStatus", "==", deliveryStatusParam);
     query = query.orderBy("createdAt", "desc");
     if (after) query = query.startAfter(after);
 
-    const ordersSnap = await query.limit(limited.limit + 1).get();
+    const summaryPromise =
+      typeof (ordersCol as { count?: unknown }).count === "function"
+        ? (async () => {
+            try {
+              const [totalSnap, paidSnap, pendingSnap, deliveredSnap, revenueSnap] = await Promise.all([
+                ordersCol.count().get(),
+                ordersCol.where("status", "==", "paid").count().get(),
+                ordersCol.where("status", "==", "pending").count().get(),
+                ordersCol.where("deliveryStatus", "==", "delivered").count().get(),
+                ordersCol.where("status", "==", "paid").select("amountPaise").get(),
+              ]);
+              let revenuePaise = 0;
+              revenueSnap.docs.forEach((d) => {
+                const amt = d.data()?.amountPaise;
+                if (typeof amt === "number" && Number.isFinite(amt)) revenuePaise += amt;
+              });
+              return {
+                total: totalSnap.data().count,
+                paid: paidSnap.data().count,
+                pending: pendingSnap.data().count,
+                delivered: deliveredSnap.data().count,
+                revenuePaise,
+              };
+            } catch {
+              return undefined;
+            }
+          })()
+        : Promise.resolve(undefined);
+
+    const [ordersSnap, summary] = await Promise.all([
+      query.limit(limited.limit + 1).get(),
+      summaryPromise,
+    ]);
     const { page, nextCursor } = pageOf(ordersSnap.docs, limited.limit);
     for (const doc of page) orders.push(toRow(doc.id, doc.data()));
 
-    return NextResponse.json({ orders, nextCursor });
+    return NextResponse.json({ orders, nextCursor, ...(summary ? { summary } : {}) });
   } catch (error: unknown) {
     console.error("Fetch admin orders error:", error);
     return NextResponse.json({ orders: [], nextCursor: null });

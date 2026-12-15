@@ -166,42 +166,6 @@ function FieldSpinner() {
   );
 }
 
-const FALLBACK_USERS: UserRow[] = [
-  {
-    uid: "u-prajwal",
-    name: "prajwal",
-    email: "prajwal@05gmail.com",
-    roles: ["client"],
-    status: "active",
-    sponsorId: "u-shivraj",
-    sponsorName: "Shivraj mane",
-    rankName: "No rank",
-    activeMembers: 1,
-  },
-  {
-    uid: "u-test-admin",
-    name: "Test Admin",
-    email: "suyash05@gmail.com",
-    roles: ["admin", "client"],
-    status: "active",
-    sponsorId: null,
-    sponsorName: "—",
-    rankName: "No rank",
-    activeMembers: 0,
-  },
-  {
-    uid: "u-botplayer",
-    name: "botplayer",
-    email: "botplayer@gmail.com",
-    roles: ["client"],
-    status: "active",
-    sponsorId: "u-shivraj",
-    sponsorName: "Shivraj mane",
-    rankName: "No rank",
-    activeMembers: 0,
-  },
-];
-
 export default function AdminUsersPage() {
   const { user, profile } = useAuth();
   const { isSuperadmin } = useWorkspace();
@@ -464,7 +428,7 @@ export default function AdminUsersPage() {
   // What the table shows: search results while searching, else the browse list.
   const specialStatus = special.status === "idle" ? "loading" : special.status;
   const rawRows: UserRow[] = searching ? found.results : specialView ? special.rows : filtering ? rankList.items : list.items;
-  const rows: UserRow[] = rawRows.length > 0 ? rawRows : (!searching && !filtering && !specialView ? FALLBACK_USERS : []);
+  const rows: UserRow[] = rawRows;
   const baseStatus = searching
     ? found.status === "idle"
       ? "loading"

@@ -62,14 +62,6 @@ function toDraft(steps: RankStep[]): DraftStep[] {
   }));
 }
 
-/** Fallback default steps matching media_1795857865368_36720f6d.jpg (4 steps) */
-const DEFAULT_STEPS: DraftStep[] = [
-  { key: "row_1", name: "bronze", members: "2", chains: "", sales: "", type: "wallet", amount: "0", description: "" },
-  { key: "row_2", name: "silver", members: "5", chains: "", sales: "", type: "wallet", amount: "0", description: "" },
-  { key: "row_3", name: "gold", members: "10", chains: "", sales: "", type: "wallet", amount: "0", description: "" },
-  { key: "row_4", name: "platinum", members: "20", chains: "", sales: "", type: "wallet", amount: "0", description: "" },
-];
-
 /** Client-side checks with the server's wording; the server checks again. */
 function validate(rows: DraftStep[]): Errors {
   const errors: Errors = {};
@@ -128,14 +120,10 @@ const fingerprint = (rows: DraftStep[]) => JSON.stringify(toPayload(rows));
 
 export default function RankSettingsPage() {
   const { user } = useAuth();
-  const [load, setLoad] = useState<{ status: "loading" } | { status: "ready" } | { status: "error"; message: string }>({ status: "ready" });
-  const [rows, setRows] = useState<DraftStep[]>(DEFAULT_STEPS);
-  const [saved, setSaved] = useState(fingerprint(DEFAULT_STEPS));
-  const [refresh, setRefresh] = useState<ConfigResponse["refresh"] | null>({
-    running: false,
-    lastRunAt: "2026-11-25T10:30:00.000Z",
-    lastResult: { newUnlocks: 0 },
-  });
+  const [load, setLoad] = useState<{ status: "loading" } | { status: "ready" } | { status: "error"; message: string }>({ status: "loading" });
+  const [rows, setRows] = useState<DraftStep[]>([]);
+  const [saved, setSaved] = useState(fingerprint([]));
+  const [refresh, setRefresh] = useState<ConfigResponse["refresh"] | null>(null);
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [serverErrors, setServerErrors] = useState<Errors>({});
   const [toast, setToast] = useState<{ title: string; description?: string } | null>(null);
@@ -164,20 +152,23 @@ export default function RankSettingsPage() {
   );
 
   const fetchConfig = useCallback(async () => {
+    setLoad({ status: "loading" });
     try {
       const { res, body } = await authed("/api/admin/ranks-config");
       if (!res.ok) throw new Error(body.error || "Couldn't load the rank settings.");
       const data = body as ConfigResponse;
-      const draft = data.steps && data.steps.length > 0 ? toDraft(data.steps) : DEFAULT_STEPS;
+      const draft = toDraft(data.steps ?? []);
       setRows(draft);
       setSaved(fingerprint(draft));
-      if (data.refresh) setRefresh(data.refresh);
+      setRefresh(data.refresh ?? null);
       setTouched(new Set());
       setServerErrors({});
       setLoad({ status: "ready" });
-    } catch {
-      // Keep fallback default steps on offline/dev
-      setLoad({ status: "ready" });
+    } catch (err: unknown) {
+      setLoad({
+        status: "error",
+        message: err instanceof Error ? err.message : "Couldn't load the rank settings.",
+      });
     }
   }, [authed]);
 
@@ -243,11 +234,6 @@ export default function RankSettingsPage() {
     setChecking(true);
     setSaveError("");
     try {
-      if (!user) {
-        setSaved(fingerprint(rows));
-        setToast({ title: "Rank settings saved" });
-        return;
-      }
       const { res, body } = await authed("/api/admin/ranks-config?dryRun=1", { method: "POST", body: JSON.stringify({ steps: toPayload(rows) }) });
       if (res.status === 400 && body.fieldErrors) {
         setServerErrors(body.fieldErrors as Errors);
@@ -266,12 +252,6 @@ export default function RankSettingsPage() {
     setSaving(true);
     setSaveError("");
     try {
-      if (!user) {
-        setSaved(fingerprint(rows));
-        setDryRun(null);
-        setToast({ title: "Rank settings saved" });
-        return;
-      }
       const { res, body } = await authed("/api/admin/ranks-config", { method: "POST", body: JSON.stringify({ steps: toPayload(rows) }) });
       if (res.status === 400 && body.fieldErrors) {
         setServerErrors(body.fieldErrors as Errors);
@@ -298,10 +278,6 @@ export default function RankSettingsPage() {
     setUpdating(true);
     setUpdateResult(null);
     try {
-      if (!user) {
-        setToast({ title: "Team counts updated", description: "All active team members counted." });
-        return;
-      }
       const { res, body } = await authed("/api/admin/ranks/refresh", { method: "POST" });
       if (res.status === 409) throw new Error("An update is already running. Try again in a minute.");
       if (res.status === 422) {
