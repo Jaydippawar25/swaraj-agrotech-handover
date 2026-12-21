@@ -4,6 +4,7 @@ import React from "react";
 import { MotionConfig } from "framer-motion";
 import { WorkspaceProvider } from "@/components/workspace/WorkspaceProvider";
 import { AppShell } from "@/components/layout/AppShell";
+import { BankDetailsGate } from "@/components/bank/BankDetailsGate";
 import { IntroGate } from "@/components/intro/IntroGate";
 
 /**
@@ -27,6 +28,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
     <MotionConfig reducedMotion="user">
       <WorkspaceProvider>
         <AppShell>
+          <BankDetailsGate />
           <IntroGate />
           {children}
         </AppShell>

@@ -17,6 +17,7 @@ import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PhoneInput } from "@/components/ui/PhoneInput";
+import { BankDetailsForm } from "@/components/bank/BankDetailsForm";
 import {
   EntryFeeConfig,
   resolveEntryAmount,
@@ -38,8 +39,8 @@ export default function InviteLandingPage() {
   const [inviteData, setInviteData] = useState<Invite | null>(null);
   const [entryFeeConfig, setEntryFeeConfig] = useState<EntryFeeConfig | null>(null);
 
-  // Flow step: "form" (filling info) -> "payment" (entry amount page) -> "success" (paid & welcomed)
-  const [step, setStep] = useState<"form" | "payment" | "success">("form");
+  // Flow step: "form" (filling info) -> "payment" (entry amount page) -> "bank" (bank details) -> "success"
+  const [step, setStep] = useState<"form" | "payment" | "bank" | "success">("form");
   const [paymentMethod, setPaymentMethod] = useState<"upi" | "card" | "netbanking" | "simulated">("upi");
   const [paying, setPaying] = useState(false);
   const [paymentReceipt, setPaymentReceipt] = useState<{
@@ -234,7 +235,10 @@ export default function InviteLandingPage() {
         amountRupees: resolvedFee.enabled ? resolvedFee.rupees : 0,
         role: inviteData.role === "admin" ? "Admin + Client" : "Client Member",
       });
-      setStep("success");
+      setPaying(false);
+      setLoading(false);
+      setStep("bank");
+      scrollToForm();
     } catch (err: unknown) {
       setPaying(false);
       setLoading(false);
@@ -1177,7 +1181,35 @@ export default function InviteLandingPage() {
                   </div>
                 )}
 
-                {/* ── STEP 3: Payment & Registration Success Celebration ── */}
+                {/* ── STEP 3: Bank Details Form ── */}
+                {step === "bank" && (
+                  <div className="flex flex-col gap-5 animate-[sw-fade-in_220ms_ease-out]">
+                    <div className="flex items-center justify-between pb-3 border-b border-border">
+                      <div>
+                        <h3 className="text-xl font-display font-bold text-text m-0">
+                          {t("Complete Your Bank Details")}
+                        </h3>
+                        <p className="text-meta text-text-secondary m-0 mt-1">
+                          {t("Your account is created. Fill in all bank details to receive payouts and continue to your dashboard.")}
+                        </p>
+                      </div>
+                      <span className="text-meta font-semibold text-primary shrink-0">
+                        {t("Bank Verification")}
+                      </span>
+                    </div>
+
+                    <BankDetailsForm
+                      initialHolderName={name.trim()}
+                      submitLabel={t("Save Bank Details & Continue →")}
+                      onSaved={() => {
+                        setStep("success");
+                        scrollToForm();
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* ── STEP 4: Payment & Registration Success Celebration ── */}
                 {step === "success" && (
                   <div className="flex flex-col items-center text-center py-6 gap-6 animate-[sw-fade-in_220ms_ease-out]">
                     <div className="w-16 h-16 rounded-full bg-primary-soft text-primary border-2 border-primary/40 flex items-center justify-center">

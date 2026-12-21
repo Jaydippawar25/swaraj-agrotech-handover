@@ -34,6 +34,55 @@ interface ValidatedCartItem {
 
 import { AddressManager } from "@/components/AddressManager";
 
+interface RazorpayHandlerResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill?: { name?: string; email?: string; contact?: string };
+  theme?: { color?: string };
+  handler: (response: RazorpayHandlerResponse) => void;
+  modal?: { ondismiss?: () => void };
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayOptions) => RazorpayInstance;
+  }
+}
+
+function loadRazorpayCheckoutScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { user, profile } = useAuth();
@@ -173,18 +222,86 @@ export default function CheckoutPage() {
         throw new Error(data.error || "Failed to initialize checkout");
       }
 
-      setRazorpayMockData({
-        purchaseId: data.purchaseId,
-        amountPaise: data.amountPaise,
-        razorpayOrderId: data.razorpayOrderId
+      if (data.mode === "mock") {
+        setRazorpayMockData({
+          purchaseId: data.purchaseId,
+          amountPaise: data.amountPaise,
+          razorpayOrderId: data.razorpayOrderId
+        });
+        setPlacing(false);
+        return;
+      }
+
+      const loaded = await loadRazorpayCheckoutScript();
+      if (!loaded || !window.Razorpay) {
+        throw new Error("Could not load Razorpay Checkout. Check your internet connection and try again.");
+      }
+
+      const rzp = new window.Razorpay({
+        key: data.keyId,
+        amount: data.amountPaise,
+        currency: "INR",
+        name: "Swaraj Agrotech",
+        description: "Product Purchase",
+        order_id: data.razorpayOrderId,
+        prefill: {
+          name: profile.name || "",
+          email: profile.email || user.email || "",
+        },
+        theme: { color: "#16864A" },
+        modal: {
+          ondismiss: () => {
+            setPlacing(false);
+          },
+        },
+        handler: async (response) => {
+          setPlacing(true);
+          setError("");
+          try {
+            const verifyToken = await user.getIdToken();
+            const verifyRes = await fetch("/api/checkout/verify", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${verifyToken}`,
+              },
+              body: JSON.stringify({
+                purchaseId: data.purchaseId,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok) {
+              throw new Error(verifyData.error || "Failed to verify payment");
+            }
+            await clearCart();
+            setSuccess(true);
+          } catch (verifyErr: unknown) {
+            setError(
+              verifyErr instanceof Error
+                ? verifyErr.message
+                : "Payment verification failed. Your stock was not deducted."
+            );
+          } finally {
+            setPlacing(false);
+          }
+        },
       });
+
+      rzp.on("payment.failed", (resp) => {
+        setError(resp.error?.description || "Payment failed or was cancelled. Please try again.");
+        setPlacing(false);
+      });
+
+      rzp.open();
       
     } catch (err: unknown) {
       console.error(err);
       setError(
         err instanceof Error ? err.message : "Failed to process checkout preparation. Please try again."
       );
-    } finally {
       setPlacing(false);
     }
   };
@@ -283,9 +400,9 @@ export default function CheckoutPage() {
                </div>
 
                <div className="border border-border rounded-2xl bg-surface p-6">
-                 <h2 className="text-lg font-semibold mb-6">Order Summary (Provisional)</h2>
-                 <p className="text-body text-text-secondary mb-6 border-l-2 border-warning pl-3 text-warning">
-                    M3 Server Auth: Authoritative total calculation and payment intent generation will occur securely on the backend.
+                 <h2 className="text-lg font-semibold mb-4">Order Summary</h2>
+                 <p className="text-body text-text-secondary mb-6 border-l-2 border-primary pl-3">
+                    Pay securely via UPI, Cards, or NetBanking powered by Razorpay. Final totals are verified on the server.
                  </p>
                  
                  <div className="flex flex-col gap-6">

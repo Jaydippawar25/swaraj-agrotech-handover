@@ -8,6 +8,11 @@ import {
   loadCaller,
   requireActiveCallerInTxn,
 } from "@/lib/server-guards";
+import {
+  isMockPaymentEnabled,
+  resolveRazorpayConfig,
+  verifyRazorpaySignature,
+} from "@/lib/razorpay-server";
 
 /** SI-9: an order is never marked paid without a valid commission configuration. */
 class CheckoutError extends Error {
@@ -59,13 +64,14 @@ export async function POST(request: Request) {
     // PRODUCTION / MOCK PAYMENT BOUNDARY
     const isProduction = process.env.NODE_ENV === "production";
     const isMockEnabled = process.env.NEXT_PUBLIC_ENABLE_MOCK_PAYMENT === "true";
-    
+
     // Mock payment is explicitly forbidden in production
     if (isProduction && isMockEnabled) {
       console.error("CRITICAL: Mock payment flag is ignored in production environment.");
     }
-    
-    const isMockMode = !isProduction && isMockEnabled;
+
+    const isMockMode = isMockPaymentEnabled();
+    let settlementBankSnapshot: Record<string, unknown> | null = null;
 
     if (isMockMode) {
       // Mock payment verification
@@ -73,12 +79,26 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Invalid mock payment ID" }, { status: 400 });
       }
     } else {
-      // Production Razorpay verification - FAIL CLOSED
-      // Until full cryptographic verification with a Razorpay secret is implemented, 
-      // production cannot safely verify any payments.
-      return NextResponse.json({ 
-        error: "Production payment verification is not yet fully implemented and fails closed securely." 
-      }, { status: 501 });
+      const rzpConfig = await resolveRazorpayConfig();
+      if (!rzpConfig) {
+        return NextResponse.json(
+          { error: "Payment gateway is not configured." },
+          { status: 503 }
+        );
+      }
+      const validSig = verifyRazorpaySignature({
+        orderId: razorpayOrderId,
+        paymentId: razorpayPaymentId,
+        signature: razorpaySignature,
+        secret: rzpConfig.keySecret,
+      });
+      if (!validSig) {
+        return NextResponse.json(
+          { error: "Invalid payment signature." },
+          { status: 400 }
+        );
+      }
+      settlementBankSnapshot = rzpConfig.settlementBank as Record<string, unknown> | null;
     }
 
     // Start a Firestore Transaction for Stock Deduction & Status Update
@@ -257,6 +277,7 @@ export async function POST(request: Request) {
         status: "paid",
         razorpayPaymentId,
         razorpaySignature,
+        ...(settlementBankSnapshot ? { settlementBankSnapshot } : {}),
         updatedAt: FieldValue.serverTimestamp()
       });
 

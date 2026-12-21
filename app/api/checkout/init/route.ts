@@ -8,6 +8,11 @@ import {
   loadCaller,
   requireActiveCallerInTxn,
 } from "@/lib/server-guards";
+import {
+  createRazorpayOrder,
+  isMockPaymentEnabled,
+  resolveRazorpayConfig,
+} from "@/lib/razorpay-server";
 
 /** v0.5.3 fix 6: the most products one cart may hold. */
 const MAX_CART_ITEMS = 50;
@@ -105,9 +110,20 @@ export async function POST(request: Request) {
     const caller = await loadCaller(request);
     if (!caller.ok) return caller.response;
 
+    const mockMode = isMockPaymentEnabled();
+    const rzpConfig = mockMode ? null : await resolveRazorpayConfig();
+    if (!mockMode && !rzpConfig) {
+      return NextResponse.json(
+        {
+          error: "Payment gateway is not configured yet. Ask Super Admin to set Razorpay keys in Payment gateway settings.",
+          code: "GATEWAY_NOT_CONFIGURED",
+        },
+        { status: 503 }
+      );
+    }
+
     // This endpoint validates everything, calculates the total and creates a
-    // pending purchase with its pending orders (a "Mock Payment Intent"). Stock
-    // is NOT deducted until verification.
+    // pending purchase with its pending orders. Stock is NOT deducted until verification.
     const purchaseRef = db.collection("purchases").doc();
 
     const created = await db.runTransaction(async (t) => {
@@ -246,9 +262,9 @@ export async function POST(request: Request) {
         });
       }
 
-      // In a real Razorpay flow, we'd call razorpay.orders.create({ amount: grandTotalPaise, currency: 'INR' }) here.
-      // We'll create a Mock Razorpay Order ID.
-      const mockRazorpayOrderId = `mock_order_${Date.now()}_${Math.floor(Math.random()*1000)}`;
+      const pendingOrderId = mockMode
+        ? `mock_order_${Date.now()}_${Math.floor(Math.random() * 1000)}`
+        : `pending_rzp_${purchaseRef.id}`;
 
       // 3. The pending purchase and its pending orders, after every read
       t.set(purchaseRef, {
@@ -256,9 +272,10 @@ export async function POST(request: Request) {
         amountPaise: grandTotalPaise,
         currency: "INR",
         status: "pending",
-        paymentMethod: "razorpay", // assuming default to razorpay
+        paymentMethod: "razorpay",
         shippingAddressSnapshot: addressSnapshot,
-        razorpayOrderId: mockRazorpayOrderId,
+        razorpayOrderId: pendingOrderId,
+        ...(rzpConfig?.settlementBank ? { settlementBankSnapshot: rzpConfig.settlementBank } : {}),
         createdAt: FieldValue.serverTimestamp()
       });
 
@@ -290,13 +307,45 @@ export async function POST(request: Request) {
         });
       }
 
-      return { grandTotalPaise, mockRazorpayOrderId };
+      return { grandTotalPaise, pendingOrderId };
     });
+
+    if (!mockMode && rzpConfig) {
+      try {
+        const rzpOrder = await createRazorpayOrder({
+          keyId: rzpConfig.keyId,
+          keySecret: rzpConfig.keySecret,
+          amountPaise: created.grandTotalPaise,
+          receipt: purchaseRef.id,
+          notes: {
+            purchaseId: purchaseRef.id,
+            buyerId: uid,
+          },
+        });
+        await purchaseRef.update({ razorpayOrderId: rzpOrder.id });
+        return NextResponse.json({
+          purchaseId: purchaseRef.id,
+          amountPaise: created.grandTotalPaise,
+          razorpayOrderId: rzpOrder.id,
+          keyId: rzpConfig.keyId,
+          mode: "razorpay",
+          message: "Checkout initialized",
+        });
+      } catch (rzpErr: unknown) {
+        console.error("Razorpay order creation failed:", rzpErr);
+        await purchaseRef.update({ status: "failed" }).catch(() => {});
+        return NextResponse.json(
+          { error: "Couldn't initialize Razorpay payment. Check Razorpay API keys and try again." },
+          { status: 502 }
+        );
+      }
+    }
 
     return NextResponse.json({
       purchaseId: purchaseRef.id,
       amountPaise: created.grandTotalPaise,
-      razorpayOrderId: created.mockRazorpayOrderId,
+      razorpayOrderId: created.pendingOrderId,
+      mode: "mock",
       message: "Checkout initialized"
     });
   } catch (error: unknown) {

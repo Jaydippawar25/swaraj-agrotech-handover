@@ -207,6 +207,14 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M7 15h.01M11 15h4" />
     </Icon>
   ),
+  "/admin/settings/payment": (
+    <Icon>
+      <path d="M3 10h18" />
+      <path d="M5 10v7M9 10v7M15 10v7M19 10v7" />
+      <path d="M2 20h20" />
+      <path d="M12 3 2 8h20L12 3Z" />
+    </Icon>
+  ),
 };
 
 const FALLBACK = (

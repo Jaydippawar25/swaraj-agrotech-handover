@@ -18,6 +18,8 @@ import { imageUploadEnabled } from "@/lib/uploads/flags";
 import { cleanupAfterSave } from "@/lib/uploads/upload-state";
 import { gstBpToPercent, percentToGstBp, productGstBp } from "@/lib/gst";
 import { SizesEditor } from "@/components/catalogue/SizesEditor";
+import { CategoryDropdown } from "@/components/catalogue/CategoryDropdown";
+import { DEFAULT_PRODUCT_CATEGORIES, normalizeCategoryName } from "@/lib/catalogue/product-categories";
 import { newSizeRow, rowsFromSizes, sizesCell, sizesToSave, type SizeRow } from "@/lib/catalogue/sizes-form";
 import { waitingForBasePriceText } from "@/lib/catalogue/base-prices";
 
@@ -39,7 +41,7 @@ import { waitingForBasePriceText } from "@/lib/catalogue/base-prices";
  */
 function getCategoryIcon(cat: string) {
   const c = (cat || "").toLowerCase();
-  if (c.includes("insect")) {
+  if (c.includes("insect") || c.includes("repellent") || c.includes("pesticide") || c.includes("fungicide") || c.includes("herbicide")) {
     return (
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-primary shrink-0" aria-hidden="true">
         <path d="m8 2 1.88 1.88" />
@@ -118,6 +120,7 @@ export default function AdminProductsPage() {
   const [originalImageUrl, setOriginalImageUrl] = useState("");
   const [imageBusy, setImageBusy] = useState(false);
   const [category, setCategory] = useState("");
+  const [categories, setCategories] = useState<string[]>([...DEFAULT_PRODUCT_CATEGORIES]);
   const [gst, setGst] = useState("0");
   const [active, setActive] = useState(true);
   const [formLoading, setFormLoading] = useState(false);
@@ -169,6 +172,53 @@ export default function AdminProductsPage() {
       return () => unsubscribe();
     }
   }, [authLoading, profile]);
+
+  useEffect(() => {
+    if (!user || !isAdmin(profile)) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const token = await user.getIdToken();
+        const res = await fetch("/api/admin/product-categories", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const body = (await res.json()) as { categories?: string[] };
+        if (!cancelled && Array.isArray(body.categories)) {
+          setCategories(body.categories);
+        }
+      } catch {
+        // Keep initial category list if offline
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, profile]);
+
+  const mutateCategoryList = async (method: "POST" | "DELETE", rawName: string, showToast = true) => {
+    const token = await user?.getIdToken();
+    if (!token) throw new Error("You are not signed in.");
+    const res = await fetch("/api/admin/product-categories", {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ name: rawName }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { categories?: string[]; error?: string };
+    if (!res.ok) {
+      throw new Error(typeof body.error === "string" ? body.error : "Couldn't update categories.");
+    }
+    if (Array.isArray(body.categories)) {
+      setCategories(body.categories);
+    }
+    if (showToast) {
+      setToastMessage(method === "POST" ? `Saved "${normalizeCategoryName(rawName)}" to dropdown` : `Removed "${normalizeCategoryName(rawName)}" from dropdown`);
+    }
+  };
+
+  const handleAddCategory = (rawName: string) => mutateCategoryList("POST", rawName, true);
+  const handleDeleteCategory = (rawName: string) => mutateCategoryList("DELETE", rawName, true);
 
   const openCreateModal = () => {
     if (!superadmin) return;
@@ -273,18 +323,23 @@ export default function AdminProductsPage() {
     setFormLoading(true);
 
     try {
+      const normalizedCategory = normalizeCategoryName(category);
       const fields = {
         name: name.trim(),
         sizes: parsedSizes.sizes,
         gstBp: parsedGst.gstBp,
         imageUrl: imageUrl.trim(),
-        category: category.trim(),
+        category: normalizedCategory,
         active,
       };
       if (editingProduct) {
         await sendProduct("PATCH", `/api/admin/products/${encodeURIComponent(editingProduct.id)}`, fields);
       } else {
         await sendProduct("POST", "/api/admin/products", fields);
+      }
+      const alreadySaved = categories.some((c) => c.toLowerCase() === normalizedCategory.toLowerCase());
+      if (!alreadySaved && normalizedCategory) {
+        void mutateCategoryList("POST", normalizedCategory, false).catch(() => {});
       }
       setToastMessage("Product saved");
       setIsModalOpen(false);
@@ -746,8 +801,8 @@ export default function AdminProductsPage() {
           size="2xl"
         >
           <form onSubmit={handleSave} className="flex flex-col gap-4 mt-1">
-            {/* Row 1: Product Name, Category & Active Status */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+            {/* Row 1: Product Name & Category */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
               <div className="sm:col-span-6">
                 <Input
                   label="Product name"
@@ -758,28 +813,31 @@ export default function AdminProductsPage() {
                   disabled={formLoading}
                 />
               </div>
-              <div className="sm:col-span-3">
-                <Input
+              <div className="sm:col-span-6">
+                <CategoryDropdown
                   label="Category"
-                  placeholder="e.g. Fertilizer"
                   value={category}
-                  onChange={(e) => { setCategory(e.target.value); if (formError) setFormError(""); }}
+                  onChange={(next) => { setCategory(next); if (formError) setFormError(""); }}
+                  categories={categories}
+                  onAddCategory={handleAddCategory}
+                  onDeleteCategory={handleDeleteCategory}
                   required
                   disabled={formLoading}
                 />
               </div>
-              <div className="sm:col-span-3 pb-2.5">
-                <label className="text-label font-medium text-text cursor-pointer flex items-center gap-2 select-none">
-                  <input
-                    type="checkbox"
-                    checked={active}
-                    onChange={(e) => setActive(e.target.checked)}
-                    disabled={formLoading}
-                    className="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer"
-                  />
-                  <span>Product is active</span>
-                </label>
-              </div>
+            </div>
+
+            <div className="flex items-center">
+              <label className="text-label font-medium text-text cursor-pointer flex items-center gap-2 select-none">
+                <input
+                  type="checkbox"
+                  checked={active}
+                  onChange={(e) => setActive(e.target.checked)}
+                  disabled={formLoading}
+                  className="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer"
+                />
+                <span>Product is active</span>
+              </label>
             </div>
 
             {/* Row 2: Product photo (optional) - individual row */}

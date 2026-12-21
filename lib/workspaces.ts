@@ -151,6 +151,15 @@ export const ADMIN_NAV: NavItem[] = [
     exact: true,
     roles: ["superadmin"],
   },
+  // Payment gateway & Super Admin bank settlement settings (superadmin only)
+  {
+    href: "/admin/settings/payment",
+    label: "Payment gateway",
+    title: "Payment gateway",
+    group: "Configuration",
+    exact: true,
+    roles: ["superadmin"],
+  },
 
   { href: "/settings", label: "Settings", title: "Settings", group: "Account" },
 ];
