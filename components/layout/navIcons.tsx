@@ -153,6 +153,12 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M12 22V12" />
     </Icon>
   ),
+  "/admin/blogs": (
+    <Icon>
+      <rect x="2" y="4" width="20" height="16" rx="3" />
+      <path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none" />
+    </Icon>
+  ),
   "/admin/users": (
     <Icon>
       <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="currentColor" stroke="none" />

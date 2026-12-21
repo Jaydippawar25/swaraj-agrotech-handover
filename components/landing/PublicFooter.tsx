@@ -45,6 +45,7 @@ export function PublicFooter() {
                 { label: "About Us", href: "/about" },
                 { label: "Our Services", href: "/services" },
                 { label: "Product Catalogue", href: "/products" },
+                { label: "Blogs & Videos", href: "/blogs" },
                 { label: "Contact Us", href: "/contact" },
                 { label: "Member Login", href: "/login" },
                 { label: "Farmer Registration", href: "/contact" },

@@ -72,6 +72,18 @@ export function MobileTopBar() {
       <span className="text-title text-text truncate">{title}</span>
 
       <div className="ml-auto flex items-center gap-1.5 shrink-0">
+        <Link
+          href="/"
+          aria-label="Back to Home"
+          className="inline-flex items-center gap-1 px-2.5 h-8 rounded-full border border-border bg-surface-muted/70 hover:bg-surface-muted text-text text-xs font-semibold no-underline transition-colors"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 12H5" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+          <span>Home</span>
+        </Link>
+
         {active === "client" && (
           <Link
             href="/cart"
@@ -128,6 +140,15 @@ export function MobileTopBar() {
                   <WorkspaceSwitch idPrefix="sw-mobile-topbar" />
                 </div>
               )}
+
+              <Link
+                href="/"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-2 h-9 px-2.5 rounded-sm no-underline text-text text-label transition-colors duration-fast hover:bg-surface-muted"
+              >
+                <span>Back to Home</span>
+              </Link>
 
               <Link
                 href="/settings#profile"

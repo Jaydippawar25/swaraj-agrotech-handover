@@ -103,6 +103,14 @@ export const ADMIN_NAV: NavItem[] = [
   },
 
   { href: "/admin/products", label: "Products", title: "Products", group: "Catalog", exact: true },
+  {
+    href: "/admin/blogs",
+    label: "Blogs & Videos",
+    title: "Agro Blogs & YouTube Videos",
+    group: "Catalog",
+    exact: true,
+    roles: ["superadmin"],
+  },
 
   { href: "/admin/users", label: "Clients / Users", title: "Clients / Users", group: "People", mobileTab: true, tabLabel: "People" },
   { href: "/admin/invites", label: "Invites", title: "Invites", group: "People" },

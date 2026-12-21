@@ -27,6 +27,8 @@ import {
 } from "./icons";
 import { LANDING_PRODUCTS, SERVICES_DATA, SITE_SETTINGS, TESTIMONIALS } from "./data";
 import { ServiceIcon } from "./ServiceIcon";
+import { BlogVideoCards } from "./BlogVideoCards";
+import type { BlogPostItem } from "@/lib/content/blogs-videos";
 
 const HOME_SERVICE_NAMES = [
   "Agricultural Advisory",
@@ -41,7 +43,27 @@ export function PublicHomePage() {
 
   const [productsVisible, setProductsVisible] = useState(false);
   const productsSectionRef = useRef<HTMLElement | null>(null);
+  const [blogPosts, setBlogPosts] = useState<BlogPostItem[]>([]);
   const homeServices = SERVICES_DATA.filter((s) => HOME_SERVICE_NAMES.includes(s.name));
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/blogs", { cache: "no-store" });
+        if (!res.ok) return;
+        const body = (await res.json()) as { posts?: BlogPostItem[] };
+        if (!cancelled && Array.isArray(body.posts)) {
+          setBlogPosts(body.posts);
+        }
+      } catch {
+        // Ignore if unavailable
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const el = productsSectionRef.current;
@@ -857,7 +879,51 @@ export function PublicHomePage() {
         </div>
       </section>
 
-      {/* 7. Customer Testimonials */}
+      {/* 7. Swaraj Agro Blogs & YouTube Videos */}
+      <section className="py-20 bg-gradient-to-b from-emerald-50/60 via-white to-white border-t border-emerald-100">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
+                Swaraj Agro Media &amp; Insights
+              </span>
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+                Agro Blogs &amp; YouTube Videos
+              </h2>
+              <p className="mt-2 max-w-2xl text-slate-600">
+                Watch practical field demonstrations and read agronomy guides uploaded by the
+                Swaraj Agrotech team.
+              </p>
+            </div>
+            <Link
+              href="/blogs"
+              className="group inline-flex items-center gap-2 rounded-full bg-[#12682c] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-950/20 hover:bg-[#0d5021] hover:-translate-y-0.5 transition-all shrink-0"
+            >
+              View All Blogs &amp; Videos
+              <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </div>
+
+          {blogPosts.length === 0 ? (
+            <div className="rounded-3xl border border-emerald-100 bg-emerald-50/30 p-10 text-center">
+              <p className="text-sm font-semibold text-slate-700 m-0">
+                New Swaraj Agro farming articles and YouTube videos will appear here once published.
+              </p>
+              <Link
+                href="/blogs"
+                className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#12682c] hover:underline"
+              >
+                Explore Blogs &amp; Videos Page
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          ) : (
+            <BlogVideoCards posts={blogPosts.slice(0, 6)} columns={3} />
+          )}
+        </div>
+      </section>
+
+      {/* 8. Customer Testimonials */}
       <section className="py-20 bg-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">

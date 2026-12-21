@@ -133,8 +133,20 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         ))}
       </div>
 
-      {/* Docked Footer (Logout + Collapse Button) - Always visible at bottom, never scrolled away */}
+      {/* Docked Footer (Back to Home + Logout + Collapse Button) - Always visible at bottom, never scrolled away */}
       <div className="mt-auto shrink-0 pt-3 border-t border-sidebar-border flex flex-col gap-1 relative z-10">
+        <Link
+          href="/"
+          title={collapsed ? t("Back to Home") : undefined}
+          aria-label={t("Back to Home")}
+          className={`sw-sidebar-collapse-btn w-full no-underline bg-white/10 hover:bg-white/20 text-white font-semibold ${collapsed ? "justify-center px-0" : ""}`}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
+            <path d="M19 12H5" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+          {!collapsed && <span className="whitespace-nowrap">{t("Back to Home")}</span>}
+        </Link>
         {user && (
           <button
             type="button"

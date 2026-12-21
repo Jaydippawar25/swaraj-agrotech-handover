@@ -184,6 +184,18 @@ export function MobileNav({
                 );
               })}
 
+              <Link
+                href="/"
+                onClick={close}
+                className="flex items-center gap-3 w-full min-h-11 px-3 rounded-md no-underline text-text font-sans text-label font-medium hover:bg-surface-muted mb-1"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M19 12H5" />
+                  <polyline points="12 19 5 12 12 5" />
+                </svg>
+                {t("Back to Home")}
+              </Link>
+
               <button
                 type="button"
                 onClick={async () => {
