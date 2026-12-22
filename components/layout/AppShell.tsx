@@ -71,17 +71,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
     if (isAdminDashboard) {
       return (
-        <div className="flex min-h-screen bg-[#F8F7E9] text-[#19241d] font-sans">
+        <div className="flex min-h-screen sw-admin-canvas text-text font-sans">
           <div
-            className="hidden md:flex sticky top-0 h-screen shrink-0 z-30 transition-[width] duration-200 ease-out bg-[#07472B]"
-            style={{ width: collapsed ? 68 : 240 }}
+            className="hidden md:flex sticky top-0 h-screen shrink-0 z-30 transition-[width] duration-200 ease-out bg-sidebar-bg"
+            style={{ width: collapsed ? 68 : 244 }}
           >
             <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
           </div>
 
           <div className="flex-1 min-w-0 flex flex-col relative">
+            <div className="hidden md:block sticky top-0 z-20">
+              <TopBar />
+            </div>
             <MobileTopBar />
-            <main className="flex-1 w-full min-w-0 pb-24 md:pb-6">
+            <main className="flex-1 w-full min-w-0 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-10">
               {children}
             </main>
             <div className="md:hidden">
@@ -129,27 +132,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-bg text-text font-sans">
+    <div className={`flex min-h-screen text-text font-sans ${isAdminDashboard ? "sw-admin-canvas" : "bg-bg"}`}>
       <div
-        className="hidden md:flex sticky top-0 h-screen shrink-0 z-30 transition-[width] duration-200 ease-out bg-[#07472B]"
-        style={{ width: collapsed ? 68 : 240 }}
+        className="hidden md:flex sticky top-0 h-screen shrink-0 z-30 transition-[width] duration-200 ease-out bg-sidebar-bg"
+        style={{ width: collapsed ? 68 : 244 }}
       >
         <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
       </div>
 
       <div className="flex-1 min-w-0 flex flex-col relative">
-        {!isAdminDashboard && (
-          <div className="hidden md:block sticky top-0 z-20">
-            <TopBar />
-          </div>
-        )}
+        <div className="hidden md:block sticky top-0 z-20">
+          <TopBar />
+        </div>
 
         <MobileTopBar />
 
         <main
           className={
             isAdminDashboard
-              ? "flex-1 w-full min-w-0 pb-24 md:pb-6"
+              ? "flex-1 w-full min-w-0 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-10"
               : isClientHome
               ? "flex-1 w-full min-w-0 pb-24 md:pb-6"
               : "flex-1 w-full min-w-0 max-w-290 mx-auto md:py-10 px-4 md:px-[clamp(16px,3vw,32px)] py-4 pb-24 md:pb-30"

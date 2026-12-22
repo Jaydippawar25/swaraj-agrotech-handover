@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -308,38 +309,32 @@ export default function RankSettingsPage() {
   const willBeEmpty = rows.length === 0;
 
   return (
-    <div className="sw-admin-ranks-container">
-      {/* ── TOP HEADER BANNER (Soft green banner matching reference image) ── */}
-      <div className="sw-admin-ranks-header-banner">
-        <div className="sw-admin-ranks-header-left">
-          {/* Trophy Icon */}
-          <svg className="sw-admin-ranks-trophy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v2m6-2v2m-9 0h12M5 3h14a2 2 0 012 2v2a6 6 0 01-6 6h-4a6 6 0 01-6-6V5a2 2 0 012-2zm0 0H3a2 2 0 00-2 2v1a5 5 0 005 5m14-8h2a2 2 0 012 2v1a5 5 0 01-5 5" />
-          </svg>
-          <div>
-            <h1 className="sw-admin-ranks-title">Rank settings</h1>
-            <p className="sw-admin-ranks-subtitle">
-              The team sizes that unlock each rank, and what each rank pays.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {unsavedMarker}
-          <button
-            type="button"
-            onClick={startSave}
-            disabled={checking || saving}
-            className="sw-admin-ranks-btn-save"
-          >
-            {/* Floppy disk icon */}
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M19.414 4.586a2 2 0 00-1.414-.586H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-.586-1.414zM16 6v4H8V6h8zm-4 14a3 3 0 110-6 3 3 0 010 6z" />
-            </svg>
-            <span>{checking ? "Checking…" : saving ? "Saving…" : "Save ranks"}</span>
-          </button>
-        </div>
-      </div>
+    <div className="sw-admin-ranks-container flex flex-col gap-5">
+      <AdminHeroBanner
+        bgImage="/images/login-farm-bg.jpg"
+        bgPosition="object-[35%_72%]"
+        bgFrameClass="w-[64%] sm:w-[54%] lg:w-[48%]"
+        eyebrow="Rewards Configuration"
+        title="Rank"
+        accentWord="Settings"
+        description="The team sizes that unlock each rank, and what each rank pays."
+        actions={
+          <>
+            {unsavedMarker}
+            <button
+              type="button"
+              onClick={startSave}
+              disabled={checking || saving}
+              className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-[#12682c] text-white text-xs font-bold shadow-lg shadow-emerald-950/20 hover:bg-[#0d5022] disabled:opacity-50 transition-all cursor-pointer"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19.414 4.586a2 2 0 00-1.414-.586H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-.586-1.414zM16 6v4H8V6h8zm-4 14a3 3 0 110-6 3 3 0 010 6z" />
+              </svg>
+              <span>{checking ? "Checking…" : saving ? "Saving…" : "Save ranks"}</span>
+            </button>
+          </>
+        }
+      />
 
       {toast && <Toast isOpen title={toast.title} description={toast.description} onClose={() => setToast(null)} />}
 

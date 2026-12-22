@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Toast } from "@/components/ui/Toast";
@@ -196,32 +197,32 @@ export default function IntroEditorPage() {
   ) : null;
 
   return (
-    <div className="sw-admin-intro-container">
-      {/* ── TOP HEADER (Title, Subtitle, Save Button) ── */}
-      <div className="sw-admin-intro-header">
-        <div>
-          <h1 className="sw-admin-intro-title">Intro for new members</h1>
-          <p className="sw-admin-intro-subtitle">
-            A short welcome video shown once to each member when they first sign in.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {unsavedMarker}
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving}
-            className="sw-admin-intro-btn-save"
-          >
-            {/* Floppy disk icon */}
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M19.414 4.586a2 2 0 00-1.414-.586H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-.586-1.414zM16 6v4H8V6h8zm-4 14a3 3 0 110-6 3 3 0 010 6z" />
-            </svg>
-            <span>{saving ? "Saving…" : "Save intro"}</span>
-          </button>
-        </div>
-      </div>
+    <div className="sw-admin-intro-container flex flex-col gap-5">
+      <AdminHeroBanner
+        bgImage="/images/heroes/hero-intro.jpg"
+        bgPosition="object-[right_55%]"
+        bgFrameClass="w-[68%] sm:w-[58%] lg:w-[56%]"
+        eyebrow="Member Welcome"
+        title="Intro for new"
+        accentWord="members"
+        description="A short welcome video shown once to each member when they first sign in."
+        actions={
+          <>
+            {unsavedMarker}
+            <button
+              type="button"
+              onClick={save}
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-[#12682c] text-white text-xs font-bold shadow-lg shadow-emerald-950/20 hover:bg-[#0d5022] disabled:opacity-50 transition-all cursor-pointer"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19.414 4.586a2 2 0 00-1.414-.586H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-.586-1.414zM16 6v4H8V6h8zm-4 14a3 3 0 110-6 3 3 0 010 6z" />
+              </svg>
+              <span>{saving ? "Saving…" : "Save intro"}</span>
+            </button>
+          </>
+        }
+      />
 
       {load.status === "loading" && (
         <div aria-busy="true" className="flex flex-col gap-4">

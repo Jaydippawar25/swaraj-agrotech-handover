@@ -161,6 +161,12 @@ describe('M5 Payouts logic', () => {
       expect.objectContaining({ path: 'wallets/user1' }),
       expect.objectContaining({ balancePaise: { _increment: -2000 } })
     );
+
+    // Checks Payout created in requested state awaiting Superadmin approval
+    expect(tSetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: expect.stringMatching(/^payouts\//) }),
+      expect.objectContaining({ status: 'requested', amountPaise: 2000, userId: 'user1' })
+    );
   });
 
   it('2. Request Payout: idempotent request does not deduct wallet twice', async () => {

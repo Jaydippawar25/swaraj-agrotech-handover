@@ -59,52 +59,49 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   return (
     <nav
       aria-label="Primary"
-      className="sw-sidebar relative flex flex-col px-3 py-4 h-full w-full transition-[width] duration-200 ease-out select-none"
-      style={{ width: collapsed ? 68 : 240 }}
+      className="sw-sidebar relative flex flex-col px-3 py-3.5 h-full w-full transition-[width] duration-200 ease-out select-none"
+      style={{ width: collapsed ? 68 : 244 }}
     >
-      {/* 3D Curved Light Ribbon Glow on Right Edge */}
+      {/* Subtle sunrise-leaf ambient glow at top (matches logo) */}
       <div className="sw-sidebar-edge-glow" aria-hidden="true" />
 
-      {/* Brand + tagline (Swaraj Agrotech: Together for Green Future) - Always docked at top */}
-      <div title={workspaceName} className={`sw-sidebar-brand shrink-0 ${collapsed ? "justify-center px-0" : "justify-between"}`}>
+      {/* Full Swaraj Agrotech Brand Header */}
+      <div title={workspaceName} className={`sw-sidebar-brand shrink-0 ${collapsed ? "justify-center px-0" : "justify-start"}`}>
         <div className="flex items-center gap-2.5 min-w-0">
-          <span
-            onClick={onToggle}
-            title={collapsed ? "Expand sidebar" : undefined}
-            className={`inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-full overflow-hidden shadow-sm sw-sidebar-brand-avatar ${collapsed ? "cursor-pointer hover:opacity-90 transition-opacity" : ""}`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/swaraj-logo-exact.png"
-              alt="Swaraj Agrotech"
-              className="w-full h-full object-contain"
-            />
-          </span>
-          {!collapsed && (
-            <span className="flex flex-col min-w-0">
-              <span className="sw-sidebar-brand-title truncate">
-                Swaraj Agrotech
-              </span>
-              <span className="sw-sidebar-brand-sub truncate">
-                Growing Green... Growing Together...
-              </span>
+          {collapsed ? (
+            <span
+              onClick={onToggle}
+              title="Expand sidebar"
+              className="inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-xl overflow-hidden sw-sidebar-brand-avatar cursor-pointer hover:scale-105 transition-transform"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo.jpg"
+                alt="Swaraj Agrotech"
+                className="w-full h-full object-contain"
+              />
             </span>
+          ) : (
+            <Link href="/" className="flex items-center gap-2.5 min-w-0 no-underline group">
+              <span className="inline-flex items-center justify-center h-10 w-14 shrink-0 rounded-xl overflow-hidden sw-sidebar-brand-avatar transition-transform group-hover:scale-[1.03]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/logo.jpg"
+                  alt="Swaraj Agrotech"
+                  className="w-full h-full object-contain"
+                />
+              </span>
+              <span className="flex flex-col min-w-0">
+                <span className="sw-sidebar-brand-title">
+                  Swaraj
+                </span>
+                <span className="sw-sidebar-brand-sub text-[13px] font-extrabold -mt-0.5">
+                  Agrotech
+                </span>
+              </span>
+            </Link>
           )}
         </div>
-        {!collapsed && (
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label="Collapse sidebar"
-            title="Collapse sidebar"
-            className="sw-sidebar-toggle-btn shrink-0"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="3" />
-              <path d="M9.5 4v16" />
-            </svg>
-          </button>
-        )}
       </div>
 
       {/* Workspace switch, for multi-role users only */}
@@ -133,13 +130,13 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         ))}
       </div>
 
-      {/* Docked Footer (Back to Home + Logout + Collapse Button) - Always visible at bottom, never scrolled away */}
-      <div className="mt-auto shrink-0 pt-3 border-t border-sidebar-border flex flex-col gap-1 relative z-10">
+      {/* Docked Footer */}
+      <div className="mt-auto shrink-0 pt-2.5 border-t border-sidebar-border flex flex-col gap-0.5 relative z-10">
         <Link
           href="/"
           title={collapsed ? t("Back to Home") : undefined}
           aria-label={t("Back to Home")}
-          className={`sw-sidebar-collapse-btn w-full no-underline bg-white/10 hover:bg-white/20 text-white font-semibold ${collapsed ? "justify-center px-0" : ""}`}
+          className={`sw-sidebar-collapse-btn w-full no-underline ${collapsed ? "justify-center px-0" : ""}`}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
             <path d="M19 12H5" />

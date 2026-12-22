@@ -59,11 +59,11 @@ export function MobileTopBar() {
       <Link
         href={active === "admin" ? "/admin" : "/dashboard"}
         aria-label="Home"
-        className="inline-flex items-center justify-center w-8 h-8 rounded-full overflow-hidden border border-border bg-surface shrink-0 p-0.5"
+        className="inline-flex items-center justify-center h-8 w-11 rounded-lg overflow-hidden border border-border bg-white shrink-0 p-0.5"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/swaraj-logo-exact.png"
+          src="/logo.jpg"
           alt="Swaraj Agrotech"
           className="w-full h-full object-contain"
         />

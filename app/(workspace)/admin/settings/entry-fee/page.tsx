@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -324,71 +325,49 @@ export default function EntryFeeSettingsPage() {
   }
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto px-4 pt-4 pb-16 sm:px-8 sm:pt-6">
-      {/* Top Swaraj Admin Header Banner */}
-      <header className="rounded-2xl border border-border bg-primary-soft/55 px-5 py-4 sm:px-7 sm:py-5 mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between shadow-2xs">
-        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-xl bg-primary/14 text-primary flex items-center justify-center shrink-0">
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="2" y="5" width="20" height="14" rx="2" />
-              <path d="M2 10h20" />
-              <path d="M6 15h4" />
-            </svg>
-          </div>
-          <div className="min-w-0">
-            <h1 className="m-0 font-display text-2xl sm:text-[1.875rem] font-extrabold text-text tracking-[-0.01em] leading-tight">
-              {t("Entry Fee & Amounts")}
-            </h1>
-            <p className="m-0 mt-1 text-sm text-text-secondary">
-              {t("Configure the organization entry amount members must pay when joining via invite links.")}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <span
-            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${
-              draft.enabled
-                ? "border-primary/25 bg-surface text-primary"
-                : "border-border bg-surface text-text-secondary"
-            }`}
-          >
+    <div className="w-full flex flex-col gap-5 pb-12">
+      <AdminHeroBanner
+        bgImage="/images/heroes/hero-entry-fee.jpg"
+        bgPosition="object-[right_40%]"
+        bgFrameClass="w-[68%] sm:w-[58%] lg:w-[56%]"
+        eyebrow="Onboarding Fees"
+        title="Entry Fee &"
+        accentWord="Amounts"
+        description={t("Configure the organization entry amount members must pay when joining via invite links.")}
+        actions={
+          <>
             <span
-              aria-hidden="true"
-              className={`h-2 w-2 rounded-full ${draft.enabled ? "bg-primary" : "bg-text-muted"}`}
-            />
-            {draft.enabled ? t("Fee Enforced") : t("Fee Waived")}
-          </span>
-
-          {dirty && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft border border-gold/30 px-3 py-1.5 text-xs font-semibold text-text">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-gold" />
-              {t("Unsaved changes")}
+              className={`inline-flex items-center gap-2 rounded-full border px-3.5 h-10 text-xs font-bold shadow-xs ${
+                draft.enabled
+                  ? "border-emerald-200 dark:border-emerald-500/30 bg-surface/95 text-[#146c2e] dark:text-emerald-400"
+                  : "border-border bg-surface/95 text-text-secondary"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 rounded-full ${draft.enabled ? "bg-emerald-500" : "bg-slate-400"}`}
+              />
+              {draft.enabled ? t("Fee Enforced") : t("Fee Waived")}
             </span>
-          )}
 
-          <Button
-            type="submit"
-            form={formId}
-            variant="primary"
-            loading={saving}
-            disabled={saving || hasValidationErrors}
-            className="rounded-xl px-5 font-semibold"
-          >
-            {saving ? t("Saving...") : t("Save settings")}
-          </Button>
-        </div>
-      </header>
+            {dirty && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-300 px-3 h-10 text-xs font-bold text-amber-800">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-500" />
+                {t("Unsaved changes")}
+              </span>
+            )}
+
+            <button
+              type="submit"
+              form={formId}
+              disabled={saving || hasValidationErrors}
+              className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-[#12682c] text-white text-xs font-bold shadow-lg shadow-emerald-950/20 hover:bg-[#0d5022] disabled:opacity-50 transition-all cursor-pointer"
+            >
+              {saving ? t("Saving...") : t("Save settings")}
+            </button>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Configuration Form */}

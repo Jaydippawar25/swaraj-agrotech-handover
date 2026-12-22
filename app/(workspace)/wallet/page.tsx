@@ -216,7 +216,7 @@ export default function WalletPage() {
       setPendingKey(null);
       setAmount("");
       setAmountTouched(false);
-      setToast(`Withdrawal of ${formatPaise(amountPaise)} completed.`);
+      setToast(`Withdrawal request of ${formatPaise(amountPaise)} submitted for Superadmin approval.`);
 
       await load();
     } catch (err: unknown) {
@@ -539,8 +539,8 @@ export default function WalletPage() {
         title={`Withdraw ${formatPaise(amountPaise)}?`}
         description={
           bank?.last4
-            ? `The amount will be transferred to your account ending ${bank.last4}. Your balance is reduced straight away.`
-            : "Your balance is reduced straight away."
+            ? `Your request will be reviewed by the Superadmin and credited to your bank account ending ${bank.last4} once approved. Your balance is held straight away.`
+            : "Your request will be reviewed by the Superadmin before bank credit. Your balance is held straight away."
         }
         actions={
           <>

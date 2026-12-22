@@ -104,12 +104,17 @@ export function PublicFooter() {
           <div className="space-y-3.5">
             <h3 className="text-sm font-bold uppercase tracking-wider text-white">Get In Touch</h3>
             <div className="space-y-3 text-sm text-emerald-200/85">
-              <div className="flex items-start gap-2.5">
+              <a
+                href={settings.mapUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-start gap-2.5 hover:text-white transition-colors"
+              >
                 <MapPin className="h-4 w-4 text-emerald-400 mt-1 shrink-0" />
                 <span>{settings.address}</span>
-              </div>
+              </a>
               <a
-                href={`tel:${settings.phone}`}
+                href={`tel:${settings.phone.replace(/\s+/g, "")}`}
                 className="flex items-center gap-2.5 hover:text-white transition-colors"
               >
                 <Phone className="h-4 w-4 text-emerald-400 shrink-0" />

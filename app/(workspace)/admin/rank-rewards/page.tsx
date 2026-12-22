@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/components/AuthProvider";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -243,87 +244,69 @@ export default function RankRewardsPage() {
   const tabMeta = TABS.find((t) => t.key === tab)!;
 
   return (
-    <div className="sw-ranks-root">
-      {/* Top Panoramic Farmland Background with Golden Trophy on the right */}
-      <div className="sw-ranks-hero-bg print:hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/rank-rewards-hero-panorama.png"
-          alt="Rank rewards golden trophy panorama"
-          className="w-full h-full object-cover object-right"
-        />
-      </div>
+    <div className="sw-ranks-root flex flex-col gap-5">
+      {/* Branded Hero Header */}
+      <AdminHeroBanner
+        bgImage="/images/heroes/hero-rank-rewards.jpg"
+        bgPosition="object-[70%_58%]"
+        bgFrameClass="w-[64%] sm:w-[54%] lg:w-[48%]"
+        eyebrow="Rewards & Recognition"
+        title="Rank"
+        accentWord="rewards"
+        description="Approve money rewards and record gifts handed over."
+      />
 
-      {/* Bottom rolling wave decoration */}
-      <div className="sw-ranks-bottom-wave print:hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/rank-rewards-bottom-wave-1920.png"
-          alt="Bottom green landscape wave"
-          className="w-full h-full object-cover"
-        />
-      </div>
-
-      {/* ── HERO BANNER: Green Shield Badge + Title & Subtitle ── */}
-      <section className="relative z-10 flex items-center gap-3.5 pt-2 pb-5 mb-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/rank-rewards-badge-clean.png"
-          alt="Rank Badge"
-          className="sw-ranks-badge-icon"
-        />
-        <div>
-          <h1 className="sw-ranks-title">Rank rewards</h1>
-          <p className="sw-ranks-subtitle">Approve money rewards and record gifts handed over.</p>
+      {/* Filter Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {TABS.map((t) => {
+            const active = t.key === tab;
+            const n = counts ? (t.key === "all" ? counts.all : counts[t.key]) : null;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => changeTab(t.key)}
+                className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                  active
+                    ? "sw-brand-pill-active"
+                    : "bg-surface text-text-secondary border-border hover:bg-surface-muted hover:text-text shadow-2xs"
+                }`}
+              >
+                <span>{t.label}</span>
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold tabular-nums ${active ? "bg-white/20 text-primary-fg" : "bg-surface-muted text-text-secondary"}`}>
+                  {n === null ? "…" : n.toLocaleString("en-IN")}
+                </span>
+              </button>
+            );
+          })}
         </div>
-      </section>
 
-      {/* ── FILTER TABS (Status Pills) ── */}
-      <div className="relative z-10 flex flex-wrap items-center gap-2.5 mb-4">
-        {TABS.map((t) => {
-          const active = t.key === tab;
-          const n = counts ? (t.key === "all" ? counts.all : counts[t.key]) : null;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => changeTab(t.key)}
-              className={active ? "sw-ranks-tab-pill-active" : "sw-ranks-tab-pill-inactive"}
-            >
-              {active && <span>✓</span>}
-              <span>{t.label}</span>
-              <span className={active ? "sw-ranks-tab-badge-active" : "sw-ranks-tab-badge-inactive"}>
-                {n === null ? "…" : n.toLocaleString("en-IN")}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ── TYPE SELECTOR ── */}
-      <div className="relative z-10 flex flex-col gap-1.5 mb-5">
-        <span className="text-xs font-bold text-[#1E3A29]">Type</span>
-        <div className="relative inline-block w-48">
-          <select
-            value={effectiveType}
-            onChange={(e) => changeType(e.target.value as TypeFilter)}
-            className="sw-ranks-type-select appearance-none pr-8 cursor-pointer w-full"
+        {/* Type selector */}
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium text-text-secondary">Type</span>
+          <div className="relative inline-block w-44">
+            <select
+              value={effectiveType}
+              onChange={(e) => changeType(e.target.value as TypeFilter)}
+              className="appearance-none h-8 pl-3 pr-8 rounded-lg border border-border bg-surface text-text text-xs font-medium cursor-pointer w-full outline-none focus:border-primary"
           >
-            <option value="all">⊞ All types</option>
-            <option value="wallet">💰 Money</option>
-            <option value="gift">🎁 Gift</option>
+            <option value="all">All types</option>
+            <option value="wallet">Money</option>
+            <option value="gift">Gift</option>
           </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#19241d]">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-text-muted">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="m6 9 6 6 6-6" />
             </svg>
           </div>
+        </div>
         </div>
       </div>
 
       {/* Notice */}
       {notice && (
-        <p role="status" className="relative z-10 m-0 mb-3 text-body font-semibold text-[#16a34a]">
+        <p role="status" className="m-0 text-sm font-medium text-primary">
           {notice}
         </p>
       )}
@@ -428,13 +411,13 @@ export default function RankRewardsPage() {
           <EmptyState title={tabMeta.empty} description={tab === "pending" ? "New rewards appear here when members reach a rank." : undefined} />
         ))}
 
-      {/* ── RANK REWARDS TABLE (Pixel-to-Pixel Exact Mockup Styling) ── */}
+      {/* Clean Pure White Rank Rewards Table matching Products */}
       {list.items.length > 0 && (
-        <div className="sw-ranks-table-card mb-8">
+        <div className="rounded-2xl border border-border bg-surface shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)] overflow-hidden mb-8">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
-                <tr className="sw-ranks-table-head">
+                <tr className="bg-surface-muted/70 border-b border-border text-[11px] font-bold uppercase tracking-wider text-text-secondary">
                   <th className="py-3.5 px-4 w-12 text-center">
                     {selectable.length > 0 && (
                       <input
@@ -524,24 +507,24 @@ export default function RankRewardsPage() {
                       </td>
                       <td className="sw-ranks-td">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-[#d1fae5] text-[#065f46] flex items-center justify-center shrink-0">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                          <div className="w-9 h-9 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                               <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
                             </svg>
                           </div>
                           <div>
                             <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-sm text-[#19241d]">{memberName(r)}</span>
+                              <span className="font-semibold text-sm text-text">{memberName(r)}</span>
                               {suspended && <SuspendedPill />}
                             </div>
-                            <div className="text-xs text-[#527261]">{r.member.email || "No email"}</div>
+                            <div className="text-xs text-text-secondary">{r.member.email || "No email"}</div>
                           </div>
                         </div>
                       </td>
                       <td className="sw-ranks-td">
                         <div className="flex flex-col gap-1 items-start">
                           <span className="sw-ranks-badge-rank">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[#b45309]">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-gold">
                               <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
                               <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
                               <path d="M4 22h16"/>
@@ -550,7 +533,7 @@ export default function RankRewardsPage() {
                             </svg>
                             <span className="capitalize">{r.snapshot.name}</span>
                           </span>
-                          <span className="text-xs text-[#527261] flex items-center gap-1 font-medium">
+                          <span className="text-xs text-text-secondary flex items-center gap-1 font-medium">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                               <circle cx="9" cy="7" r="4"/>
@@ -561,26 +544,26 @@ export default function RankRewardsPage() {
                       </td>
                       <td className="sw-ranks-td">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-[#dcfce7] text-[#15803d] flex items-center justify-center shrink-0">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <div className="w-8 h-8 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3.5c2-1.5 2-2.7 2-4.5 0-2.5-1.5-4.2-3-4.5-.2-.6-1.5-2-3-2z"/>
                               <circle cx="12" cy="14" r="2"/>
                               <path d="M9 7h6"/>
                             </svg>
                           </div>
                           <div>
-                            <div className="font-black text-sm text-[#143d22]">
+                            <div className="font-semibold text-sm text-text tabular-nums">
                               {r.snapshot.reward.type === "wallet" ? rupees(r.snapshot.reward.amountPaise) : r.snapshot.reward.description}
                             </div>
-                            <div className="text-xs text-[#527261] font-medium">
+                            <div className="text-xs text-text-secondary">
                               {isMoney ? "Money" : "Gift"}
                             </div>
                           </div>
                         </div>
                       </td>
                       <td className="sw-ranks-td">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-[#19241d]">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#527261" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                        <div className="flex items-center gap-2 text-xs font-medium text-text-secondary">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-text-muted">
                             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                             <line x1="16" y1="2" x2="16" y2="6"/>
                             <line x1="8" y1="2" x2="8" y2="6"/>

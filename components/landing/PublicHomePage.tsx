@@ -989,7 +989,7 @@ export function PublicHomePage() {
 
                 <div className="grid sm:grid-cols-3 gap-4 pt-2">
                   <a
-                    href={`tel:${settings.phone}`}
+                    href={`tel:${settings.phone.replace(/\s+/g, "")}`}
                     className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4 hover:border-emerald-300 transition-colors"
                   >
                     <Phone className="h-5 w-5 text-emerald-600" />
@@ -1004,13 +1004,18 @@ export function PublicHomePage() {
                     <div className="mt-2 text-xs font-semibold text-slate-500">Email</div>
                     <div className="text-sm font-bold text-slate-900 truncate">{settings.email}</div>
                   </a>
-                  <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4">
+                  <a
+                    href={settings.mapUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4 hover:border-emerald-300 transition-colors"
+                  >
                     <MapPin className="h-5 w-5 text-emerald-600" />
                     <div className="mt-2 text-xs font-semibold text-slate-500">Head Office</div>
-                    <div className="text-xs font-bold text-slate-900 line-clamp-2">
+                    <div className="text-xs font-bold text-slate-900 line-clamp-3">
                       {settings.address}
                     </div>
-                  </div>
+                  </a>
                 </div>
               </div>
 

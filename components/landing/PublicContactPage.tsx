@@ -70,7 +70,7 @@ export function PublicContactPage() {
 
             <div className="space-y-4">
               <a
-                href={`tel:${settings.phone}`}
+                href={`tel:${settings.phone.replace(/\s+/g, "")}`}
                 className="flex items-start gap-4 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-5 hover:border-emerald-300 transition-colors"
               >
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
@@ -101,7 +101,12 @@ export function PublicContactPage() {
                 </div>
               </a>
 
-              <div className="flex items-start gap-4 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-5">
+              <a
+                href={settings.mapUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-start gap-4 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-5 hover:border-emerald-300 transition-colors"
+              >
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
                   <MapPin className="h-5 w-5" />
                 </div>
@@ -112,8 +117,11 @@ export function PublicContactPage() {
                   <div className="mt-0.5 text-sm font-semibold text-slate-900 leading-relaxed">
                     {settings.address}
                   </div>
+                  <div className="mt-1 text-xs font-semibold text-emerald-700">
+                    Open in Google Maps →
+                  </div>
                 </div>
-              </div>
+              </a>
 
               <a
                 href={`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(
@@ -141,11 +149,20 @@ export function PublicContactPage() {
             <div className="overflow-hidden rounded-2xl border border-emerald-100 shadow-xs">
               <iframe
                 title="Swaraj Agrotech Office Location"
-                src="https://www.google.com/maps?q=Pune,Maharashtra,India&output=embed"
+                src={settings.mapEmbedUrl}
                 className="h-56 w-full border-0"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
+              <a
+                href={settings.mapUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-center gap-2 bg-emerald-50/70 px-4 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors border-t border-emerald-100"
+              >
+                <MapPin className="h-3.5 w-3.5" />
+                View Exact Location on Google Maps
+              </a>
             </div>
           </div>
 

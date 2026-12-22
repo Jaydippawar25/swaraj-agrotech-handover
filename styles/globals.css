@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ═══════════════════════════════════════════════════════════════════════════
    DESIGN TOKENS — Swaraj Agrotech
@@ -8,66 +9,61 @@
    All styling MUST reference these tokens. No hardcoded values.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Light Theme (default) — Theme 2: Organic Nature E-Commerce ─────────── */
+/* ── Light Theme (default) — Exact Swaraj Homepage Sky/White/Emerald Look ─ */
 /* prettier-ignore */
 :root, .theme-light {
-  /* Native UI (scrollbars, form-control internals, autofill, pickers) follows
-     the active theme. Without this the browser paints light chrome in dark
-     mode — the white rail scrollbar the owner found (M5.1c §4.15, Q10). */
   color-scheme: light;
 
-  /* Global Color Palette — Agriculture Nature-inspired Theme */
-  --bg: #F6F5E9;
-  /* Main Background */
+  /* Exact colors from the public Swaraj Agrotech homepage screenshot */
+  --bg: #F3FAF5;
+  /* Airy sunlit mint-white canvas */
   --surface: #FFFFFF;
-  /* Content Sections */
-  --surface-muted: #DDEBDD;
-  /* Secondary Background */
-  --border: rgba(18, 61, 43, 0.12);
-  --text: #193B2A;
-  /* Primary Text */
-  --text-secondary: #647568;
-  /* Secondary Text */
-  --text-muted: #8A9E90;
-  --primary: #16864A;
-  /* Primary Accent / Active Menu */
-  --primary-hover: #12723E;
+  /* Crisp pure white elevated cards */
+  --surface-muted: #EAF5EC;
+  /* Soft meadow green tint */
+  --border: #D6EBDC;
+  --text: #0F172A;
+  /* Crisp slate-navy ink (matches "Smart Agriculture") */
+  --text-secondary: #475569;
+  /* Clean slate body text */
+  --text-muted: #64748B;
+  --primary: #12682C;
+  /* Signature solid pill green (matches "Home" & "Dashboard") */
+  --primary-hover: #0E4E23;
   --primary-fg: #FFFFFF;
-  --primary-soft: #DDEBDD;
-  /* Secondary Background */
-  --gold: #D6A84B;
-  /* Highlight Accent */
-  --gold-soft: #FBF4E4;
-  --terracotta: #D6A84B;
-  /* Highlight Accent */
-  --terracotta-soft: #FBF4E4;
-  --terracotta-hover: #C5973A;
+  --primary-soft: #E6F6EA;
+  /* Soft green pill tint */
+  --brand-lime: #65A30D;
+  --brand-leaf: #16A34A;
+  --gold: #D97706;
+  --gold-soft: #FEF3C7;
+  --terracotta: #D97706;
+  --terracotta-soft: #FEF3C7;
+  --terracotta-hover: #B45309;
   --terracotta-fg: #FFFFFF;
-  --sidebar-bg: #064B2E;
-  /* Sidebar */
-  --sidebar-surface: #0B5C39;
-  --sidebar-border: rgba(255, 255, 255, 0.12);
-  --sidebar-text: #FFFFFF;
-  --sidebar-text-secondary: #86EFAC;
-  --sidebar-text-muted: #D1E7DD;
-  --sidebar-active: #16A34A;
-  /* Active Menu */
+  /* Light frosted sidebar matching homepage navbar */
+  --sidebar-bg: #FFFFFF;
+  --sidebar-surface: #F2F9F4;
+  --sidebar-border: #DCEFDF;
+  --sidebar-text: #0F172A;
+  --sidebar-text-secondary: #146C2E;
+  --sidebar-text-muted: #64748B;
+  --sidebar-active: #12682C;
   --sidebar-active-text: #FFFFFF;
-  --sidebar-accent: #22C55E;
-  /* Highlight Accent */
-  --success: #16864A;
-  --warning: #D6A84B;
-  --danger: #C0392B;
+  --sidebar-accent: #F59E0B;
+  --success: #146C2E;
+  --warning: #D97706;
+  --danger: #DC2626;
   --danger-fg: #FFFFFF;
   --danger-hover: color-mix(in oklab, var(--danger) 86%, black);
-  --scrim: rgba(18, 61, 43, 0.48);
-  --glow: rgba(22, 134, 74, 0.16);
-  --glow-soft: rgba(22, 134, 74, 0.08);
-  --glass-bg: rgba(255, 255, 255, 0.88);
-  --glass-border: rgba(18, 61, 43, 0.12);
-  --glass-shadow: 0 12px 40px rgba(18, 61, 43, 0.08);
-  --glass-bg-fallback: rgba(255, 255, 255, 0.96);
-  --glass-blur: 18px;
+  --scrim: rgba(15, 23, 42, 0.42);
+  --glow: rgba(18, 104, 44, 0.16);
+  --glow-soft: rgba(18, 104, 44, 0.08);
+  --glass-bg: rgba(255, 255, 255, 0.90);
+  --glass-border: #DCEFDF;
+  --glass-shadow: 0 10px 30px -10px rgba(18, 104, 44, 0.10);
+  --glass-bg-fallback: #FFFFFF;
+  --glass-blur: 14px;
 
   /* Scrollbar, from the text palette. Contrast against --surface (#FFFFFF):
      thumb 3.04:1, hover 5.80:1 — both clear WCAG 1.4.11's 3:1 for UI. */
@@ -2049,111 +2045,147 @@ input[type="number"] {
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3D Swaraj Agrotech Sidebar (Image 1 Exact Design)
+   Light Frosted Sidebar — Matches Swaraj Homepage Navbar Aesthetic
    ═══════════════════════════════════════════════════════════════════════════ */
 .sw-sidebar {
-  background: linear-gradient(180deg, #07472B 0%, #063C25 45%, #042617 100%);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7FCF8 58%, #EBF7EE 100%);
   position: relative;
   overflow: hidden;
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 4px 0 24px rgba(4, 38, 23, 0.35);
+  border-right: 1px solid var(--sidebar-border);
+  box-shadow: 4px 0 24px -14px rgba(18, 104, 44, 0.18);
+}
+
+.dark .sw-sidebar,
+.theme-dark .sw-sidebar {
+  background: linear-gradient(180deg, #0D261B 0%, #0A1E15 100%);
+  border-right-color: var(--sidebar-border);
 }
 
 .sw-sidebar-edge-glow {
   position: absolute;
   top: 0;
+  left: 0;
   right: 0;
-  bottom: 0;
-  width: 32px;
-  background: radial-gradient(ellipse at 100% 50%, rgba(132, 204, 22, 0.22) 0%, transparent 75%);
+  height: 110px;
+  background: linear-gradient(180deg, rgba(224, 244, 255, 0.55) 0%, transparent 100%);
   pointer-events: none;
   z-index: 1;
+}
+
+.dark .sw-sidebar-edge-glow,
+.theme-dark .sw-sidebar-edge-glow {
+  background: radial-gradient(ellipse 90% 70% at 30% 0%, rgba(34, 197, 94, 0.15) 0%, transparent 100%);
 }
 
 .sw-sidebar-brand {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  padding: 0.125rem 0.375rem 0.625rem 0.375rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  margin-bottom: 0.375rem;
+  padding: 0.25rem 0.25rem 0.875rem 0.25rem;
+  border-bottom: 1px solid var(--sidebar-border);
+  margin-bottom: 0.625rem;
   position: relative;
   z-index: 10;
 }
 
 .sw-sidebar-scroll {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(18, 104, 44, 0.22) transparent;
+}
+
+.sw-sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sw-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sw-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(18, 104, 44, 0.20);
+  border-radius: 9999px;
+}
+
+.sw-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(18, 104, 44, 0.36);
 }
 
 .sw-sidebar-brand-avatar {
   background-color: #ffffff;
   padding: 0.125rem;
+  border: 1px solid #D6EBDC;
+  box-shadow: 0 3px 10px -4px rgba(18, 104, 44, 0.18);
 }
 
 .sw-sidebar-brand-title {
-  font-family: var(--font-display, inherit);
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.2;
-  color: #FFFFFF;
-  letter-spacing: -0.01em;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--text);
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
 .sw-sidebar-brand-sub {
-  font-size: 0.625rem;
-  font-weight: 500;
-  color: #86EFAC;
-  letter-spacing: -0.01em;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #146C2E;
+  letter-spacing: 0.005em;
   white-space: nowrap;
-  margin-top: 0.125rem;
+  margin-top: 0.12rem;
+}
+
+.dark .sw-sidebar-brand-sub,
+.theme-dark .sw-sidebar-brand-sub {
+  color: #86EFAC;
 }
 
 .sw-sidebar-section-heading {
   font-size: 0.625rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #7EE787;
+  color: var(--sidebar-text-muted);
   display: block;
   user-select: none;
 }
 
+/* Exact match to the homepage "Home" / "Dashboard" solid green pill button */
 .sw-sidebar-pill-active {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  height: 2.15rem;
-  padding: 0 0.75rem;
+  height: 2.3rem;
+  padding: 0 0.85rem;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #84CC16 0%, #22C55E 50%, #16A34A 100%);
+  background: linear-gradient(135deg, #146C2E 0%, #0E4E23 100%);
   color: #FFFFFF !important;
   font-weight: 700;
   font-size: 0.8125rem;
   text-decoration: none !important;
-  box-shadow: 0 0 18px rgba(132, 204, 22, 0.45), 0 4px 12px rgba(22, 163, 74, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 8px 18px -6px rgba(18, 104, 44, 0.45);
+  border: 1px solid #0E4E23;
   position: relative;
   z-index: 10;
-  transition: all 0.2s ease-out;
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
 }
 
 .sw-sidebar-pill-active:hover {
-  filter: brightness(1.06);
   transform: translateY(-1px);
+  box-shadow: 0 10px 22px -6px rgba(18, 104, 44, 0.52);
 }
 
 .sw-sidebar-pill-iconbox {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.625rem;
-  height: 1.625rem;
+  width: 1.45rem;
+  height: 1.45rem;
   border-radius: 9999px;
-  background-color: rgba(255, 255, 255, 0.25);
+  background-color: rgba(255, 255, 255, 0.18);
   color: #FFFFFF !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  box-shadow: none;
   flex-shrink: 0;
 }
 
@@ -2161,22 +2193,28 @@ input[type="number"] {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  height: 2.05rem;
-  padding: 0 0.75rem;
-  border-radius: 0.75rem;
-  color: #FFFFFF !important;
-  font-weight: 500;
+  height: 2.15rem;
+  padding: 0 0.85rem;
+  border-radius: 9999px;
+  color: var(--sidebar-text) !important;
+  font-weight: 600;
   font-size: 0.8125rem;
   text-decoration: none !important;
   position: relative;
   z-index: 10;
-  transition: all 0.18s ease-out;
+  transition: background-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
 }
 
 .sw-sidebar-pill-inactive:hover {
-  background-color: rgba(255, 255, 255, 0.12);
-  color: #FFFFFF !important;
+  background-color: #E6F6EA;
+  color: #12682C !important;
   transform: translateX(2px);
+}
+
+.dark .sw-sidebar-pill-inactive:hover,
+.theme-dark .sw-sidebar-pill-inactive:hover {
+  background-color: rgba(134, 239, 172, 0.12);
+  color: #FFFFFF !important;
 }
 
 .sw-sidebar-icon-wrap {
@@ -2185,77 +2223,90 @@ input[type="number"] {
   justify-content: center;
   width: 1.375rem;
   height: 1.375rem;
-  color: #86EFAC !important;
+  color: #146C2E !important;
   flex-shrink: 0;
-  transition: color 0.18s ease-out;
+  transition: color 150ms ease-out;
+}
+
+.dark .sw-sidebar-icon-wrap,
+.theme-dark .sw-sidebar-icon-wrap {
+  color: #86EFAC !important;
 }
 
 .sw-sidebar-pill-inactive:hover .sw-sidebar-icon-wrap {
-  color: #A3E635 !important;
+  color: #0E4E23 !important;
 }
 
 .sw-sidebar-collapse-btn {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  height: 2.25rem;
-  padding: 0 0.625rem;
-  border: none;
-  border-radius: 0.5rem;
+  height: 2.15rem;
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 9999px;
   background: transparent;
-  color: #D1E7DD;
+  color: var(--text-secondary);
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   text-align: left;
-  transition: all 0.18s ease-out;
+  transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
 }
 
 .sw-sidebar-collapse-btn:hover {
-  background-color: rgba(255, 255, 255, 0.10);
+  background-color: #E6F6EA;
+  color: #0E4E23;
+  border-color: #D6EBDC;
+}
+
+.dark .sw-sidebar-collapse-btn:hover,
+.theme-dark .sw-sidebar-collapse-btn:hover {
+  background-color: rgba(134, 239, 172, 0.12);
   color: #FFFFFF;
+  border-color: transparent;
 }
 
 .sw-sidebar-logout-btn {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  height: 2.25rem;
-  padding: 0 0.625rem;
-  border: none;
-  border-radius: 0.5rem;
+  height: 2.15rem;
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 9999px;
   background: transparent;
-  color: #FECACA;
+  color: #DC2626;
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   text-align: left;
-  transition: all 0.18s ease-out;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
 }
 
 .sw-sidebar-logout-btn:hover {
-  background-color: rgba(239, 68, 68, 0.20);
-  color: #FFFFFF;
+  background-color: #FEE2E2;
+  color: #991B1B;
 }
 
 .sw-sidebar-toggle-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 1.875rem;
+  height: 1.875rem;
   padding: 0;
-  border: none;
+  border: 1px solid var(--sidebar-border);
   border-radius: 0.5rem;
-  background: transparent;
-  color: #D1E7DD;
+  background: var(--surface);
+  color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.18s ease-out;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
 }
 
 .sw-sidebar-toggle-btn:hover {
-  background-color: rgba(255, 255, 255, 0.10);
-  color: #FFFFFF;
+  background-color: #E6F6EA;
+  color: #12682C;
 }
 
 /* ── Special Admin Pool (Target Mockup Parity) ── */
@@ -7271,4 +7322,1028 @@ body:has(.sw-admin-products-root),
 .leaf-grid-bg {
   background-image: radial-gradient(rgba(22, 163, 74, 0.08) 1.25px, transparent 1.25px);
   background-size: 24px 24px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CLEAN MODERN SAAS ADMIN OVERRIDE LAYER
+   Normalizes all admin workspace pages to crisp flat white surfaces,
+   subtle borders, high-contrast ink, and full light/dark token parity.
+   No decorative hero photos, floating leaves, neon glows, or pastel rainbows.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.sw-topbar-surface {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(14px) !important;
+  border-bottom: 1px solid var(--border) !important;
+  box-shadow: 0 4px 16px -12px rgba(5, 46, 22, 0.18) !important;
+}
+
+.sw-topbar-search-form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 2.35rem;
+  padding: 0 0.875rem;
+  border-radius: 9999px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  box-shadow: 0 1px 4px rgba(5, 46, 22, 0.04) !important;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+/* Signature Swaraj Hero Header Card (inspired by logo sunrise + green field arcs) */
+.sw-brand-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: linear-gradient(135deg, #052e16 0%, #0e4e23 55%, #166534 100%);
+  color: #ffffff;
+  border: 1px solid rgba(134, 239, 172, 0.22);
+  box-shadow: 0 14px 32px -12px rgba(5, 46, 22, 0.35);
+}
+
+.sw-brand-hero::before {
+  content: "";
+  position: absolute;
+  top: -45%;
+  right: -8%;
+  width: 340px;
+  height: 340px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.28) 0%, rgba(132, 204, 22, 0.16) 42%, transparent 72%);
+  pointer-events: none;
+}
+
+.sw-brand-hero::after {
+  content: "";
+  position: absolute;
+  bottom: -60%;
+  left: 38%;
+  width: 460px;
+  height: 260px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse, rgba(34, 197, 94, 0.20) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Branded elevated SaaS card with subtle layered sheen & depth */
+.sw-brand-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.125rem;
+  box-shadow:
+    0 1px 2px rgba(5, 46, 22, 0.04),
+    0 10px 28px -12px rgba(5, 46, 22, 0.14);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.sw-brand-card:hover {
+  border-color: color-mix(in oklab, var(--primary) 42%, var(--border));
+  box-shadow:
+    0 4px 10px rgba(5, 46, 22, 0.06),
+    0 16px 34px -14px rgba(5, 46, 22, 0.22);
+}
+
+/* Soft botanical corner washes for KPI cards (light & dark safe) */
+.sw-kpi-wash-emerald {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(34, 197, 94, 0.14) 0%, rgba(132, 204, 22, 0.06) 40%, transparent 72%),
+    var(--surface);
+}
+
+.sw-kpi-wash-sky {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(14, 165, 233, 0.14) 0%, rgba(6, 182, 212, 0.06) 40%, transparent 72%),
+    var(--surface);
+}
+
+.sw-kpi-wash-violet {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(124, 58, 237, 0.14) 0%, rgba(14, 165, 233, 0.05) 40%, transparent 72%),
+    var(--surface);
+}
+
+.sw-kpi-wash-amber {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(245, 158, 11, 0.16) 0%, rgba(234, 88, 12, 0.06) 40%, transparent 72%),
+    var(--surface);
+}
+
+.sw-brand-kpi-bar-emerald {
+  background: linear-gradient(90deg, #15803d 0%, #22c55e 55%, #a3e635 100%);
+}
+
+.sw-brand-kpi-bar-sky {
+  background: linear-gradient(90deg, #0369a1 0%, #0ea5e9 55%, #22d3ee 100%);
+}
+
+.sw-brand-kpi-bar-amber {
+  background: linear-gradient(90deg, #d97706 0%, #f59e0b 55%, #fde047 100%);
+}
+
+.sw-brand-kpi-bar-violet {
+  background: linear-gradient(90deg, #6d28d9 0%, #8b5cf6 55%, #38bdf8 100%);
+}
+
+/* Attractive pill filter tabs matching landing page navbar */
+.sw-brand-pill-active {
+  background: linear-gradient(135deg, #064e24 0%, #16a34a 100%);
+  color: #ffffff;
+  border: 1px solid #16a34a;
+  box-shadow: 0 6px 16px -6px rgba(22, 163, 74, 0.55);
+}
+
+.sw-admin-canvas {
+  background: linear-gradient(180deg, #eff8ff 0%, #f7fcf8 40%, #e4f4e8 100%);
+  background-attachment: fixed;
+}
+
+.dark .sw-admin-canvas,
+.theme-dark .sw-admin-canvas {
+  background: var(--bg);
+}
+
+/* Upgrade legacy admin cards with soft emerald elevation */
+.sw-reports-range-card,
+.sw-reports-panel,
+.sw-reports-kpi-card,
+.sw-orders-table-card,
+.sw-ranks-card,
+.sw-admin-pool-card,
+.sw-admin-products-card,
+.sw-admin-products-table-card,
+.sw-ranks-table-card,
+.sw-admin-card,
+.sw-admin-panel {
+  border-radius: 1rem !important;
+  box-shadow: 0 6px 22px -12px rgba(5, 46, 22, 0.12) !important;
+}
+
+.sw-topbar-search-form:focus-within {
+  background: var(--surface) !important;
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px var(--glow) !important;
+}
+
+/* Neutralize decorative sky/tractor/wave/leaf backgrounds everywhere in admin */
+.sw-reports-hero-bg,
+.sw-overview-hero-bg,
+.sw-overview-hero-fade,
+.sw-orders-hero-bg,
+.sw-orders-hero-fade,
+.sw-ranks-hero-bg,
+.sw-reports-floating-leaf-1,
+.sw-reports-floating-leaf-2,
+.sw-admin-pool-topright-leaves,
+.sw-admin-products-hero-landscape,
+.sw-quick-actions-leaves {
+  display: none !important;
+}
+
+/* Clean page roots */
+.sw-reports-root,
+.sw-overview-root,
+.sw-orders-root,
+.sw-ranks-root,
+.sw-admin-pool-root,
+.sw-admin-products-root {
+  background: transparent !important;
+  padding-top: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  overflow-x: visible !important;
+}
+
+/* Unified clean page header banners */
+.sw-reports-hero-banner,
+.sw-orders-hero-banner,
+.sw-admin-scanner-banner,
+.sw-admin-ranks-header-banner {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  margin-bottom: 1.5rem !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+
+.sw-admin-scanner-banner,
+.sw-admin-ranks-header-banner {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 0.75rem !important;
+  padding: 1.125rem 1.25rem !important;
+  box-shadow: 0 1px 2px rgba(16, 36, 26, 0.04) !important;
+}
+
+.sw-admin-scanner-banner-title {
+  color: var(--text) !important;
+  font-size: 1.0625rem !important;
+  font-weight: 600 !important;
+}
+
+.sw-reports-title,
+.sw-orders-title,
+.sw-ranks-title {
+  font-family: var(--font-sans, system-ui, sans-serif) !important;
+  font-size: 1.625rem !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  color: var(--text) !important;
+}
+
+.sw-reports-subtitle,
+.sw-orders-subtitle,
+.sw-ranks-subtitle {
+  font-size: 0.875rem !important;
+  color: var(--text-secondary) !important;
+  margin-top: 0.25rem !important;
+  font-weight: 400 !important;
+}
+
+/* Unified clean cards (flatten pastel gradients & glowing borders) */
+.sw-reports-range-card,
+.sw-reports-panel,
+.sw-reports-kpi-card,
+.sw-reports-kpi-1,
+.sw-reports-kpi-2,
+.sw-reports-kpi-3,
+.sw-reports-kpi-4,
+.sw-orders-kpi-card,
+.sw-orders-kpi-1,
+.sw-orders-kpi-2,
+.sw-orders-kpi-3,
+.sw-orders-kpi-4,
+.sw-orders-table-card,
+.sw-overview-card,
+.sw-overview-kpi-card,
+.sw-overview-kpi-1,
+.sw-overview-kpi-2,
+.sw-overview-kpi-3,
+.sw-overview-kpi-4,
+.sw-ranks-card,
+.sw-ranks-kpi-card,
+.sw-admin-pool-card,
+.sw-admin-products-card,
+.sw-admin-card,
+.sw-admin-panel,
+.sw-quick-actions-card {
+  background: var(--surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 1px 2px rgba(16, 36, 26, 0.04) !important;
+  backdrop-filter: none !important;
+}
+
+.sw-reports-kpi-card:hover,
+.sw-orders-kpi-card:hover,
+.sw-overview-kpi-card:hover,
+.sw-ranks-kpi-card:hover {
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border)) !important;
+  box-shadow: 0 2px 8px rgba(16, 36, 26, 0.06) !important;
+  transform: none !important;
+}
+
+/* Flatten neon pill active states & filter chips */
+.sw-reports-chip,
+.sw-orders-tab,
+.sw-ranks-tab {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 0.5rem !important;
+  color: var(--text-secondary) !important;
+  box-shadow: none !important;
+  font-weight: 500 !important;
+  font-size: 0.8125rem !important;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+}
+
+.sw-reports-chip:hover,
+.sw-orders-tab:hover,
+.sw-ranks-tab:hover {
+  background: var(--surface-muted) !important;
+  color: var(--text) !important;
+}
+
+.sw-reports-chip[aria-selected="true"],
+.sw-reports-chip-active,
+.sw-orders-tab-active,
+.sw-ranks-tab-active {
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary-fg) !important;
+  box-shadow: none !important;
+}
+
+/* Reports period summary bar */
+.sw-reports-period-bar,
+.sw-reports-period-pill {
+  background: var(--surface-muted) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 0.5rem !important;
+  color: var(--text-secondary) !important;
+  box-shadow: none !important;
+}
+
+/* Quick Actions header strip -> clean flat surface header */
+.sw-quick-actions-banner {
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text) !important;
+  padding: 0.875rem 1.25rem !important;
+}
+
+/* Report KPI inner layout cleanup — prevent overlapping images/text */
+.sw-reports-kpi-card img,
+.sw-orders-kpi-card img,
+.sw-overview-kpi-card img,
+.sw-ranks-kpi-card img {
+  display: none !important;
+}
+
+.sw-reports-kpi-value,
+.sw-orders-kpi-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--text) !important;
+}
+
+/* Clean table headers across admin */
+.sw-orders-table thead th,
+.sw-ranks-table thead th,
+.sw-admin-table thead th,
+.sw-reports-table thead th {
+  background: var(--surface-muted) !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.6875rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.sw-orders-table tbody tr:hover,
+.sw-ranks-table tbody tr:hover,
+.sw-admin-table tbody tr:hover,
+.sw-reports-table tbody tr:hover {
+  background: color-mix(in oklab, var(--surface-muted) 65%, transparent) !important;
+}
+
+/* Hide leftover custom hero badge/decor images */
+.sw-reports-version-badge {
+  background: var(--surface-muted) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-secondary) !important;
+  border-radius: 0.375rem !important;
+  font-size: 0.6875rem !important;
+  font-weight: 600 !important;
+  padding: 0.125rem 0.5rem !important;
+}
+
+.sw-reports-range-card .sw-reports-trend-decor,
+.sw-reports-granularity-decor {
+  display: none !important;
+}
+
+/* Clean subtle focus/button polish inside reports */
+.sw-reports-export-btn,
+.sw-reports-print-btn {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 0.5rem !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+  font-weight: 500 !important;
+}
+
+.sw-reports-export-btn:hover,
+.sw-reports-print-btn:hover {
+  background: var(--surface-muted) !important;
+}
+
+/* Clean Admin Pool & Ranks hero headers */
+.sw-admin-pool-hero,
+.sw-ranks-hero-banner,
+.sw-admin-products-hero {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  margin-bottom: 1.5rem !important;
+}
+
+/* Clean dark mode parity for any inline light surfaces inside admin */
+.dark .sw-reports-topbar,
+.theme-dark .sw-reports-topbar,
+.dark .sw-orders-table-card,
+.theme-dark .sw-orders-table-card {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+}
+
+.dark .sw-reports-table td,
+.theme-dark .sw-reports-table td,
+.dark .sw-orders-table td,
+.theme-dark .sw-orders-table td {
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   INNER PAGE CONTENT UPGRADE — BRIGHT SWARAJ HOMEPAGE COHESION
+   Upgrades EVERY legacy inner card, panel, table, tab, select, badge & banner
+   across Reports, Rank Rewards, Special Admin Pool, Products, Users, Invites,
+   Commission, Scanner, and Settings pages.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Reports inner elements */
+.sw-reports-glass-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 1.125rem !important;
+  padding: 1.25rem 1.5rem !important;
+  box-shadow: 0 10px 28px -14px rgba(18, 104, 44, 0.14) !important;
+  backdrop-filter: none !important;
+}
+
+.sw-reports-select {
+  height: 2.5rem !important;
+  padding-left: 2.35rem !important;
+  padding-right: 2.25rem !important;
+  border-radius: 9999px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 6px rgba(18, 104, 44, 0.05) !important;
+}
+
+.sw-reports-segmented-box {
+  background: var(--surface-muted) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 9999px !important;
+  padding: 0.25rem !important;
+  display: inline-flex !important;
+  gap: 0.25rem !important;
+}
+
+.sw-reports-segmented-active {
+  background: linear-gradient(135deg, #146c2e 0%, #0e4e23 100%) !important;
+  color: #ffffff !important;
+  border-radius: 9999px !important;
+  padding: 0.4rem 0.9rem !important;
+  font-weight: 700 !important;
+  font-size: 0.75rem !important;
+  box-shadow: 0 4px 12px -4px rgba(18, 104, 44, 0.45) !important;
+}
+
+.sw-reports-segmented-idle {
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+  border-radius: 9999px !important;
+  padding: 0.4rem 0.9rem !important;
+  font-weight: 600 !important;
+  font-size: 0.75rem !important;
+}
+
+.sw-reports-segmented-idle:hover {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+}
+
+.sw-reports-range-context-strip {
+  background: linear-gradient(90deg, #eef8ff 0%, #f4fbf6 55%, #e6f6ea 100%) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 9999px !important;
+  padding: 0.5rem 0.9rem !important;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  color: var(--text-secondary) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+}
+
+.dark .sw-reports-range-context-strip,
+.theme-dark .sw-reports-range-context-strip {
+  background: var(--surface-muted) !important;
+}
+
+.sw-reports-action-pill {
+  height: 2.25rem !important;
+  padding: 0 0.9rem !important;
+  border-radius: 9999px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--primary) !important;
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 6px rgba(18, 104, 44, 0.06) !important;
+}
+
+.sw-reports-action-pill:hover {
+  background: var(--primary-soft) !important;
+}
+
+/* Rank Rewards inner styles */
+.sw-ranks-table-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 1.125rem !important;
+  box-shadow: 0 10px 28px -14px rgba(18, 104, 44, 0.14) !important;
+  overflow: hidden !important;
+}
+
+.sw-ranks-th {
+  color: var(--text-secondary) !important;
+  font-size: 0.6875rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  padding: 0.85rem 1rem !important;
+}
+
+.sw-ranks-tr {
+  border-bottom: 1px solid var(--border) !important;
+  transition: background-color 140ms ease !important;
+}
+
+.sw-ranks-tr:hover {
+  background: color-mix(in oklab, var(--primary-soft) 50%, transparent) !important;
+}
+
+.sw-ranks-badge-rank {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border: 1px solid #fde68a !important;
+  border-radius: 9999px !important;
+  padding: 0.2rem 0.65rem !important;
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.35rem !important;
+}
+
+/* Admin Products inner cards & toolbar */
+.sw-admin-products-stat-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 1.125rem !important;
+  padding: 1.15rem 1.25rem !important;
+  box-shadow: 0 8px 24px -12px rgba(18, 104, 44, 0.12) !important;
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease !important;
+}
+
+.sw-admin-products-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border)) !important;
+  box-shadow: 0 14px 28px -14px rgba(18, 104, 44, 0.20) !important;
+}
+
+.sw-admin-products-table-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 1.125rem !important;
+  box-shadow: 0 10px 28px -14px rgba(18, 104, 44, 0.14) !important;
+}
+
+.sw-admin-category-pill {
+  background: var(--primary-soft) !important;
+  color: var(--primary) !important;
+  border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent) !important;
+  border-radius: 9999px !important;
+  padding: 0.25rem 0.7rem !important;
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+}
+
+.sw-admin-products-btn-edit {
+  border-radius: 9999px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--primary) !important;
+  font-weight: 700 !important;
+  font-size: 0.75rem !important;
+  padding: 0.35rem 0.85rem !important;
+}
+
+.sw-admin-products-btn-edit:hover {
+  background: var(--primary-soft) !important;
+}
+
+/* Admin Users, Invites, Commission, Scanner & Rank Settings inner surfaces */
+.sw-admin-users-search-box {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 9999px !important;
+  padding: 0 1rem !important;
+  height: 2.75rem !important;
+  box-shadow: 0 4px 14px -8px rgba(18, 104, 44, 0.14) !important;
+}
+
+.sw-admin-users-search-box:focus-within {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px var(--glow) !important;
+}
+
+.sw-admin-invites-container,
+.sw-admin-ranks-container {
+  padding: 0 !important;
+  max-width: none !important;
+}
+
+.sw-admin-invites-header,
+.sw-admin-ranks-header-banner {
+  background: linear-gradient(100deg, #eef8ff 0%, #ffffff 48%, #e6f6ea 100%) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 1.25rem !important;
+  padding: 1.25rem 1.5rem !important;
+  box-shadow: 0 10px 28px -14px rgba(18, 104, 44, 0.16) !important;
+  margin-bottom: 1.25rem !important;
+}
+
+.dark .sw-admin-invites-header,
+.theme-dark .sw-admin-invites-header,
+.dark .sw-admin-ranks-header-banner,
+.theme-dark .sw-admin-ranks-header-banner {
+  background: var(--surface) !important;
+}
+
+.sw-admin-invites-title,
+.sw-admin-ranks-title,
+.sw-admin-commission-title,
+.sw-admin-scanner-title {
+  color: var(--text) !important;
+  font-family: var(--font-sans, system-ui, sans-serif) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.sw-admin-ranks-btn-save {
+  background: linear-gradient(135deg, #146c2e 0%, #0e4e23 100%) !important;
+  color: #ffffff !important;
+  border-radius: 9999px !important;
+  padding: 0.6rem 1.25rem !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 18px -6px rgba(18, 104, 44, 0.42) !important;
+}
+
+.sw-admin-scanner-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 1.125rem !important;
+  overflow: hidden !important;
+  box-shadow: 0 10px 28px -14px rgba(18, 104, 44, 0.14) !important;
+}
+
+.sw-admin-scanner-banner {
+  background: linear-gradient(90deg, #eef8ff 0%, #f6fcf8 52%, #e6f6ea 100%) !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin-bottom: 0 !important;
+}
+
+.dark .sw-admin-scanner-banner,
+.theme-dark .sw-admin-scanner-banner {
+  background: var(--surface-muted) !important;
+}
+
+.sw-admin-pool-card,
+.sw-admin-pool-section {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 1.125rem !important;
+  box-shadow: 0 10px 28px -14px rgba(18, 104, 44, 0.14) !important;
+}
+
+.sw-admin-pool-topright-wave {
+  display: none !important;
+}
+
+/* Force clean bottom pagination footer & subtle dividers across all admin tables */
+.sw-orders-table-card,
+.sw-ranks-table-card,
+.sw-admin-products-table-card {
+  backdrop-filter: none !important;
+}
+
+/* ── AdminHeroBanner theme-aware fade & glow overlays ─────────────────────── */
+.sw-admin-hero-fade {
+  background: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    rgba(255, 255, 255, 0.94) 8%,
+    rgba(255, 255, 255, 0.52) 26%,
+    rgba(255, 255, 255, 0.08) 46%,
+    rgba(255, 255, 255, 0) 60%
+  );
+}
+
+.sw-admin-hero-glow {
+  background: radial-gradient(
+    ellipse 56% 120% at 14% 50%,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(244, 251, 246, 0.92) 48%,
+    rgba(255, 255, 255, 0) 80%
+  );
+}
+
+.dark .sw-admin-hero-fade,
+.theme-dark .sw-admin-hero-fade {
+  background: linear-gradient(
+    90deg,
+    #14221a 0%,
+    rgba(20, 34, 26, 0.95) 10%,
+    rgba(20, 34, 26, 0.62) 30%,
+    rgba(20, 34, 26, 0.16) 52%,
+    rgba(20, 34, 26, 0) 68%
+  );
+}
+
+.dark .sw-admin-hero-glow,
+.theme-dark .sw-admin-hero-glow {
+  background: radial-gradient(
+    ellipse 58% 125% at 14% 50%,
+    rgba(20, 34, 26, 0.98) 0%,
+    rgba(20, 34, 26, 0.88) 48%,
+    rgba(20, 34, 26, 0) 82%
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COMPREHENSIVE DARK MODE PARITY — Admin Pages, Settings, TopBar & Overview
+   Eliminates all leftover white surfaces, white-on-white text & light borders.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Cards, tables, search boxes, dropdowns, inputs & panels */
+.dark .sw-admin-users-search-box,
+.theme-dark .sw-admin-users-search-box,
+.dark .sw-admin-users-rank-box,
+.theme-dark .sw-admin-users-rank-box,
+.dark .sw-admin-users-table-card,
+.theme-dark .sw-admin-users-table-card,
+.dark .sw-ranks-table-card,
+.theme-dark .sw-ranks-table-card,
+.dark .sw-ranks-type-select,
+.theme-dark .sw-ranks-type-select,
+.dark .sw-ranks-tab-pill-inactive,
+.theme-dark .sw-ranks-tab-pill-inactive,
+.dark .sw-admin-pool-card,
+.theme-dark .sw-admin-pool-card,
+.dark .sw-admin-products-table-card,
+.theme-dark .sw-admin-products-table-card,
+.dark .sw-admin-products-stat-card,
+.theme-dark .sw-admin-products-stat-card,
+.dark .sw-admin-invites-card,
+.theme-dark .sw-admin-invites-card,
+.dark .sw-admin-commission-card,
+.theme-dark .sw-admin-commission-card,
+.dark .sw-admin-commission-item,
+.theme-dark .sw-admin-commission-item,
+.dark .sw-admin-commission-input,
+.theme-dark .sw-admin-commission-input,
+.dark .sw-admin-ranks-card,
+.theme-dark .sw-admin-ranks-card,
+.dark .sw-admin-ranks-step-box,
+.theme-dark .sw-admin-ranks-step-box,
+.dark .sw-admin-ranks-input,
+.theme-dark .sw-admin-ranks-input,
+.dark .sw-admin-intro-card,
+.theme-dark .sw-admin-intro-card,
+.dark .sw-admin-intro-input,
+.theme-dark .sw-admin-intro-input,
+.dark .sw-admin-intro-textarea,
+.theme-dark .sw-admin-intro-textarea,
+.dark .sw-admin-intro-preview-card,
+.theme-dark .sw-admin-intro-preview-card,
+.dark .sw-admin-scanner-card,
+.theme-dark .sw-admin-scanner-card,
+.dark .sw-admin-scanner-input,
+.theme-dark .sw-admin-scanner-input,
+.dark .sw-admin-scanner-select,
+.theme-dark .sw-admin-scanner-select,
+.dark .sw-admin-scanner-search-input,
+.theme-dark .sw-admin-scanner-search-input,
+.dark .sw-settings-nav-card,
+.theme-dark .sw-settings-nav-card,
+.dark .sw-settings-card,
+.theme-dark .sw-settings-card,
+.dark .sw-settings-input,
+.theme-dark .sw-settings-input,
+.dark .sw-topbar-search-form,
+.theme-dark .sw-topbar-search-form,
+.dark .sw-topbar-search-dropdown,
+.theme-dark .sw-topbar-search-dropdown,
+.dark .sw-overview-card,
+.theme-dark .sw-overview-card,
+.dark .sw-overview-search-pill,
+.theme-dark .sw-overview-search-pill,
+.dark .sw-overview-icon-btn,
+.theme-dark .sw-overview-icon-btn,
+.dark .sw-overview-theme-btn,
+.theme-dark .sw-overview-theme-btn,
+.dark .sw-overview-user-pill,
+.theme-dark .sw-overview-user-pill,
+.dark .sw-overview-kpi-icon,
+.theme-dark .sw-overview-kpi-icon,
+.dark .sw-overview-kpi-badge,
+.theme-dark .sw-overview-kpi-badge,
+.dark .sw-overview-action-iconbox,
+.theme-dark .sw-overview-action-iconbox {
+  background-color: var(--surface) !important;
+  background-image: none !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
+/* Native select option dropdown colors in dark mode */
+.dark select,
+.theme-dark select,
+.dark select option,
+.theme-dark select option {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+/* Table headers & elevated subtle strips */
+.dark .sw-admin-users-thead,
+.theme-dark .sw-admin-users-thead,
+.dark .sw-admin-invites-thead,
+.theme-dark .sw-admin-invites-thead,
+.dark .sw-admin-commission-card-header,
+.theme-dark .sw-admin-commission-card-header,
+.dark .sw-admin-scanner-banner,
+.theme-dark .sw-admin-scanner-banner,
+.dark .sw-settings-nav-item,
+.theme-dark .sw-settings-nav-item {
+  background-color: var(--surface-muted) !important;
+  background-image: none !important;
+  border-color: var(--border) !important;
+}
+
+.dark .sw-admin-users-thead th,
+.theme-dark .sw-admin-users-thead th,
+.dark .sw-admin-invites-thead th,
+.theme-dark .sw-admin-invites-thead th,
+.dark .sw-ranks-td,
+.theme-dark .sw-ranks-td,
+.dark .sw-ranks-footer,
+.theme-dark .sw-ranks-footer,
+.dark .sw-admin-invites-title,
+.theme-dark .sw-admin-invites-title,
+.dark .sw-admin-ranks-title,
+.theme-dark .sw-admin-ranks-title,
+.dark .sw-admin-commission-title,
+.theme-dark .sw-admin-commission-title,
+.dark .sw-admin-scanner-title,
+.theme-dark .sw-admin-scanner-title {
+  color: var(--text) !important;
+}
+
+.dark .sw-admin-invites-subtitle,
+.theme-dark .sw-admin-invites-subtitle {
+  color: var(--text-secondary) !important;
+}
+
+/* Table rows & hovers */
+.dark .sw-admin-users-tr,
+.theme-dark .sw-admin-users-tr,
+.dark .sw-ranks-tr,
+.theme-dark .sw-ranks-tr {
+  border-color: var(--border) !important;
+}
+
+.dark .sw-admin-users-tr:hover,
+.theme-dark .sw-admin-users-tr:hover,
+.dark .sw-ranks-tr:hover,
+.theme-dark .sw-ranks-tr:hover {
+  background-color: var(--surface-muted) !important;
+}
+
+/* Secondary buttons & interactive pills */
+.dark .sw-admin-users-special-btn,
+.theme-dark .sw-admin-users-special-btn,
+.dark .sw-admin-users-btn-manage,
+.theme-dark .sw-admin-users-btn-manage,
+.dark .sw-ranks-btn-reject,
+.theme-dark .sw-ranks-btn-reject,
+.dark .sw-admin-pool-btn-glass,
+.theme-dark .sw-admin-pool-btn-glass,
+.dark .sw-admin-pool-draft-badge,
+.theme-dark .sw-admin-pool-draft-badge,
+.dark .sw-admin-products-btn-edit,
+.theme-dark .sw-admin-products-btn-edit,
+.dark .sw-admin-products-btn-deactivate,
+.theme-dark .sw-admin-products-btn-deactivate,
+.dark .sw-admin-invites-btn-admin,
+.theme-dark .sw-admin-invites-btn-admin,
+.dark .sw-admin-invites-btn-copy,
+.theme-dark .sw-admin-invites-btn-copy,
+.dark .sw-admin-invites-btn-delete,
+.theme-dark .sw-admin-invites-btn-delete,
+.dark .sw-admin-ranks-btn-update,
+.theme-dark .sw-admin-ranks-btn-update,
+.dark .sw-admin-ranks-btn-remove,
+.theme-dark .sw-admin-ranks-btn-remove,
+.dark .sw-admin-ranks-btn-add,
+.theme-dark .sw-admin-ranks-btn-add,
+.dark .sw-admin-intro-btn-fullview,
+.theme-dark .sw-admin-intro-btn-fullview,
+.dark .sw-admin-scanner-btn-edit,
+.theme-dark .sw-admin-scanner-btn-edit,
+.dark .sw-settings-theme-btn,
+.theme-dark .sw-settings-theme-btn,
+.dark .sw-settings-btn-signout,
+.theme-dark .sw-settings-btn-signout {
+  background-color: var(--surface-muted) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
+.dark .sw-admin-users-special-btn:hover,
+.theme-dark .sw-admin-users-special-btn:hover,
+.dark .sw-admin-users-special-btn.active,
+.theme-dark .sw-admin-users-special-btn.active,
+.dark .sw-admin-users-btn-manage:hover,
+.theme-dark .sw-admin-users-btn-manage:hover,
+.dark .sw-ranks-tab-pill-inactive:hover,
+.theme-dark .sw-ranks-tab-pill-inactive:hover,
+.dark .sw-ranks-btn-reject:hover,
+.theme-dark .sw-ranks-btn-reject:hover,
+.dark .sw-admin-pool-btn-glass:hover:not(:disabled),
+.theme-dark .sw-admin-pool-btn-glass:hover:not(:disabled),
+.dark .sw-admin-products-btn-edit:hover,
+.theme-dark .sw-admin-products-btn-edit:hover {
+  background-color: var(--primary-soft) !important;
+  border-color: var(--primary) !important;
+  color: #6ee7b7 !important;
+}
+
+/* Badges, avatars & semantic soft pills */
+.dark .sw-admin-users-badge-client,
+.theme-dark .sw-admin-users-badge-client,
+.dark .sw-admin-users-status-active,
+.theme-dark .sw-admin-users-status-active,
+.dark .sw-admin-invites-role-client,
+.theme-dark .sw-admin-invites-role-client,
+.dark .sw-admin-invites-status-joined,
+.theme-dark .sw-admin-invites-status-joined,
+.dark .sw-admin-commission-active-badge,
+.theme-dark .sw-admin-commission-active-badge,
+.dark .sw-admin-commission-icon-box,
+.theme-dark .sw-admin-commission-icon-box,
+.dark .sw-admin-pool-header-pill,
+.theme-dark .sw-admin-pool-header-pill,
+.dark .sw-admin-category-pill,
+.theme-dark .sw-admin-category-pill,
+.dark .sw-admin-users-avatar-green,
+.theme-dark .sw-admin-users-avatar-green {
+  background-color: rgba(35, 148, 103, 0.2) !important;
+  border-color: rgba(52, 211, 153, 0.3) !important;
+  color: #6ee7b7 !important;
+}
+
+.dark .sw-admin-users-avatar-peach,
+.theme-dark .sw-admin-users-avatar-peach {
+  background-color: rgba(217, 130, 104, 0.2) !important;
+  color: #fdba74 !important;
+}
+
+.dark .sw-admin-users-badge-admin,
+.theme-dark .sw-admin-users-badge-admin,
+.dark .sw-ranks-tab-badge-inactive,
+.theme-dark .sw-ranks-tab-badge-inactive {
+  background-color: var(--surface-muted) !important;
+  border-color: var(--border) !important;
+  color: var(--text-secondary) !important;
+}
+
+.dark .sw-admin-users-badge-special,
+.theme-dark .sw-admin-users-badge-special,
+.dark .sw-ranks-badge-rank,
+.theme-dark .sw-ranks-badge-rank,
+.dark .sw-admin-invites-status-pending,
+.theme-dark .sw-admin-invites-status-pending,
+.dark .sw-admin-scanner-badge-issue,
+.theme-dark .sw-admin-scanner-badge-issue {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+  border-color: rgba(251, 191, 36, 0.32) !important;
+  color: #fcd34d !important;
+}
+
+/* Keep focus ring clear on dark inputs */
+.dark .sw-admin-users-search-box:focus-within,
+.theme-dark .sw-admin-users-search-box:focus-within,
+.dark .sw-admin-users-rank-box:focus-within,
+.theme-dark .sw-admin-users-rank-box:focus-within {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 2px var(--glow) !important;
 }

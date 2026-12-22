@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -234,55 +235,60 @@ export default function InvitesPage() {
   };
 
   return (
-    <div className="sw-admin-invites-container">
-      {/* Header */}
-      <div className="sw-admin-invites-header">
-        <div>
-          <h1 className="sw-admin-invites-title">Invites</h1>
-          <p className="sw-admin-invites-subtitle">
+    <div className="flex flex-col gap-5">
+      <AdminHeroBanner
+        bgImage="/images/heroes/hero-invites.jpg"
+        bgPosition="object-[center_45%]"
+        bgFrameClass="w-[68%] sm:w-[58%] lg:w-[52%]"
+        eyebrow="Growth & Onboarding"
+        title="Invites"
+        description={
+          <>
             Invite links expire after 7 days and can only be used once.{" "}
             {entryFees.enabled
               ? `Client entry fee: ₹${entryFees.client.toLocaleString("en-IN")} · Admin + client: ₹${entryFees.admin.toLocaleString("en-IN")}.`
               : "Entry fees are currently waived."}
-          </p>
-        </div>
-        <div className="sw-admin-invites-actions">
-          {effectiveRoleOptions.includes("client") && (
-            <button
-              type="button"
-              onClick={openClientDialog}
-              className="sw-admin-invites-btn-client"
-              disabled={creating !== null}
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-              </svg>
-              <span>
-                Client invite{entryFees.enabled ? ` (₹${entryFees.client.toLocaleString("en-IN")})` : ""}
-              </span>
-            </button>
-          )}
-          {effectiveRoleOptions.includes("admin") && (
-            <button
-              type="button"
-              onClick={() => createInvite("admin")}
-              className="sw-admin-invites-btn-admin"
-              disabled={creating !== null}
-            >
-              {creating === "admin" ? (
-                <span className="w-4 h-4 rounded-full border-2 border-border border-t-primary animate-spin" />
-              ) : (
+          </>
+        }
+        actions={
+          <>
+            {effectiveRoleOptions.includes("client") && (
+              <button
+                type="button"
+                onClick={openClientDialog}
+                disabled={creating !== null}
+                className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-[#12682c] text-white text-xs font-bold shadow-lg shadow-emerald-950/20 hover:bg-[#0d5022] disabled:opacity-50 transition-all cursor-pointer"
+              >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                 </svg>
-              )}
-              <span>
-                Admin + client invite{entryFees.enabled ? ` (₹${entryFees.admin.toLocaleString("en-IN")})` : ""}
-              </span>
-            </button>
-          )}
-        </div>
-      </div>
+                <span>
+                  Client invite{entryFees.enabled ? ` (₹${entryFees.client.toLocaleString("en-IN")})` : ""}
+                </span>
+              </button>
+            )}
+            {effectiveRoleOptions.includes("admin") && (
+              <button
+                type="button"
+                onClick={() => createInvite("admin")}
+                disabled={creating !== null}
+                className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full bg-surface/95 border border-emerald-200 dark:border-border text-[#146c2e] dark:text-emerald-400 text-xs font-bold shadow-xs hover:bg-primary-soft disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {creating === "admin" ? (
+                  <span className="w-4 h-4 rounded-full border-2 border-border border-t-primary animate-spin" />
+                ) : (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
+                )}
+                <span>
+                  Admin + client invite{entryFees.enabled ? ` (₹${entryFees.admin.toLocaleString("en-IN")})` : ""}
+                </span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
 

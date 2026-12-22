@@ -109,6 +109,37 @@ export async function GET(request: Request) {
     const { page, nextCursor } = pageOf(ordersSnap.docs, limited.limit);
     for (const doc of page) orders.push(toRow(doc.id, doc.data()));
 
+    // Attach human-readable buyer/seller names without failing if getAll is unavailable in mocks.
+    if (orders.length > 0 && typeof (db as { getAll?: unknown }).getAll === "function") {
+      try {
+        const uidSet = new Set<string>();
+        for (const o of orders) {
+          if (typeof o.buyerId === "string" && o.buyerId) uidSet.add(o.buyerId);
+          if (typeof o.sellerId === "string" && o.sellerId) uidSet.add(o.sellerId);
+        }
+        const uids = Array.from(uidSet);
+        if (uids.length > 0) {
+          const refs = uids.map((uid) => db.collection("users").doc(uid));
+          const snaps = await (db as { getAll: (...r: FirebaseFirestore.DocumentReference[]) => Promise<FirebaseFirestore.DocumentSnapshot[]> }).getAll(...refs);
+          const names = new Map<string, string>();
+          for (const snap of snaps) {
+            if (snap.exists) {
+              const name = snap.data()?.name;
+              if (typeof name === "string" && name.trim()) names.set(snap.id, name.trim());
+            }
+          }
+          for (const o of orders) {
+            const bName = typeof o.buyerId === "string" ? names.get(o.buyerId) : undefined;
+            const sName = typeof o.sellerId === "string" ? names.get(o.sellerId) : undefined;
+            if (bName) o.buyerName = bName;
+            if (sName) o.sellerName = sName;
+          }
+        }
+      } catch {
+        // Non-fatal: table falls back to shortened IDs.
+      }
+    }
+
     return NextResponse.json({ orders, nextCursor, ...(summary ? { summary } : {}) });
   } catch (error: unknown) {
     console.error("Fetch admin orders error:", error);

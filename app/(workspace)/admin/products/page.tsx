@@ -5,6 +5,7 @@ import { collection, query, orderBy, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Product } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { isAdmin, isSuperadmin } from "@/lib/roles";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -448,141 +449,94 @@ export default function AdminProductsPage() {
 
   return (
     <>
-      <div className="sw-admin-products-root px-4 sm:px-7 pt-3 sm:pt-4 relative overflow-x-hidden animate-[sw-fade-in_220ms_ease-out]">
-        {/* Atmospheric Green Glow */}
-        <div className="sw-reports-hero-bg pointer-events-none" />
-
-        {/* Top-Right Terraced Farm Hills Panorama */}
-        <div className="hidden sm:block sw-admin-products-hero-landscape">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/products-hero-landscape-clean.png"
-            alt=""
-            aria-hidden="true"
-            className="w-full h-auto select-none"
-          />
-        </div>
-
-        {/* Hero Section */}
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-3.5">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <div className="text-primary shrink-0">
-                <svg
-                  width="26"
-                  height="26"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
-                  <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
-                </svg>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-display font-black text-primary tracking-tight m-0 flex items-center gap-1.5">
-                <span>Products</span>
-                <span className="text-base select-none" aria-hidden="true">🍃</span>
-              </h1>
+      <div className="sw-admin-products-root flex flex-col gap-5 animate-[sw-fade-in_220ms_ease-out]">
+        {/* Branded Hero Header */}
+        <AdminHeroBanner
+          bgImage="/pillar-sprout.jpg"
+          bgPosition="object-[right_42%]"
+          bgFrameClass="w-[68%] sm:w-[58%] lg:w-[54%]"
+          eyebrow="Catalogue Management"
+          title="Products"
+          description={
+            superadmin
+              ? "Manage your catalog, pricing, and availability."
+              : "View platform products and availability. Managing catalog and base prices requires a Superadmin."
+          }
+          actions={
+            <>
               {!superadmin && <Badge variant="silver">Read only</Badge>}
-            </div>
-            <p className="text-xs sm:text-sm font-semibold text-text-secondary m-0 mt-1 max-w-xl">
-              {superadmin
-                ? "Manage your catalog, pricing, and availability."
-                : "View platform products and availability. Managing catalog and base prices requires a Superadmin."}
-            </p>
-          </div>
+              {superadmin && (
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-[#12682c] text-white font-bold text-xs shadow-lg shadow-emerald-950/20 hover:bg-[#0d5022] hover:-translate-y-0.5 cursor-pointer transition-all shrink-0 select-none"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                  <span>Add product</span>
+                </button>
+              )}
+            </>
+          }
+        />
 
-          {superadmin && (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#16864A] hover:bg-[#12723E] text-primary-fg font-bold text-sm shadow-md shadow-primary/25 cursor-pointer transition-all hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 shrink-0 select-none"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-              <span>Add product</span>
-            </button>
-          )}
-        </div>
-
-        {/* 4 Stat Cards matching reference image */}
-        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-3.5">
-          {/* Card 1: Total Products */}
-          <div className="sw-admin-products-stat-card bg-[#F4FAF5] border border-[#E0EFE3]">
-            <div className="w-10 h-10 rounded-full bg-[#E5F5E9] text-primary flex items-center justify-center shrink-0">
+        {/* 4 Clean Horizontal Stat Cards (Approved Swaraj Standard) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)] transition-all hover:border-primary/30 hover:shadow-[0_8px_22px_-12px_rgba(18,104,44,0.18)]">
+            <div className="w-11 h-11 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
                 <path d="m3.3 7 8.7 5 8.7-5" />
                 <path d="M12 22V12" />
               </svg>
             </div>
-            <div>
-              <div className="text-2xl font-black font-display text-text tabular-nums leading-tight">
-                {totalCount}
-              </div>
-              <div className="text-xs font-semibold text-text-secondary mt-0.5">
-                Total Products
-              </div>
+            <div className="min-w-0">
+              <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight">{totalCount}</div>
+              <div className="text-xs font-medium text-text-secondary mt-0.5 truncate">Total Products</div>
             </div>
           </div>
 
-          {/* Card 2: Active Products */}
-          <div className="sw-admin-products-stat-card bg-[#F4FAF5] border border-[#E0EFE3]">
-            <div className="w-10 h-10 rounded-full bg-[#E5F5E9] text-primary flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)] transition-all hover:border-primary/30 hover:shadow-[0_8px_22px_-12px_rgba(18,104,44,0.18)]">
+            <div className="w-11 h-11 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
               </svg>
             </div>
-            <div>
-              <div className="text-2xl font-black font-display text-text tabular-nums leading-tight">
-                {activeCount}
-              </div>
-              <div className="text-xs font-semibold text-text-secondary mt-0.5">
-                Active Products
-              </div>
+            <div className="min-w-0">
+              <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight">{activeCount}</div>
+              <div className="text-xs font-medium text-text-secondary mt-0.5 truncate">Active Products</div>
             </div>
           </div>
 
-          {/* Card 3: Inactive Product */}
-          <div className="sw-admin-products-stat-card bg-[#FDF9F0] border border-[#FCECD0]">
-            <div className="w-10 h-10 rounded-full bg-[#FEF3DC] text-[#D97706] flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)] transition-all hover:border-amber-300/60 hover:shadow-[0_8px_22px_-12px_rgba(217,119,6,0.18)]">
+            <div className="w-11 h-11 rounded-full bg-gold-soft text-gold flex items-center justify-center shrink-0">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="10" y1="15" x2="10" y2="9" />
                 <line x1="14" y1="15" x2="14" y2="9" />
               </svg>
             </div>
-            <div>
-              <div className="text-2xl font-black font-display text-text tabular-nums leading-tight">
-                {inactiveCount}
-              </div>
-              <div className="text-xs font-semibold text-[#8C6228] mt-0.5">
+            <div className="min-w-0">
+              <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight">{inactiveCount}</div>
+              <div className="text-xs font-medium text-text-secondary mt-0.5 truncate">
                 {inactiveCount === 1 ? "Inactive Product" : "Inactive Products"}
               </div>
             </div>
           </div>
 
-          {/* Card 4: Default GST */}
-          <div className="sw-admin-products-stat-card bg-[#FBF9FE] border border-[#EDE7F9]">
-            <div className="w-10 h-10 rounded-full bg-[#F3EFFC] text-[#7C3AED] flex items-center justify-center shrink-0">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)] transition-all hover:border-primary/30 hover:shadow-[0_8px_22px_-12px_rgba(18,104,44,0.18)]">
+            <div className="w-11 h-11 rounded-full bg-surface-muted text-text-secondary flex items-center justify-center shrink-0">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
                 <line x1="7" y1="7" x2="7.01" y2="7" />
               </svg>
             </div>
-            <div>
-              <div className="text-2xl font-black font-display text-text tabular-nums leading-tight">
-                {defaultGstRate}
-              </div>
-              <div className="text-xs font-semibold text-[#6B5A8E] mt-0.5">
-                Default GST
-              </div>
+            <div className="min-w-0">
+              <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight">{defaultGstRate}</div>
+              <div className="text-xs font-medium text-text-secondary mt-0.5 truncate">Default GST</div>
             </div>
           </div>
         </div>
@@ -625,11 +579,11 @@ export default function AdminProductsPage() {
         <div className="relative z-10 sw-admin-products-table-card overflow-hidden">
           <div className="overflow-x-auto sw-scroll">
           <table className="w-full text-left border-collapse">
-                <thead className="bg-[#E2F2E5] text-text font-bold text-xs select-none">
-                  <tr className="border-b border-[#D4E8D8]">
+                <thead className="bg-surface-muted/80 text-text-secondary font-semibold text-[11px] uppercase tracking-wider select-none">
+                  <tr className="border-b border-border">
                     <th
                       onClick={() => handleSort("name")}
-                      className="py-3 px-4 text-left font-bold text-xs text-text cursor-pointer hover:bg-[#D8ECDD] transition-colors"
+                      className="py-3 px-4 text-left cursor-pointer hover:text-text transition-colors"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>Product</span>
@@ -641,7 +595,7 @@ export default function AdminProductsPage() {
                     </th>
                     <th
                       onClick={() => handleSort("category")}
-                      className="py-3 px-4 text-left font-bold text-xs text-text cursor-pointer hover:bg-[#D8ECDD] transition-colors"
+                      className="py-3 px-4 text-left cursor-pointer hover:text-text transition-colors"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>Category</span>
@@ -653,7 +607,7 @@ export default function AdminProductsPage() {
                     </th>
                     <th
                       onClick={() => handleSort("price")}
-                      className="py-3 px-4 text-left font-bold text-xs text-text cursor-pointer hover:bg-[#D8ECDD] transition-colors"
+                      className="py-3 px-4 text-left cursor-pointer hover:text-text transition-colors"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>Sizes & Price</span>
@@ -665,7 +619,7 @@ export default function AdminProductsPage() {
                     </th>
                     <th
                       onClick={() => handleSort("gst")}
-                      className="py-3 px-4 text-left font-bold text-xs text-text cursor-pointer hover:bg-[#D8ECDD] transition-colors"
+                      className="py-3 px-4 text-left cursor-pointer hover:text-text transition-colors"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>GST</span>
@@ -675,17 +629,17 @@ export default function AdminProductsPage() {
                         </svg>
                       </div>
                     </th>
-                    <th className="py-3 px-4 text-left font-bold text-xs text-text">
+                    <th className="py-3 px-4 text-left">
                       <span>Status</span>
                     </th>
-                    <th className="py-3 px-4 text-left font-bold text-xs text-text w-52 min-w-52">
+                    <th className="py-3 px-4 text-left w-52 min-w-52">
                       <span>Actions</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EEF5EF] text-sm">
+                <tbody className="divide-y divide-border text-sm">
                   {sortedProducts.map((p) => (
-                    <tr key={p.id} className="hover:bg-[#F9FCFA] transition-colors">
+                    <tr key={p.id} className="hover:bg-surface-muted/40 transition-colors">
                       {/* Product Thumbnail & Name */}
                       <td className="py-2.5 sm:py-3 px-4">
                         <div className="flex items-center gap-3">
@@ -694,10 +648,10 @@ export default function AdminProductsPage() {
                             <img
                               src={p.imageUrl}
                               alt={p.name}
-                              className="w-10 h-8 rounded-lg object-cover shrink-0 border border-border/50 shadow-xs"
+                              className="w-10 h-8 rounded-lg object-cover shrink-0 border border-border"
                             />
                           ) : (
-                            <div className="w-9 h-9 rounded-xl bg-[#EAF7EE] text-primary flex items-center justify-center shrink-0 border border-primary/10 shadow-xs">
+                            <div className="w-9 h-9 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
                                 <line x1="7" y1="7" x2="7.01" y2="7" />
@@ -740,12 +694,12 @@ export default function AdminProductsPage() {
 
                       {/* Status */}
                       <td className="py-2.5 sm:py-3 px-4 whitespace-nowrap">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium ${
                           p.active
-                            ? "bg-[#EAF7EE] text-[#16864A]"
+                            ? "bg-primary-soft text-primary"
                             : "bg-surface-muted text-text-muted"
                         }`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${p.active ? "bg-[#16864A]" : "bg-text-muted"}`} />
+                          <span className={`w-1.5 h-1.5 rounded-full ${p.active ? "bg-primary" : "bg-text-muted"}`} />
                           {p.active ? "Active" : "Inactive"}
                         </span>
                       </td>

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { RoleGate } from "@/components/workspace/RoleGate";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -262,42 +263,30 @@ export default function AdminScannerSettingsPage() {
 
   return (
     <RoleGate allow={["superadmin"]} fallback="/admin">
-      <div className="sw-admin-scanner-container">
-        {/* Top Header Row matching mockup */}
-        <div className="sw-admin-scanner-header">
-          <div>
-            <h1 className="sw-admin-scanner-title">Crop Scanner settings</h1>
-            <p className="sw-admin-scanner-subtitle">
-              Configure on-device AI scanner parameters and condition product mappings.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowConfirmModal(true)}
-            disabled={savingSettings}
-            className="sw-admin-scanner-btn-save"
-          >
-            <svg
-              className="w-4 h-4 shrink-0"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
+      <div className="sw-admin-scanner-container flex flex-col gap-5">
+        <AdminHeroBanner
+          bgImage="/images/heroes/hero-scanner.jpg"
+          bgPosition="object-[right_35%]"
+          bgFrameClass="w-[68%] sm:w-[58%] lg:w-[56%]"
+          eyebrow="AI Crop Diagnostics"
+          title="Crop Scanner"
+          accentWord="Settings"
+          description="Configure on-device AI scanner parameters and condition product mappings."
+          actions={
+            <button
+              type="button"
+              onClick={() => setShowConfirmModal(true)}
+              disabled={savingSettings}
+              className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-[#12682c] text-white text-xs font-bold shadow-lg shadow-emerald-950/20 hover:bg-[#0d5022] disabled:opacity-50 transition-all cursor-pointer"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V8l-4-4H8z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M16 4v4H8V4m0 8h8v8H8v-8z"
-              />
-            </svg>
-            {savingSettings ? "Saving..." : "Save settings"}
-          </button>
-        </div>
+              <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V8l-4-4H8z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16 4v4H8V4m0 8h8v8H8v-8z" />
+              </svg>
+              {savingSettings ? "Saving..." : "Save settings"}
+            </button>
+          }
+        />
 
         {loading ? (
           <div className="space-y-6">

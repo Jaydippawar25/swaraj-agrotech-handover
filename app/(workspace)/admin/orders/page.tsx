@@ -1,12 +1,11 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
-import { AdminUserMenu } from "@/components/layout/AdminUserMenu";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
@@ -60,7 +59,9 @@ interface OrderRow {
   id: string;
   createdAt?: number | string;
   buyerId: string;
+  buyerName?: string;
   sellerId: string;
+  sellerName?: string;
   amountPaise: number;
   status: string;
   deliveryStatus?: string;
@@ -80,6 +81,19 @@ interface OrdersSummary {
 
 type DateRangeKey = "all" | "30d" | "7d";
 type LoadState = "idle" | "loading" | "ready" | "error";
+
+function formatParty(name?: string, id?: string): { primary: string; secondary?: string } {
+  if (name && name.trim()) {
+    return { primary: name.trim(), secondary: id ? `${id.slice(0, 8)}…` : undefined };
+  }
+  if (!id) return { primary: "—" };
+  return { primary: id.length > 10 ? `${id.slice(0, 10)}…` : id };
+}
+
+function capitalize(word: string): string {
+  if (!word) return "—";
+  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+}
 
 function formatOrderDate(val: number | string | undefined): string {
   if (!val) return "—";
@@ -363,34 +377,18 @@ function AdminOrdersContent() {
     .join(" · ");
 
   return (
-    <div className="sw-orders-root">
-      {/* Top Panoramic Farmland Background with Tractor */}
-      <div className="sw-orders-hero-bg print:hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/orders-hero-panorama-exact.png"
-          alt="Agriculture farmland panorama with tractor"
-          className="w-full h-full object-cover object-right"
-        />
-        <div className="sw-orders-hero-fade" />
-      </div>
-
-      {/* Floating leaves in the sky matching reference image */}
-      <div className="sw-reports-floating-leaf-1 hidden sm:block">
-        <svg width="34" height="26" viewBox="0 0 34 26" fill="currentColor">
-          <path d="M2 18C8 12 18 8 32 2C26 12 20 22 8 24C4 24 2 21 2 18Z" opacity="0.85" />
-        </svg>
-      </div>
-      <div className="sw-reports-floating-leaf-2 hidden md:block">
-        <svg width="24" height="18" viewBox="0 0 24 18" fill="currentColor">
-          <path d="M1 12C5 8 12 5 23 1C19 8 14 15 6 16C3 16 1 14 1 12Z" opacity="0.8" />
-        </svg>
-      </div>
-
-      {/* ── TOPBAR: Search, Cart, Bell, Super Admin Pill ── */}
-      <header className="sw-orders-topbar print:hidden relative z-40">
-        <div className="flex items-center gap-3 flex-1 min-w-0 order-2 sm:order-1 w-full sm:w-auto basis-full sm:basis-auto">
-          <div className="sw-reports-search-pill !max-w-full sm:!max-w-96">
+    <div className="flex flex-col gap-5">
+      {/* Branded Photo Hero Header */}
+      <AdminHeroBanner
+        bgImage="/tractor-field.jpg"
+        bgPosition="object-[62%_42%]"
+        bgFrameClass="w-[62%] sm:w-[52%] lg:w-[46%]"
+        eyebrow="Orders & Fulfilment"
+        title="Manage"
+        accentWord="Orders"
+        description="Track every order, payment, and delivery across Swaraj Agrotech."
+        actions={
+          <div className="relative flex items-center w-full sm:w-72">
             <svg
               width="15"
               height="15"
@@ -400,295 +398,109 @@ function AdminOrdersContent() {
               strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="shrink-0 text-primary"
+              className="text-emerald-700 absolute left-3.5 pointer-events-none"
               aria-hidden="true"
             >
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.35-4.35" />
             </svg>
             <input
-              type="text"
+              type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search category, orders..."
-              className="w-full bg-transparent border-none outline-none text-xs font-semibold text-text placeholder:text-text-muted"
+              placeholder="Search order ID, buyer, seller…"
+              className="w-full h-11 pl-10 pr-4 rounded-full border border-emerald-200 dark:border-border bg-surface/95 text-xs font-medium text-text placeholder:text-text-muted outline-none shadow-md shadow-emerald-950/10 focus:border-primary focus:ring-2 focus:ring-primary/25"
             />
-            <kbd className="sw-reports-kbd-badge hidden sm:inline-flex">Ctrl + K</kbd>
           </div>
-        </div>
+        }
+      />
 
-        {/* Right Controls: Cart, Bell, Super Admin Pill */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto order-1 sm:order-2">
-          <Link
-            href="/admin/orders"
-            aria-label="Orders cart"
-            className="sw-reports-icon-btn relative no-underline"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-text"
-              aria-hidden="true"
-            >
-              <circle cx="8" cy="21" r="1" />
-              <circle cx="19" cy="21" r="1" />
+      {/* 4 Clean Horizontal Stat Cards — Exact Products Page Style */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)]">
+          <span className="w-11 h-11 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" />
               <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
             </svg>
-            {summary.pending > 0 && (
-              <span className="sw-reports-badge-danger">{summary.pending}</span>
-            )}
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("pending")}
-            className="sw-reports-icon-btn relative cursor-pointer"
-            aria-label="Pending orders"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-text"
-              aria-hidden="true"
-            >
-              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-            </svg>
-            {summary.pending > 0 && (
-              <span className="sw-reports-badge-danger">{summary.pending}</span>
-            )}
-          </button>
-
-          <AdminUserMenu variant="reports" />
-        </div>
-      </header>
-
-      {/* ── HERO BANNER: 3D Green Shopping Bag + Title & Subtitle ── */}
-      <section className="sw-orders-hero-banner mb-5">
-        <div className="flex items-center gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/orders-bag-transparent.png"
-            alt="Orders Bag"
-            className="w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow-md shrink-0"
-          />
-          <div>
-            <h1 className="font-serif text-3xl sm:text-4xl font-black text-[#064B2E] tracking-tight m-0">
-              Orders
-            </h1>
-            <p className="m-0 mt-1 text-xs sm:text-sm font-semibold text-[#1E3A29]">
-              Every order across the marketplace.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 4 METRIC STAT CARDS ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-5 relative z-10">
-        {/* Card 1: Total Orders */}
-        <div className="rounded-2xl p-2.5 sm:p-3.5 bg-gradient-to-b from-[#eefaf3] via-[#e4f7ec] to-[#cbf2dc] border border-surface/90 shadow-sm flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#16a34a] text-primary-fg flex items-center justify-center shadow-xs shrink-0">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" />
-                <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
-              </svg>
-            </span>
-            <div className="min-w-0">
-              <span className="block text-base sm:text-2xl font-black text-[#143d22] leading-none tabular-nums truncate">
-                {summary.total.toLocaleString("en-IN")}
-              </span>
-              <span className="block text-micro sm:text-xs font-semibold text-[#2d553e] mt-1 tracking-tight truncate">Total Orders</span>
+          </span>
+          <div className="min-w-0">
+            <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight">
+              {summary.total.toLocaleString("en-IN")}
             </div>
-          </div>
-          <div className="hidden sm:block w-16 sm:w-20 h-9 shrink-0">
-            <svg viewBox="0 0 80 35" className="w-full h-full" fill="none">
-              <defs>
-                <linearGradient id="orderSpark1" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#22c55e" stopOpacity="0.4" />
-                  <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path d="M0 28 Q 20 28 35 18 T 65 14 T 80 8 L 80 35 L 0 35 Z" fill="url(#orderSpark1)" />
-              <path d="M0 28 Q 20 28 35 18 T 65 14 T 80 8" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
+            <div className="text-xs font-medium text-text-secondary mt-0.5 truncate">Total Orders</div>
           </div>
         </div>
 
-        {/* Card 2: Delivered */}
-        <div className="rounded-2xl p-2.5 sm:p-3.5 bg-gradient-to-b from-[#f0f8ff] via-[#e4f2ff] to-[#cae8ff] border border-surface/90 shadow-sm flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#0284c7] text-primary-fg flex items-center justify-center shadow-xs shrink-0">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </span>
-            <div className="min-w-0">
-              <span className="block text-base sm:text-2xl font-black text-[#0f3657] leading-none tabular-nums truncate">
-                {summary.delivered.toLocaleString("en-IN")}
-              </span>
-              <span className="block text-micro sm:text-xs font-semibold text-[#1e4a70] mt-1 tracking-tight truncate">Delivered</span>
-            </div>
-          </div>
-          <div className="hidden sm:block w-16 sm:w-20 h-9 shrink-0">
-            <svg viewBox="0 0 80 35" className="w-full h-full" fill="none">
-              <defs>
-                <linearGradient id="orderSpark2" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0284c7" stopOpacity="0.4" />
-                  <stop offset="100%" stopColor="#0284c7" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path d="M0 26 Q 25 30 40 18 T 65 12 T 80 6 L 80 35 L 0 35 Z" fill="url(#orderSpark2)" />
-              <path d="M0 26 Q 25 30 40 18 T 65 12 T 80 6" stroke="#0284c7" strokeWidth="2.5" strokeLinecap="round" />
+        <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)]">
+          <span className="w-11 h-11 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
             </svg>
+          </span>
+          <div className="min-w-0">
+            <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight">
+              {summary.delivered.toLocaleString("en-IN")}
+            </div>
+            <div className="text-xs font-medium text-text-secondary mt-0.5 truncate">Delivered</div>
           </div>
         </div>
 
-        {/* Card 3: Pending */}
-        <div className="rounded-2xl p-2.5 sm:p-3.5 bg-gradient-to-b from-[#fff6ef] via-[#ffeedd] to-[#feddc5] border border-surface/90 shadow-sm flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#ea580c] text-primary-fg flex items-center justify-center shadow-xs shrink-0">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-            </span>
-            <div className="min-w-0">
-              <span className="block text-base sm:text-2xl font-black text-[#6d2808] leading-none tabular-nums truncate">
-                {summary.pending.toLocaleString("en-IN")}
-              </span>
-              <span className="block text-micro sm:text-xs font-semibold text-[#8c3a10] mt-1 tracking-tight truncate">Pending</span>
-            </div>
-          </div>
-          <div className="hidden sm:block w-16 sm:w-20 h-9 shrink-0">
-            <svg viewBox="0 0 80 35" className="w-full h-full" fill="none">
-              <defs>
-                <linearGradient id="orderSpark3" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ea580c" stopOpacity="0.4" />
-                  <stop offset="100%" stopColor="#ea580c" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path d="M0 28 Q 20 28 35 22 T 55 16 T 80 10 L 80 35 L 0 35 Z" fill="url(#orderSpark3)" />
-              <path d="M0 28 Q 20 28 35 22 T 55 16 T 80 10" stroke="#ea580c" strokeWidth="2.5" strokeLinecap="round" />
+        <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)]">
+          <span className="w-11 h-11 rounded-full bg-gold-soft text-gold flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
             </svg>
+          </span>
+          <div className="min-w-0">
+            <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight">
+              {summary.pending.toLocaleString("en-IN")}
+            </div>
+            <div className="text-xs font-medium text-text-secondary mt-0.5 truncate">Pending</div>
           </div>
         </div>
 
-        {/* Card 4: Total Revenue */}
-        <div className="rounded-2xl p-2.5 sm:p-3.5 bg-gradient-to-b from-[#f8f3ff] via-[#f1e6ff] to-[#e4d1ff] border border-surface/90 shadow-sm flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#9333ea] text-primary-fg flex items-center justify-center shadow-xs shrink-0">
-              <span className="text-sm sm:text-base font-bold">₹</span>
-            </span>
-            <div className="min-w-0">
-              <span className="block text-base sm:text-xl font-black text-[#431475] leading-none tabular-nums">
-                {formatPaise(summary.revenuePaise)}
-              </span>
-              <span className="block text-micro sm:text-xs font-semibold text-[#5a2198] mt-1 tracking-tight truncate">Total Revenue</span>
+        <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)]">
+          <span className="w-11 h-11 rounded-full bg-surface-muted text-text flex items-center justify-center shrink-0 text-base font-bold">
+            ₹
+          </span>
+          <div className="min-w-0">
+            <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight truncate">
+              {formatPaise(summary.revenuePaise)}
             </div>
-          </div>
-          <div className="hidden sm:flex w-16 sm:w-20 h-9 shrink-0 items-end justify-end gap-1 pb-1">
-            <div className="w-2.5 h-3.5 rounded-t-sm bg-[#9333ea]/40" />
-            <div className="w-2.5 h-5 rounded-t-sm bg-[#9333ea]/60" />
-            <div className="w-2.5 h-7 rounded-t-sm bg-[#9333ea]/75" />
-            <div className="w-2.5 h-6 rounded-t-sm bg-[#9333ea]/65" />
-            <div className="w-2.5 h-8 rounded-t-sm bg-[#9333ea]" />
+            <div className="text-xs font-medium text-text-secondary mt-0.5 truncate">Total Revenue</div>
           </div>
         </div>
       </div>
 
-      {/* ── FILTER TABS & DATE RANGE ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 relative z-10">
+      {/* Branded Pill Filter Tabs & Date Range */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          {/* All Orders */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("all")}
-            className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-              activeTab === "all"
-                ? "bg-[#0e3e28] text-primary-fg shadow-sm"
-                : "bg-surface/85 text-[#19241d] border border-surface/90 hover:bg-surface"
-            }`}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-              <rect x="3" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="14" width="7" height="7" rx="1.5" />
-              <rect x="3" y="14" width="7" height="7" rx="1.5" />
-            </svg>
-            <span>All Orders ({summary.total.toLocaleString("en-IN")})</span>
-          </button>
-
-          {/* Paid */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("paid")}
-            className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-              activeTab === "paid"
-                ? "bg-[#0e3e28] text-primary-fg shadow-sm"
-                : "bg-surface/85 text-[#19241d] border border-surface/90 hover:bg-surface"
-            }`}
-          >
-            <span className="w-4 h-4 rounded-full bg-[#16a34a] text-primary-fg flex items-center justify-center shrink-0">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </span>
-            <span>Paid ({summary.paid.toLocaleString("en-IN")})</span>
-          </button>
-
-          {/* Pending */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("pending")}
-            className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-              activeTab === "pending"
-                ? "bg-[#0e3e28] text-primary-fg shadow-sm"
-                : "bg-surface/85 text-[#19241d] border border-surface/90 hover:bg-surface"
-            }`}
-          >
-            <span className="w-4 h-4 rounded-full bg-[#ea580c] text-primary-fg flex items-center justify-center shrink-0">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-            </span>
-            <span>Pending ({summary.pending.toLocaleString("en-IN")})</span>
-          </button>
-
-          {/* Delivered */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("delivered")}
-            className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-              activeTab === "delivered"
-                ? "bg-[#0e3e28] text-primary-fg shadow-sm"
-                : "bg-surface/85 text-[#19241d] border border-surface/90 hover:bg-surface"
-            }`}
-          >
-            <span className="w-4 h-4 rounded-full bg-[#0284c7] text-primary-fg flex items-center justify-center shrink-0">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="1" y="3" width="15" height="13" rx="2" />
-                <polygon points="16 8 20 8 23 11 23 16 16 16 8" />
-              </svg>
-            </span>
-            <span>Delivered ({summary.delivered.toLocaleString("en-IN")})</span>
-          </button>
+          {(
+            [
+              { key: "all", label: `All Orders (${summary.total.toLocaleString("en-IN")})` },
+              { key: "paid", label: `Paid (${summary.paid.toLocaleString("en-IN")})` },
+              { key: "pending", label: `Pending (${summary.pending.toLocaleString("en-IN")})` },
+              { key: "delivered", label: `Delivered (${summary.delivered.toLocaleString("en-IN")})` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`h-9 px-4 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                activeTab === tab.key
+                  ? "sw-brand-pill-active"
+                  : "bg-surface text-text-secondary border-border hover:bg-surface-muted hover:text-text shadow-2xs"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        {/* Right: Date Range Dropdown */}
         <div className="relative flex items-center">
           <svg
             width="14"
@@ -699,7 +511,7 @@ function AdminOrdersContent() {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="text-[#16a34a] pointer-events-none absolute left-3.5"
+            className="text-text-muted pointer-events-none absolute left-3"
             aria-hidden="true"
           >
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -711,7 +523,7 @@ function AdminOrdersContent() {
             aria-label="Filter orders by date range"
             value={dateRange}
             onChange={(e) => handleDateRangeChange(e.target.value as DateRangeKey)}
-            className="appearance-none pl-9 pr-8 py-2 rounded-full bg-surface/85 text-[#19241d] border border-surface/90 shadow-2xs hover:bg-surface text-xs font-bold cursor-pointer outline-none"
+            className="appearance-none h-8 pl-8 pr-8 rounded-lg bg-surface text-text border border-border hover:bg-surface-muted text-xs font-medium cursor-pointer outline-none"
           >
             <option value="all">All Time</option>
             <option value="30d">Last 30 Days</option>
@@ -723,10 +535,10 @@ function AdminOrdersContent() {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.5"
+            strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="text-gray-500 pointer-events-none absolute right-3"
+            className="text-text-muted pointer-events-none absolute right-2.5"
             aria-hidden="true"
           >
             <path d="m6 9 6 6 6-6" />
@@ -736,182 +548,140 @@ function AdminOrdersContent() {
 
       {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
 
-      {/* Loading state skeleton */}
+      {/* Loading skeleton */}
       {loadState === "loading" && orders.length === 0 && (
-        <div className="flex flex-col gap-2 relative z-10" aria-busy="true">
+        <div className="flex flex-col gap-2" aria-busy="true">
           <span className="sr-only">Loading orders</span>
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="h-14 rounded-2xl" />
+            <Skeleton key={i} className="h-14 rounded-xl" />
           ))}
         </div>
       )}
 
       {/* Error state */}
       {loadState === "error" && orders.length === 0 && (
-        <div className="relative z-10 mb-6">
-          <ErrorState title="Couldn't load orders" message={list.error} onRetry={fetchOrders} />
-        </div>
+        <ErrorState title="Couldn't load orders" message={list.error} onRetry={fetchOrders} />
       )}
 
-      {/* Empty State when filter yields 0 */}
+      {/* Empty state */}
       {displayOrders.length === 0 && loadState === "ready" && (
-        <div className="bg-surface/90 backdrop-blur-xl border border-surface/95 rounded-3xl shadow-sm p-8 text-center relative z-10 mb-6">
-          <p className="text-sm font-bold text-text-muted">
+        <div className="bg-surface border border-border rounded-xl p-10 text-center">
+          <p className="m-0 text-sm text-text-secondary">
             {filterNote ? `No orders match filter: ${filterNote}` : "No orders match that filter."}
           </p>
         </div>
       )}
 
-      {/* ── ORDERS TABLE (Pixel-to-Pixel Reference Styling) ── */}
+      {/* Clean Pure White Data Table — Exact Products Page Style */}
       {displayOrders.length > 0 && (
-        <div className="bg-surface/90 backdrop-blur-xl border border-surface/95 rounded-3xl shadow-sm p-4 sm:p-5 relative z-10 mb-6">
+        <div className="rounded-2xl border border-border bg-surface shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="bg-[#e4f2e8] text-[#1e4a30] text-xs font-semibold rounded-2xl">
-                  <th className="py-3 px-4 first:rounded-l-2xl font-bold">
-                    <div className="flex items-center gap-1.5">
-                      <span>Order</span>
-                      <span className="text-micro text-[#1e4a30]/60">⇅</span>
-                    </div>
-                  </th>
-                  <th className="py-3 px-4 font-bold">
-                    <div className="flex items-center gap-1.5">
-                      <span>Date</span>
-                      <span className="text-micro text-[#1e4a30]/60">⇅</span>
-                    </div>
-                  </th>
-                  <th className="py-3 px-4 font-bold">
-                    <div className="flex items-center gap-1.5">
-                      <span>Buyer</span>
-                      <span className="text-micro text-[#1e4a30]/60">⇅</span>
-                    </div>
-                  </th>
-                  <th className="py-3 px-4 font-bold">
-                    <div className="flex items-center gap-1.5">
-                      <span>Seller</span>
-                      <span className="text-micro text-[#1e4a30]/60">⇅</span>
-                    </div>
-                  </th>
-                  <th className="py-3 px-4 font-bold">
-                    <div className="flex items-center gap-1.5">
-                      <span>Total</span>
-                      <span className="text-micro text-[#1e4a30]/60">⇅</span>
-                    </div>
-                  </th>
-                  <th className="py-3 px-4 font-bold">
-                    <div className="flex items-center gap-1.5">
-                      <span>Payment</span>
-                      <span className="text-micro text-[#1e4a30]/60">⇅</span>
-                    </div>
-                  </th>
-                  <th className="py-3 px-4 font-bold">
-                    <div className="flex items-center gap-1.5">
-                      <span>Delivery</span>
-                      <span className="text-micro text-[#1e4a30]/60">⇅</span>
-                    </div>
-                  </th>
-                  <th className="py-3 px-4 last:rounded-r-2xl font-bold text-center">
-                    <div className="flex items-center justify-center gap-1.5">
-                      <span>Actions</span>
-                      <span className="text-micro text-[#1e4a30]/60">⇅</span>
-                    </div>
-                  </th>
+                <tr className="bg-surface-muted/70 text-text-secondary text-[11px] font-bold uppercase tracking-wider border-b border-border">
+                  <th className="py-3 px-4">Order</th>
+                  <th className="py-3 px-4">Date</th>
+                  <th className="py-3 px-4">Buyer</th>
+                  <th className="py-3 px-4">Seller</th>
+                  <th className="py-3 px-4 text-right">Total</th>
+                  <th className="py-3 px-4">Payment</th>
+                  <th className="py-3 px-4">Delivery</th>
+                  <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border">
                 {displayOrders.map((order) => {
                   const pStatus = (order.status || "pending").toLowerCase();
                   const dStatus = (order.deliveryStatus || "pending").toLowerCase();
+                  const buyer = formatParty(order.buyerName, order.buyerId);
+                  const seller = formatParty(order.sellerName, order.sellerId);
+                  const buyerInit = buyer.primary.slice(0, 2).toUpperCase();
+                  const sellerInit = seller.primary.slice(0, 2).toUpperCase();
 
                   return (
-                    <tr key={order.id} className="border-b border-black/[0.04] hover:bg-[#f0f8f2]/60 transition-colors">
-                      <td className="py-3.5 px-4">
-                        <span className="px-2.5 py-1 rounded-full bg-[#f1f6f2] font-mono text-xs font-semibold text-[#1e3d2a] inline-block">
-                          {order.id.slice(0, 13)}
+                    <tr key={order.id} className="hover:bg-primary-soft/30 transition-colors">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span
+                          title={order.id}
+                          className="px-2.5 py-1 rounded-full bg-surface-muted border border-border/80 font-mono text-xs font-semibold text-text inline-block"
+                        >
+                          #{order.id.slice(0, 10)}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1.5 text-xs text-[#2a4535] font-semibold">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                            <line x1="16" y1="2" x2="16" y2="6" />
-                            <line x1="8" y1="2" x2="8" y2="6" />
-                            <line x1="3" y1="10" x2="21" y2="10" />
-                          </svg>
-                          <span>{formatOrderDate(order.createdAt)}</span>
+                      <td className="py-3.5 px-4 whitespace-nowrap text-xs font-medium text-text-secondary">
+                        {formatOrderDate(order.createdAt)}
+                      </td>
+                      <td className="py-3.5 px-4" title={order.buyerId}>
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-7 h-7 rounded-full bg-primary-soft text-primary text-[10px] font-bold flex items-center justify-center shrink-0">
+                            {buyerInit}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-text truncate max-w-[160px]">{buyer.primary}</div>
+                            {buyer.secondary && (
+                              <div className="text-[10px] font-mono text-text-muted">{buyer.secondary}</div>
+                            )}
+                          </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-[#1e3d2a] font-semibold">
-                        {order.buyerId}
+                      <td className="py-3.5 px-4" title={order.sellerId}>
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-7 h-7 rounded-full bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+                            {sellerInit}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-text truncate max-w-[160px]">{seller.primary}</div>
+                            {seller.secondary && (
+                              <div className="text-[10px] font-mono text-text-muted">{seller.secondary}</div>
+                            )}
+                          </div>
+                        </div>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-[#1e3d2a] font-semibold">
-                        {order.sellerId}
-                      </td>
-                      <td className="py-3.5 px-4 text-xs font-black text-[#143d22]">
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap text-xs font-extrabold text-text tabular-nums">
                         {formatPaise(order.amountPaise)}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         {pStatus === "paid" ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dcfce7] text-[#16a34a] text-xs font-bold shadow-2xs">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-soft border border-emerald-200 dark:border-emerald-800 text-primary text-[11px] font-bold">
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                             Paid
                           </span>
                         ) : pStatus === "pending" ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ffedd5] text-[#ea580c] text-xs font-bold shadow-2xs">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                              <circle cx="12" cy="12" r="10" />
-                              <polyline points="12 6 12 12 16 14" />
-                            </svg>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gold-soft text-gold text-xs font-medium">
                             Pending
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fee2e2] text-[#dc2626] text-xs font-bold">
-                            {pStatus}
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[color-mix(in_oklab,var(--danger)_12%,transparent)] text-danger text-xs font-medium">
+                            {capitalize(pStatus)}
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 whitespace-nowrap">
                         {dStatus === "delivered" ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dcfce7] text-[#16a34a] text-xs font-bold shadow-2xs">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="1" y="3" width="15" height="13" rx="2" />
-                              <polygon points="16 8 20 8 23 11 23 16 16 16 8" />
-                              <circle cx="5.5" cy="18.5" r="2.5" />
-                              <circle cx="18.5" cy="18.5" r="2.5" />
-                            </svg>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary-soft text-primary text-xs font-medium">
                             Delivered
                           </span>
                         ) : dStatus === "pending" ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ffedd5] text-[#ea580c] text-xs font-bold shadow-2xs">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                              <circle cx="12" cy="12" r="10" />
-                              <polyline points="12 6 12 12 16 14" />
-                            </svg>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gold-soft text-gold text-xs font-medium">
                             Pending
                           </span>
+                        ) : dStatus === "cancelled" ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[color-mix(in_oklab,var(--danger)_12%,transparent)] text-danger text-xs font-medium">
+                            Cancelled
+                          </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e0f2fe] text-[#0284c7] text-xs font-bold">
-                            {dStatus}
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-muted text-text text-xs font-medium">
+                            {capitalize(dStatus)}
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => openManage(order)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-surface border border-[#d6e3db] text-[#1e3d2a] hover:bg-emerald-50 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-surface border border-border text-primary hover:bg-primary-soft text-xs font-bold transition-colors cursor-pointer"
                         >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#16a34a]">
-                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
-                          <span>View</span>
-                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
-                            <path d="m6 9 6 6 6-6" />
-                          </svg>
+                          Manage
                         </button>
                       </td>
                     </tr>
@@ -921,8 +691,8 @@ function AdminOrdersContent() {
             </table>
           </div>
 
-          {/* Table Footer / Pagination */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-emerald-950/5 text-xs text-[#486352] font-medium">
+          {/* Pagination Footer */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-border text-xs text-text-secondary">
             <span>
               Showing 1 – {displayOrders.length.toLocaleString("en-IN")} of {activeTotalCount.toLocaleString("en-IN")}{" "}
               {activeTotalCount === 1 ? "order" : "orders"}

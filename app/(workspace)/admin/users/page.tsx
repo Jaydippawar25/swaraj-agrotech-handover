@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -480,36 +481,27 @@ export default function AdminUsersPage() {
   const sponsorOptions = sponsorHits.results.filter((c) => c.uid !== target?.sponsorId);
 
   return (
-    <div className="sw-admin-users-root px-4 sm:px-7 pt-4 sm:pt-6 pb-12 animate-[sw-fade-in_220ms_ease-out]">
-      {/* Top Atmospheric Light Green Glow */}
-      <div className="sw-reports-hero-bg pointer-events-none" />
-
-      {/* Top Header matching reference image */}
-      <div className="flex items-center gap-3.5 mb-6 pt-1 relative z-10">
-        <div className="sw-admin-users-header-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-primary" aria-hidden="true">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-        </div>
-        <div>
-          <h1 className="font-display font-black text-2xl sm:text-3xl text-primary tracking-tight m-0">
-            Clients / Users
-          </h1>
-          <p className="m-0 mt-0.5 text-xs sm:text-sm text-text-secondary font-medium">
-            {isSuperadmin
-              ? "Suspend accounts, change roles and reassign sponsors across the platform."
-              : "Your Special Admin client network and downline team. Role and sponsor changes require a Superadmin."}
-          </p>
-        </div>
-      </div>
+    <div className="sw-admin-users-root flex flex-col gap-5 animate-[sw-fade-in_220ms_ease-out]">
+      {/* Branded Hero Header */}
+      <AdminHeroBanner
+        bgImage="/pillar-farmer.jpg"
+        bgPosition="object-[72%_12%]"
+        bgFrameClass="w-[56%] sm:w-[46%] md:w-[40%] lg:w-[38%]"
+        showBubbles={false}
+        eyebrow="Network & Access"
+        title="Clients /"
+        accentWord="Users"
+        description={
+          isSuperadmin
+            ? "Suspend accounts, change roles and reassign sponsors across the platform."
+            : "Your Special Admin client network and downline team. Role and sponsor changes require a Superadmin."
+        }
+      />
 
       {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
 
-      {/* Search and Rank 2-Column Grid matching reference image */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-3 relative z-10">
+      {/* Search and Rank 2-Column Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Search Input Box */}
         <div>
           <label className="block text-xs font-bold text-text mb-1.5">Search</label>

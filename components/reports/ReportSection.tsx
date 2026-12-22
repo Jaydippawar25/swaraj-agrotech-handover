@@ -184,32 +184,33 @@ export function ReportSection<T>({
 
   return (
     <section id={id} aria-labelledby={headingId} className="sw-report-section scroll-mt-24">
-      <div className="sw-reports-glass-card flex flex-col gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          {/* Left: Icon, Title & Description */}
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="sw-reports-kpi-iconbox text-primary shrink-0">
+      <div className="rounded-2xl border border-border bg-surface shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)] overflow-hidden flex flex-col">
+        {/* Clean soft-mint header bar matching Products */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-5 sm:px-6 py-4 border-b border-border bg-surface-muted/50">
+          {/* Left: Soft circular icon bubble, Title & Description */}
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
               {sectionIcon(id)}
             </div>
             <div className="min-w-0">
-              <Heading id={headingId} className="sw-reports-section-title">
+              <Heading id={headingId} className="m-0 text-base sm:text-lg font-bold tracking-tight text-text leading-snug">
                 {title}
               </Heading>
-              {description && <p className="sw-reports-section-desc">{description}</p>}
+              {description && <p className="m-0 mt-0.5 text-xs font-medium text-text-secondary">{description}</p>}
             </div>
           </div>
 
           {/* Right: Table/Chart Toggle and Export CSV */}
-          <div className="flex flex-wrap items-center gap-2 print:hidden self-start sm:self-center">
+          <div className="flex flex-wrap items-center gap-2 print:hidden self-start sm:self-center shrink-0">
             {chart && table && (
               <button
                 type="button"
                 aria-pressed={asTable}
                 disabled={toolbarDisabled}
                 onClick={() => setAsTable((v) => !v)}
-                className="sw-reports-action-pill disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-emerald-200 dark:border-border bg-white dark:bg-surface text-[#146c2e] dark:text-primary text-xs font-bold shadow-2xs hover:bg-emerald-50 dark:hover:bg-surface-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary shrink-0">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
                   <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
                   <circle cx="12" cy="12" r="3" />
                 </svg>
@@ -220,7 +221,10 @@ export function ReportSection<T>({
           </div>
         </div>
 
-        <div aria-busy={state.refreshing || undefined} className={state.refreshing ? "opacity-50 transition-opacity duration-fast" : "transition-opacity duration-fast"}>
+        <div
+          aria-busy={state.refreshing || undefined}
+          className={`p-5 sm:p-6 ${state.refreshing ? "opacity-50 transition-opacity duration-fast" : "transition-opacity duration-fast"}`}
+        >
           {content}
         </div>
       </div>

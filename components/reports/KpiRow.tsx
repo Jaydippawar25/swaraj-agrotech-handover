@@ -32,36 +32,6 @@ export interface KpiFrame {
   tiles: KpiTile[];
 }
 
-function kpiCardClass(index: number) {
-  switch (index % 4) {
-    case 0:
-      return "sw-reports-kpi-card sw-reports-kpi-mint";
-    case 1:
-      return "sw-reports-kpi-card sw-reports-kpi-blue";
-    case 2:
-      return "sw-reports-kpi-card sw-reports-kpi-purple";
-    case 3:
-      return "sw-reports-kpi-card sw-reports-kpi-amber";
-    default:
-      return "sw-reports-kpi-card sw-reports-kpi-mint";
-  }
-}
-
-function kpiCornerImage(index: number) {
-  switch (index % 4) {
-    case 0:
-      return "/images/reports-kpi-coins.png";
-    case 1:
-      return "/images/reports-kpi-bag.png";
-    case 2:
-      return "/images/reports-kpi-tag.png";
-    case 3:
-      return "/images/reports-kpi-boxes.png";
-    default:
-      return "/images/reports-kpi-coins.png";
-  }
-}
-
 function kpiIcon(index: number) {
   switch (index % 4) {
     case 0:
@@ -116,18 +86,10 @@ export function KpiRow<T>({
 
   return (
     <section aria-labelledby="summary-heading" className="sw-report-section flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3 mb-1">
-        <div className="flex items-center gap-2.5">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
-            <line x1="18" y1="20" x2="18" y2="10" />
-            <line x1="12" y1="20" x2="12" y2="4" />
-            <line x1="6" y1="20" x2="6" y2="14" />
-          </svg>
-          <h2 id="summary-heading" className="m-0 text-2xl font-black text-text tracking-tight">
-            Summary
-          </h2>
-          <span className="sw-reports-summary-dash" />
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="summary-heading" className="m-0 text-base font-semibold text-text tracking-tight">
+          Summary
+        </h2>
         <div className="print:hidden">{exportButton(ready ? state.data : null, !ready || state.refreshing)}</div>
       </div>
       <KpiBody state={state} tiles={tiles} />
@@ -166,69 +128,51 @@ function KpiBody<T>({ state, tiles }: { state: SectionState<T>; tiles: (data: T)
   if (d === null) return null;
 
   const { previousLabel, previousTo, dataStartDate, tiles: list } = tiles(d);
+  const iconBgs = [
+    "bg-primary-soft text-primary",
+    "bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300",
+    "bg-surface-muted text-text-secondary",
+    "bg-gold-soft text-gold",
+  ];
   return (
     <div
       aria-busy={state.refreshing || undefined}
-      className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 transition-opacity duration-fast ${state.refreshing ? "opacity-50" : ""}`}
+      className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 transition-opacity duration-fast ${state.refreshing ? "opacity-50" : ""}`}
     >
       {list.map((t, idx) => (
-        <div key={t.label} className={kpiCardClass(idx)}>
-          {/* Card 4 top-right floating tea leaves */}
-          {idx === 3 && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src="/images/reports-kpi4-top-leaves.png"
-              alt=""
-              aria-hidden="true"
-              className="sw-reports-kpi4-leaves"
-            />
-          )}
-
-          {/* Top row: Icon box and Label */}
-          <div className="flex items-center gap-2.5 relative z-10">
-            <div className={`sw-reports-kpi-iconbox sw-reports-kpi-iconbox-${idx % 4}`}>
-              {kpiIcon(idx)}
-            </div>
-            <span className="sw-reports-label-text">
-              {t.label}
-            </span>
+        <div
+          key={t.label}
+          className="flex items-start gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)] transition-all hover:border-primary/30"
+        >
+          <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${iconBgs[idx % iconBgs.length]}`}>
+            {kpiIcon(idx)}
           </div>
-
-          {/* Main big metric value */}
-          <div className="relative z-10">
-            <span className="sw-reports-kpi-val block tabular-nums">
+          <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+            <span className="text-2xl font-extrabold font-display tracking-tight text-text tabular-nums leading-tight truncate">
               {t.text}
             </span>
+            <span className="text-xs font-medium text-text-secondary truncate">
+              {t.label}
+            </span>
+            <div className="mt-1 text-[11px] flex flex-col gap-0.5">
+              {t.note && <span className="text-text-secondary">{t.note}</span>}
+              {t.instead ? (
+                <span className="text-text-muted">{t.instead}</span>
+              ) : (
+                <KpiDelta
+                  current={t.current}
+                  previous={t.previous}
+                  ratio={t.ratio}
+                  previousLabel={previousLabel}
+                  previousTo={previousTo}
+                  dataStartDate={dataStartDate}
+                  unit={t.unit}
+                  invert={t.invert}
+                  noun={t.noun}
+                />
+              )}
+            </div>
           </div>
-
-          {/* Bottom row: Delta comparison change line with constrained width for plenty of space */}
-          <div className="relative z-10 flex flex-col gap-0.5 sw-reports-kpi-delta">
-            {t.note && <span className="text-text-secondary">{t.note}</span>}
-            {t.instead ? (
-              <span className="text-text-muted">{t.instead}</span>
-            ) : (
-              <KpiDelta
-                current={t.current}
-                previous={t.previous}
-                ratio={t.ratio}
-                previousLabel={previousLabel}
-                previousTo={previousTo}
-                dataStartDate={dataStartDate}
-                unit={t.unit}
-                invert={t.invert}
-                noun={t.noun}
-              />
-            )}
-          </div>
-
-          {/* Corner agricultural decor illustration */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={kpiCornerImage(idx)}
-            alt=""
-            aria-hidden="true"
-            className="sw-reports-kpi-corner-img"
-          />
         </div>
       ))}
     </div>

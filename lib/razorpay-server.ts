@@ -18,7 +18,16 @@ export interface StoredPaymentGatewayDoc {
   keyId?: string;
   keySecret?: string;
   webhookSecret?: string;
+  razorpayXAccountNumber?: string;
   settlementBank?: SettlementBankInfo;
+}
+
+export interface ResolvedRazorpayXConfig {
+  keyId: string;
+  keySecret: string;
+  accountNumber: string;
+  mode: "live" | "test";
+  source: "env" | "settings";
 }
 
 export interface ResolvedRazorpayConfig {
@@ -167,4 +176,123 @@ export function verifyWebhookSignature(params: {
   const receivedBuf = Buffer.from(params.signature, "utf8");
   if (expectedBuf.length !== receivedBuf.length) return false;
   return crypto.timingSafeEqual(expectedBuf, receivedBuf);
+}
+
+/**
+ * Resolves RazorpayX Payouts credentials (optional virtual/current account
+ * number for automated bank transfers to client bank accounts).
+ */
+export async function resolveRazorpayXConfig(): Promise<ResolvedRazorpayXConfig | null> {
+  const [stored, baseGateway] = await Promise.all([
+    readStoredPaymentGateway(),
+    resolveRazorpayConfig(),
+  ]);
+
+  const envAccount = (process.env.RAZORPAYX_ACCOUNT_NUMBER || "").trim();
+  const storedAccount = (stored?.razorpayXAccountNumber || "").trim();
+  const accountNumber = envAccount || storedAccount;
+  if (!accountNumber) return null;
+
+  const envXKeyId = (process.env.RAZORPAYX_KEY_ID || "").trim();
+  const envXSecret = (process.env.RAZORPAYX_KEY_SECRET || "").trim();
+  const keyId = envXKeyId || baseGateway?.keyId || "";
+  const keySecret = envXSecret || baseGateway?.keySecret || "";
+  if (!keyId || !keySecret) return null;
+
+  return {
+    keyId,
+    keySecret,
+    accountNumber,
+    mode: keyId.startsWith("rzp_live_") ? "live" : "test",
+    source: envAccount ? "env" : "settings",
+  };
+}
+
+async function razorpayXPost<T>(
+  authHeader: string,
+  path: string,
+  payload: Record<string, unknown>,
+  extraHeaders?: Record<string, string>
+): Promise<T> {
+  const res = await fetch(`https://api.razorpay.com/v1/${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: authHeader,
+      "Content-Type": "application/json",
+      ...(extraHeaders ?? {}),
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown> & {
+    error?: { description?: string; reason?: string; code?: string };
+  };
+  if (!res.ok) {
+    const desc =
+      data?.error?.description ||
+      data?.error?.reason ||
+      `RazorpayX request to ${path} failed (${res.status})`;
+    throw new Error(desc);
+  }
+  return data as T;
+}
+
+/**
+ * Initiates an IMPS bank transfer to a client's verified bank account via
+ * RazorpayX Payouts (`contacts` -> `fund_accounts` -> `payouts`), keyed by
+ * `X-Payout-Idempotency: payoutId` so retries never double-credit.
+ */
+export async function sendRazorpayXPayout(params: {
+  config: ResolvedRazorpayXConfig;
+  payoutId: string;
+  userId: string;
+  amountPaise: number;
+  holderName: string;
+  accountNumber: string;
+  ifsc: string;
+  contactEmail?: string;
+  contactPhone?: string;
+}): Promise<{ payoutId: string; status: string; utr: string | null }> {
+  const authHeader = `Basic ${Buffer.from(`${params.config.keyId}:${params.config.keySecret}`).toString("base64")}`;
+
+  const contact = await razorpayXPost<{ id: string }>(authHeader, "contacts", {
+    name: params.holderName,
+    ...(params.contactEmail ? { email: params.contactEmail } : {}),
+    ...(params.contactPhone ? { contact: params.contactPhone } : {}),
+    type: "vendor",
+    reference_id: params.userId,
+  });
+
+  const fundAccount = await razorpayXPost<{ id: string }>(authHeader, "fund_accounts", {
+    contact_id: contact.id,
+    account_type: "bank_account",
+    bank_account: {
+      name: params.holderName,
+      ifsc: params.ifsc,
+      account_number: params.accountNumber,
+    },
+  });
+
+  const payout = await razorpayXPost<{ id: string; status: string; utr?: string | null }>(
+    authHeader,
+    "payouts",
+    {
+      account_number: params.config.accountNumber,
+      fund_account_id: fundAccount.id,
+      amount: params.amountPaise,
+      currency: "INR",
+      mode: "IMPS",
+      purpose: "payout",
+      queue_if_low_balance: true,
+      reference_id: params.payoutId,
+      narration: "Swaraj Agrotech Commission",
+    },
+    { "X-Payout-Idempotency": params.payoutId }
+  );
+
+  return {
+    payoutId: payout.id,
+    status: payout.status || "processing",
+    utr: payout.utr ?? null,
+  };
 }

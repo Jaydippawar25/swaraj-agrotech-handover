@@ -35,15 +35,21 @@ export interface LandingSiteSettings {
   whatsapp: string;
   email: string;
   address: string;
+  mapUrl: string;
+  mapEmbedUrl: string;
 }
 
 export const SITE_SETTINGS: LandingSiteSettings = {
   companyName: "Swaraj Agrotech",
   tagline: "Growing Green... Growing Together...",
-  phone: "+91 98230 45678",
-  whatsapp: "919823045678",
-  email: "support@swarajagrotech.com",
-  address: "Krishi Bhavan Tech Park, Plot 18, Pune-Nashik Highway, Pune, Maharashtra 411005",
+  phone: "+91 72192 33739",
+  whatsapp: "917219233739",
+  email: "swarajagro3435@gmail.com",
+  address:
+    "Nandani Naka, Nandani Rd, in front of Anant Automobiles, Jayshingpur Rural, Balaji Park, Jaysingpur, Sambhajipur, Maharashtra 416101",
+  mapUrl: "https://share.google/LxkLRuGTgdGUuAn2l",
+  mapEmbedUrl:
+    "https://www.google.com/maps?q=Nandani+Naka,+Nandani+Rd,+in+front+of+Anant+automobiles,+Jayshingpur+Rural,+Balaji+Park,+Jaysingpur,+Sambhajipur,+Maharashtra+416101&output=embed",
 };
 
 export const LANDING_PRODUCTS: LandingProduct[] = [

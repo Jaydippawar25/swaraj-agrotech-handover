@@ -15,6 +15,7 @@ import { formatPaise } from "@/lib/money";
 import { checkImageFile, diagnoseLeafImage } from "@/lib/scanner/infer";
 import type { ScannerConditionResponse, ScannerInferenceResult } from "@/lib/scanner/types";
 import { pageVariants, fadeVariants, staggerContainer, staggerItem } from "@/lib/motion";
+import { SITE_SETTINGS } from "@/components/landing/data";
 
 interface ScannerConfigState {
   enabled: boolean;
@@ -709,7 +710,7 @@ export default function CropScannerPage() {
                   Try another photo
                 </Button>
                 <a
-                  href="tel:1800123456"
+                  href={`tel:${SITE_SETTINGS.phone.replace(/\s+/g, "")}`}
                   className="w-full sm:w-1/2 min-h-12 flex items-center justify-center font-medium border border-border rounded-lg hover:bg-surface-muted transition-colors text-text text-body"
                 >
                   Contact Agronomist Helpline

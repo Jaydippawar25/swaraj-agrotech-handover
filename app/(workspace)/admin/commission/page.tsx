@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useId } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { Toast } from "@/components/ui/Toast";
 import { DeliverySettingsCard } from "@/components/DeliverySettingsCard";
 import { db } from "@/lib/firebase";
@@ -13,38 +14,6 @@ function parsePercent(raw: string): number | null {
   if (raw.trim() === "") return null;
   const n = Number(raw);
   return Number.isInteger(n) && n >= 0 && n <= 100 ? n : null;
-}
-
-/**
- * Rosette icon matching media_1795856652528_63d6c630.jpg
- * Scalloped green badge with yellow hanging ribbons and white % sign
- */
-function CommissionRosetteIcon() {
-  return (
-    <svg className="sw-admin-commission-rosette drop-shadow-sm" viewBox="0 0 48 48" fill="none">
-      {/* Golden ribbons hanging below */}
-      <path d="M16 28L11 44L19 39L23 44L21 28" fill="#F59E0B" />
-      <path d="M27 28L31 44L25 39L21 44L19 28" fill="#D97706" opacity="0.85" />
-      {/* 16-point scalloped green rosette */}
-      <path
-        d="M24 3C25.5 3 26.8 4 28.2 4.4C29.6 4.9 31.1 5 32.4 5.8C33.6 6.7 34.6 7.8 35.6 9C36.6 10.1 37.8 11.2 38.5 12.5C39.2 13.8 39.4 15.3 39.7 16.8C40 18.2 41 19.5 41 21C41 22.5 40 23.8 39.7 25.2C39.4 26.7 39.2 28.2 38.5 29.5C37.8 30.8 36.6 31.9 35.6 33C34.6 34.2 33.6 35.3 32.4 36.2C31.1 37 29.6 37.1 28.2 37.6C26.8 38 25.5 39 24 39C22.5 39 21.2 38 19.8 37.6C18.4 37.1 16.9 37 15.6 36.2C14.4 35.3 13.4 34.2 12.4 33C11.4 31.9 10.2 30.8 9.5 29.5C8.8 28.2 8.6 26.7 8.3 25.2C8 23.8 7 22.5 7 21C7 19.5 8 18.2 8.3 16.8C8.6 15.3 8.8 13.8 9.5 12.5C10.2 11.2 11.4 10.1 12.4 9C13.4 7.8 14.4 6.7 15.6 5.8C16.9 5 18.4 4.9 19.8 4.4C21.2 4 22.5 3 24 3Z"
-        fill="#16864A"
-      />
-      {/* % symbol */}
-      <text
-        x="24"
-        y="25"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill="#FFFFFF"
-        fontSize="17"
-        fontWeight="800"
-        fontFamily="system-ui, -apple-system, sans-serif"
-      >
-        %
-      </text>
-    </svg>
-  );
 }
 
 export default function AdminCommissionPage() {
@@ -180,23 +149,22 @@ export default function AdminCommissionPage() {
   const legsReqErrorId = `${errorIdBase}-legsreq`;
 
   return (
-    <div className="sw-admin-commission-container">
-      {/* Top Header */}
-      <div className="sw-admin-commission-header">
-        <div className="sw-admin-commission-title-wrap">
-          <CommissionRosetteIcon />
-          <div>
-            <h1 className="sw-admin-commission-title">Commission Configuration</h1>
-            <p className="sw-admin-commission-subtitle">
-              Configure referral commissions, independent chain bonuses, and order release settings.
-            </p>
-          </div>
-        </div>
-        <div className="sw-admin-commission-active-badge">
-          <span className="sw-admin-commission-active-dot" />
-          <span>Active Model: Swaraj Model 1 (2-Stage Referral)</span>
-        </div>
-      </div>
+    <div className="sw-admin-commission-container flex flex-col gap-5">
+      <AdminHeroBanner
+        bgImage="/images/heroes/hero-commission.jpg"
+        bgPosition="object-center"
+        bgFrameClass="w-[64%] sm:w-[54%] lg:w-[48%]"
+        eyebrow="Model 1 Rules"
+        title="Commission"
+        accentWord="Settings"
+        description="Configure referral commissions, independent chain bonuses, and order release settings."
+        actions={
+          <span className="inline-flex items-center gap-2 rounded-full bg-surface/95 border border-emerald-200 dark:border-border px-3.5 h-10 text-xs font-bold text-[#146c2e] dark:text-emerald-400 shadow-xs">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            Swaraj Model 1 Active
+          </span>
+        }
+      />
 
       {/* Main Model 1 Card */}
       <div className="sw-admin-commission-card">

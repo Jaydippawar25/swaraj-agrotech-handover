@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -204,42 +204,86 @@ export default function AdminBlogsPage() {
   }, [posts, tab]);
 
   return (
-    <div className="px-4 sm:px-7 pt-4 sm:pt-6 pb-12 max-w-6xl mx-auto animate-[sw-fade-in_220ms_ease-out]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <PageHeader
-          title="Agro Blogs & YouTube Videos"
-          description="Upload farming articles and YouTube videos here. Published items appear automatically on the landing page and /blogs page."
-        />
-        <div className="flex flex-wrap gap-2 shrink-0">
-          <Button variant="outline" onClick={() => openCreate("video")}>
-            + Add YouTube Video
-          </Button>
-          <Button variant="primary" onClick={() => openCreate("blog")}>
-            + Add Agro Blog
-          </Button>
-        </div>
-      </div>
+    <div className="flex flex-col gap-5 pb-12 animate-[sw-fade-in_220ms_ease-out]">
+      <AdminHeroBanner
+        bgImage="/images/heroes/hero-blogs.jpg"
+        bgPosition="object-[25%_55%]"
+        bgFrameClass="w-[64%] sm:w-[54%] lg:w-[48%]"
+        eyebrow="Content & Media"
+        title="Agro Blogs &"
+        accentWord="Videos"
+        description="Upload farming articles and YouTube videos. Published items appear automatically on the landing page and /blogs page."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => openCreate("video")}
+              className="inline-flex items-center justify-center h-10 px-4 rounded-full bg-surface/95 border border-emerald-200 dark:border-border text-[#146c2e] dark:text-emerald-400 text-xs font-bold shadow-xs hover:bg-primary-soft transition-colors cursor-pointer"
+            >
+              + Add YouTube Video
+            </button>
+            <button
+              type="button"
+              onClick={() => openCreate("blog")}
+              className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-[#12682c] text-white text-xs font-bold shadow-lg shadow-emerald-950/20 hover:bg-[#0d5022] transition-all cursor-pointer"
+            >
+              + Add Agro Blog
+            </button>
+          </>
+        }
+      />
 
       {toast && <Toast isOpen title={toast} onClose={() => setToast(null)} />}
 
-      {/* Summary Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5 mb-5">
-        <Card className="p-4">
-          <span className="text-xs font-semibold text-text-secondary">Total Posts</span>
-          <div className="text-2xl font-black text-text mt-1 tabular-nums">{posts.length}</div>
-        </Card>
-        <Card className="p-4">
-          <span className="text-xs font-semibold text-text-secondary">Agro Blogs</span>
-          <div className="text-2xl font-black text-primary mt-1 tabular-nums">{blogCount}</div>
-        </Card>
-        <Card className="p-4">
-          <span className="text-xs font-semibold text-text-secondary">YouTube Videos</span>
-          <div className="text-2xl font-black text-danger mt-1 tabular-nums">{videoCount}</div>
-        </Card>
-        <Card className="p-4">
-          <span className="text-xs font-semibold text-text-secondary">Live on Website</span>
-          <div className="text-2xl font-black text-text mt-1 tabular-nums">{publishedCount}</div>
-        </Card>
+      {/* Summary Stats — Clean Horizontal Cards matching Products */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)]">
+          <div className="w-11 h-11 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+          </div>
+          <div>
+            <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight">{posts.length}</div>
+            <div className="text-xs font-medium text-text-secondary mt-0.5">Total Posts</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)]">
+          <div className="w-11 h-11 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            </svg>
+          </div>
+          <div>
+            <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight">{blogCount}</div>
+            <div className="text-xs font-medium text-text-secondary mt-0.5">Agro Blogs</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)]">
+          <div className="w-11 h-11 rounded-full bg-gold-soft text-gold flex items-center justify-center shrink-0">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+          </div>
+          <div>
+            <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight">{videoCount}</div>
+            <div className="text-xs font-medium text-text-secondary mt-0.5">YouTube Videos</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface px-5 py-4 shadow-[0_4px_18px_-10px_rgba(18,104,44,0.12)]">
+          <div className="w-11 h-11 rounded-full bg-surface-muted text-text-secondary flex items-center justify-center shrink-0">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg>
+          </div>
+          <div>
+            <div className="text-2xl font-extrabold font-display text-text tabular-nums leading-tight">{publishedCount}</div>
+            <div className="text-xs font-medium text-text-secondary mt-0.5">Live on Website</div>
+          </div>
+        </div>
       </div>
 
       {/* Filter Tabs */}
@@ -255,10 +299,10 @@ export default function AdminBlogsPage() {
             key={item.key}
             type="button"
             onClick={() => setTab(item.key)}
-            className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer transition-colors border ${
+            className={`px-4 h-9 rounded-full text-xs font-semibold cursor-pointer transition-all border ${
               tab === item.key
-                ? "bg-[#0e3e28] text-white border-[#0e3e28]"
-                : "bg-surface text-text border-border hover:bg-surface-muted"
+                ? "sw-brand-pill-active"
+                : "bg-surface text-text-secondary border-border hover:bg-surface-muted hover:text-text shadow-2xs"
             }`}
           >
             {item.label}

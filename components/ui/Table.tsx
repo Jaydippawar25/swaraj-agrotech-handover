@@ -25,7 +25,7 @@ const TD_ALIGN: Record<Align, string> = {
 
 export function Table({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`@container border border-border rounded-xl bg-surface overflow-x-auto sw-scroll ${className}`}>
+    <div className={`@container border border-border rounded-2xl bg-surface shadow-[0_6px_22px_-12px_rgba(18,104,44,0.10)] overflow-x-auto sw-scroll ${className}`}>
       <table className="w-full border-collapse text-body">
         {children}
       </table>
@@ -34,7 +34,7 @@ export function Table({ children, className = "" }: { children: React.ReactNode;
 }
 
 export function Thead({ children }: { children: React.ReactNode }) {
-  return <thead className="hidden @sm:table-header-group bg-surface-muted">{children}</thead>;
+  return <thead className="hidden @sm:table-header-group bg-gradient-to-r from-[#eef8ff] via-[#f6fcf8] to-[#e6f6ea] dark:from-surface-muted dark:via-surface-muted dark:to-surface-muted">{children}</thead>;
 }
 
 export function Tbody({ children }: { children: React.ReactNode }) {
@@ -48,7 +48,7 @@ export function Tr({ children, className = "" }: { children: React.ReactNode; cl
       border-b border-border last:border-0 @sm:border-none
       p-4 @sm:p-0 gap-1 @sm:gap-0
       transition-colors duration-fast ease-out
-      hover:bg-surface-muted ${className}
+      hover:bg-primary-soft/40 ${className}
     `}>
       {children}
     </tr>
@@ -62,7 +62,7 @@ export function Th({ children, className = "", align = "left" }: { children: Rea
   return (
     <th
       scope="col"
-      className={`px-5 py-2.75 text-meta font-medium text-text-secondary border-b border-border ${TH_ALIGN[align]} ${className}`}
+      className={`px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-text-secondary border-b border-border ${TH_ALIGN[align]} ${className}`}
     >
       {renderedChildren}
     </th>

@@ -191,7 +191,7 @@ describe('the payout stores a masked destination (Q4b, Q5)', () => {
       id: 'req_k1',
       userId: 'client1',
       amountPaise: 10000,
-      status: 'completed',
+      status: 'requested',
       createdAt: 'TIMESTAMP',
       updatedAt: 'TIMESTAMP',
     });

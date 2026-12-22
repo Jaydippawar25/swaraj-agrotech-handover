@@ -12,6 +12,7 @@ import {
   PAYMENT_GATEWAY_DOC,
   readStoredPaymentGateway,
   resolveRazorpayConfig,
+  resolveRazorpayXConfig,
   sanitizeBankSummary,
   type SettlementBankInfo,
   type StoredPaymentGatewayDoc,
@@ -47,8 +48,9 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Forbidden. Superadmin role required." }, { status: 403 });
     }
 
-    const [resolved, stored, stats] = await Promise.all([
+    const [resolved, resolvedX, stored, stats] = await Promise.all([
       resolveRazorpayConfig(),
+      resolveRazorpayXConfig(),
       readStoredPaymentGateway(),
       computePaidTotals(),
     ]);
@@ -62,6 +64,16 @@ export async function GET(request: Request) {
         keyId: resolved?.keyId ?? stored?.keyId ?? "",
         hasKeySecret: Boolean(resolved?.keySecret || stored?.keySecret),
         hasWebhookSecret: Boolean(resolved?.webhookSecret || stored?.webhookSecret),
+      },
+      razorpayX: {
+        configured: Boolean(resolvedX),
+        accountLast4: resolvedX
+          ? maskAccountLast4(resolvedX.accountNumber)
+          : stored?.razorpayXAccountNumber
+            ? maskAccountLast4(stored.razorpayXAccountNumber)
+            : "",
+        mode: resolvedX ? resolvedX.mode : resolved?.mode ?? "unconfigured",
+        source: resolvedX ? resolvedX.source : "none",
       },
       settlementBank: sanitizeBankSummary(stored?.settlementBank),
       stats,
@@ -90,9 +102,14 @@ export async function POST(request: Request) {
     const keyId = typeof obj.keyId === "string" ? obj.keyId.trim() : "";
     const keySecret = typeof obj.keySecret === "string" ? obj.keySecret.trim() : "";
     const webhookSecret = typeof obj.webhookSecret === "string" ? obj.webhookSecret.trim() : "";
+    const razorpayXAccountNumber =
+      typeof obj.razorpayXAccountNumber === "string" ? obj.razorpayXAccountNumber.replace(/\s+/g, "") : "";
 
     if (keyId && !/^rzp_(test|live)_[A-Za-z0-9]+$/.test(keyId)) {
       errors.keyId = "Razorpay Key ID must start with rzp_test_ or rzp_live_.";
+    }
+    if (razorpayXAccountNumber && !/^[A-Za-z0-9]{8,22}$/.test(razorpayXAccountNumber)) {
+      errors.razorpayXAccountNumber = "Enter a valid RazorpayX Account Number (8–22 letters/digits).";
     }
 
     const bankInput =
@@ -160,6 +177,9 @@ export async function POST(request: Request) {
         keyId: keyId || existing.keyId || "",
         keySecret: keySecret || existing.keySecret || "",
         webhookSecret: webhookSecret || existing.webhookSecret || "",
+        ...(razorpayXAccountNumber || existing.razorpayXAccountNumber
+          ? { razorpayXAccountNumber: razorpayXAccountNumber || existing.razorpayXAccountNumber }
+          : {}),
         updatedAt: FieldValue.serverTimestamp(),
         updatedBy: caller.uid,
       };
@@ -188,8 +208,11 @@ export async function POST(request: Request) {
       t.set(ref, nextDoc);
     });
 
-    const resolved = await resolveRazorpayConfig();
-    const stored = await readStoredPaymentGateway();
+    const [resolved, resolvedX, stored] = await Promise.all([
+      resolveRazorpayConfig(),
+      resolveRazorpayXConfig(),
+      readStoredPaymentGateway(),
+    ]);
 
     return NextResponse.json({
       ok: true,
@@ -201,6 +224,16 @@ export async function POST(request: Request) {
         keyId: resolved?.keyId ?? stored?.keyId ?? "",
         hasKeySecret: Boolean(resolved?.keySecret || stored?.keySecret),
         hasWebhookSecret: Boolean(resolved?.webhookSecret || stored?.webhookSecret),
+      },
+      razorpayX: {
+        configured: Boolean(resolvedX),
+        accountLast4: resolvedX
+          ? maskAccountLast4(resolvedX.accountNumber)
+          : stored?.razorpayXAccountNumber
+            ? maskAccountLast4(stored.razorpayXAccountNumber)
+            : "",
+        mode: resolvedX ? resolvedX.mode : resolved?.mode ?? "unconfigured",
+        source: resolvedX ? resolvedX.source : "none",
       },
       settlementBank: sanitizeBankSummary(stored?.settlementBank),
     });

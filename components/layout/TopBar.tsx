@@ -26,6 +26,7 @@ export function TopBar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -36,8 +37,22 @@ export function TopBar() {
         setSearchOpen(false);
       }
     };
+    const handleKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchOpen(true);
+      } else if (e.key === "Escape") {
+        setSearchOpen(false);
+        setMenuOpen(false);
+      }
+    };
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, []);
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
@@ -92,20 +107,16 @@ export function TopBar() {
 
   return (
     <header className="flex items-center gap-4 h-15 px-4 md:px-[clamp(16px,3vw,32px)] sw-topbar-surface border-b border-border relative z-40">
-      <Link href="/" className="flex items-center gap-2 no-underline shrink-0 group">
-        <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-primary-soft text-primary shrink-0" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M12 20V11M12 11C12 6.8 8.7 4 4 4.5C4.2 9.1 7.2 12.2 12 11ZM12 13C12 8.8 15.3 6 20 6.5C19.8 11.1 16.8 14.2 12 13Z"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-        <span className="m-0 text-title tracking-[-0.01em] text-text font-display font-semibold whitespace-nowrap">
-          Swaraj Agrotech
+      <Link href="/" className="flex items-center gap-2.5 no-underline shrink-0 group">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/logo.jpg"
+          alt="Swaraj Agrotech"
+          className="h-9 w-auto rounded-lg object-contain bg-white p-0.5 border border-border shadow-2xs transition-transform group-hover:scale-[1.03]"
+        />
+        <span className="m-0 leading-tight whitespace-nowrap hidden sm:flex sm:items-center sm:gap-1">
+          <span className="font-extrabold text-[15px] tracking-tight text-text">Swaraj</span>
+          <span className="font-extrabold text-[15px] tracking-tight text-primary">Agrotech</span>
         </span>
       </Link>
       {process.env.NEXT_PUBLIC_APP_VERSION && (
@@ -122,6 +133,7 @@ export function TopBar() {
             <path d="m21 21-4.35-4.35" />
           </svg>
           <input
+            ref={searchInputRef}
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -130,6 +142,11 @@ export function TopBar() {
             className="sw-topbar-search-input"
             aria-label="Search catalog and orders"
           />
+          {!searchQuery && (
+            <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-text-muted bg-surface border border-border rounded shrink-0">
+              Ctrl K
+            </kbd>
+          )}
           {searchQuery && (
             <button
               type="button"
@@ -213,24 +230,26 @@ export function TopBar() {
       </div>
 
       <div className="ml-auto flex items-center gap-2">
-        <div className="mr-2">
-           <Link
-             href="/cart"
-             aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"}
-             className="relative inline-flex items-center justify-center w-10 h-10 rounded-md text-text-secondary hover:bg-surface-muted hover:text-text transition-colors"
-           >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="9" cy="21" r="1" />
-                <circle cx="20" cy="21" r="1" />
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-              </svg>
-              {cartCount > 0 && (
-                <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-terracotta text-primary-fg text-meta font-bold leading-4 text-center">
-                  {cartCount > 9 ? "9+" : cartCount}
-                </span>
-              )}
-           </Link>
-        </div>
+        {active === "client" && (
+          <div className="mr-1">
+             <Link
+               href="/cart"
+               aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"}
+               className="relative inline-flex items-center justify-center w-9 h-9 rounded-md text-text-secondary hover:bg-surface-muted hover:text-text transition-colors"
+             >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="9" cy="21" r="1" />
+                  <circle cx="20" cy="21" r="1" />
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                </svg>
+                {cartCount > 0 && (
+                  <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-terracotta text-primary-fg text-[10px] font-bold leading-4 text-center">
+                    {cartCount > 9 ? "9+" : cartCount}
+                  </span>
+                )}
+             </Link>
+          </div>
+        )}
 
         <LanguageSwitch />
 

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/components/AuthProvider";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -240,63 +241,21 @@ export default function AdminPoolPage() {
   };
 
   return (
-    <div className="sw-admin-pool-root px-4 sm:px-7 pt-4 sm:pt-6 min-h-screen relative overflow-x-hidden">
-      {/* Top Atmospheric Light Green Glow */}
-      <div className="sw-reports-hero-bg pointer-events-none" />
-
-      {/* Top-Right Organic Green Wave Hill */}
-      <div className="hidden sm:block sw-admin-pool-topright-wave">
-        <svg viewBox="0 0 520 280" fill="none" className="w-full h-full" preserveAspectRatio="none">
-          <path d="M0,280 C120,240 220,130 340,90 C420,60 480,30 520,0 L520,280 Z" fill="url(#poolHillGrad)" />
-          <path d="M140,280 C260,210 360,110 460,70 C490,55 510,40 520,30 L520,280 Z" fill="url(#poolHillGrad2)" />
-          <defs>
-            <linearGradient id="poolHillGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#E2F2E4" stopOpacity="0.75" />
-              <stop offset="100%" stopColor="#CDE9D2" stopOpacity="0.45" />
-            </linearGradient>
-            <linearGradient id="poolHillGrad2" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#E9F6EB" stopOpacity="0.9" />
-              <stop offset="100%" stopColor="#D8EEDC" stopOpacity="0.6" />
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
-
-      {/* Top-Right Lush Green Tea Leaves matching reference image */}
-      <div className="hidden sm:block">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/admin-pool-leaves-clean.png"
-          alt=""
-          aria-hidden="true"
-          className="sw-admin-pool-topright-leaves"
-        />
-      </div>
-
-      {/* Hero Area matching reference image */}
-      <div className="relative z-10 flex items-start gap-4 mb-6 pt-1">
-        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#16864A] to-[#0B5C39] flex items-center justify-center text-primary-fg shadow-md shadow-primary/25 shrink-0">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-        </div>
-        <div>
-          <h1 className="font-display font-black text-2xl sm:text-3xl text-primary tracking-tight m-0">
-            Special admin pool
-          </h1>
-          <p className="m-0 mt-1 text-xs sm:text-sm font-semibold text-text-secondary max-w-xl">
-            Share part of a year&apos;s net profit among the Special admins, by band.
-          </p>
-          <div className="w-36 h-0.5 bg-gradient-to-r from-primary/40 to-transparent mt-2 rounded-full" />
-        </div>
-      </div>
+    <div className="sw-admin-pool-root flex flex-col gap-5">
+      {/* Branded Hero Header */}
+      <AdminHeroBanner
+        bgImage="/images/client-home-hero.jpg"
+        bgPosition="object-[right_65%]"
+        bgFrameClass="w-[68%] sm:w-[58%] lg:w-[56%]"
+        eyebrow="Annual Profit Share"
+        title="Special admin"
+        accentWord="pool"
+        description="Share part of a year's net profit among the Special admins, by band."
+      />
 
       {toast && <Toast isOpen title={toast.title} description={toast.description} onClose={() => setToast(null)} />}
 
-      <div className="flex flex-col gap-6 relative z-10">
+      <div className="flex flex-col gap-6">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
           <div className="lg:col-span-3 flex flex-col gap-6">
             {years.status === "loading" ? (
@@ -820,8 +779,8 @@ function YearPanel({
             disabled={busy !== null}
             className={`flex items-center justify-between p-4 rounded-2xl border text-left transition-all ${
               payoutAction === "give"
-                ? "border-2 border-primary bg-[#EAF7EE] text-text shadow-sm"
-                : "border border-border/80 bg-surface/70 hover:bg-surface text-text-secondary"
+                ? "border-2 border-primary bg-primary-soft text-text"
+                : "border border-border bg-surface hover:bg-surface-muted text-text-secondary"
             }`}
           >
             <div className="flex items-start gap-3">

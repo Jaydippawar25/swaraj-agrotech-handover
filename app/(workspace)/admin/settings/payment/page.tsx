@@ -9,7 +9,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toast } from "@/components/ui/Toast";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { AdminHeroBanner } from "@/components/layout/AdminHeroBanner";
 import { formatPaise } from "@/lib/money";
 
 interface PaymentConfigResponse {
@@ -21,6 +21,12 @@ interface PaymentConfigResponse {
     keyId: string;
     hasKeySecret: boolean;
     hasWebhookSecret: boolean;
+  };
+  razorpayX?: {
+    configured: boolean;
+    accountLast4: string;
+    mode: string;
+    source: string;
   };
   settlementBank: {
     holderName: string;
@@ -52,6 +58,7 @@ export default function AdminPaymentSettingsPage() {
   const [keyId, setKeyId] = useState("");
   const [keySecret, setKeySecret] = useState("");
   const [webhookSecret, setWebhookSecret] = useState("");
+  const [razorpayXAccountNumber, setRazorpayXAccountNumber] = useState("");
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -116,6 +123,9 @@ export default function AdminPaymentSettingsPage() {
           keyId: keyId.trim(),
           keySecret: keySecret.trim(),
           webhookSecret: webhookSecret.trim(),
+          ...(razorpayXAccountNumber.trim()
+            ? { razorpayXAccountNumber: razorpayXAccountNumber.trim() }
+            : {}),
           settlementBank: {
             holderName: holderName.trim(),
             bankName: bankName.trim(),
@@ -137,6 +147,7 @@ export default function AdminPaymentSettingsPage() {
       }
       setKeySecret("");
       setWebhookSecret("");
+      setRazorpayXAccountNumber("");
       setAccountNumber("");
       setToast("Payment gateway & Super Admin bank settings saved.");
       await fetchConfig();
@@ -150,9 +161,14 @@ export default function AdminPaymentSettingsPage() {
   const webhookUrl = origin ? `${origin}/api/webhooks/razorpay` : "/api/webhooks/razorpay";
 
   return (
-    <div className="px-4 sm:px-7 pt-4 sm:pt-6 pb-12 max-w-5xl mx-auto animate-[sw-fade-in_220ms_ease-out]">
-      <PageHeader
-        title="Payment gateway & settlement bank"
+    <div className="flex flex-col gap-5 pb-12 animate-[sw-fade-in_220ms_ease-out]">
+      <AdminHeroBanner
+        bgImage="/images/heroes/hero-payment.jpg"
+        bgPosition="object-[right_45%]"
+        bgFrameClass="w-[68%] sm:w-[58%] lg:w-[56%]"
+        eyebrow="Gateway & Settlements"
+        title="Payment"
+        accentWord="Settings"
         description="Configure Razorpay to accept real client product payments and settle funds directly into the Super Admin's bank account."
       />
 
@@ -333,6 +349,26 @@ export default function AdminPaymentSettingsPage() {
                   </div>
                   <span className="text-meta text-text-muted">Subscribe to <code>payment.captured</code> &amp; <code>order.paid</code> in Razorpay Dashboard.</span>
                 </div>
+                <Input
+                  label={
+                    data.razorpayX?.accountLast4
+                      ? `RazorpayX Account Number (saved: •••• ${data.razorpayX.accountLast4})`
+                      : "RazorpayX Account Number (optional — for auto commission payouts)"
+                  }
+                  placeholder={
+                    data.razorpayX?.accountLast4
+                      ? "Leave blank to keep saved RazorpayX account"
+                      : "e.g. 2323230088123456"
+                  }
+                  value={razorpayXAccountNumber}
+                  onChange={(e) => setRazorpayXAccountNumber(e.target.value)}
+                  error={Boolean(fieldErrors.razorpayXAccountNumber)}
+                  helperText={
+                    fieldErrors.razorpayXAccountNumber ||
+                    "Enables one-click IMPS commission payout directly to the client's bank from Admin -> Payouts."
+                  }
+                  autoComplete="off"
+                />
               </div>
 
               {saveError && (

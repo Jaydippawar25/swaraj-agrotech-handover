@@ -145,7 +145,7 @@ export function ReportRangeBar({
     <form
       role="search"
       aria-label="Report period"
-      className="sw-reports-range-card flex flex-col gap-3 print:hidden"
+      className="sw-brand-card p-4 sm:p-5 flex flex-col gap-3.5 bg-gradient-to-r from-[#f8fcff] via-white to-[#f2faf4] dark:from-surface dark:via-surface dark:to-surface print:hidden"
       onSubmit={(e) => {
         e.preventDefault();
         onApply();
@@ -268,13 +268,6 @@ export function ReportRangeBar({
               options={granularityOptions(state.range.days)}
               value={state.granularity}
               onChange={(g) => onChange({ selection: state.selection, range: state.range, chosenGranularity: g })}
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/reports-trend-arrow-clean.png"
-              alt=""
-              aria-hidden="true"
-              className="hidden md:block h-12 w-auto object-contain select-none"
             />
           </div>
         </div>

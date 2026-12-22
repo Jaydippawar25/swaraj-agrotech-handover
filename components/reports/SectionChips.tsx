@@ -276,8 +276,8 @@ export function SectionChips({ sections }: { sections: Array<{ id: string; label
   }, []);
 
   return (
-    <nav ref={navRef} aria-label="On this page" className="sticky top-2 z-20 py-1.5 backdrop-blur-md mb-5 overflow-x-auto scrollbar-none print:hidden">
-      <ul className="m-0 p-0.5 list-none flex items-center gap-2.5 w-max">
+    <nav ref={navRef} aria-label="On this page" className="sticky top-15 z-10 py-2.5 bg-white/85 dark:bg-bg/90 backdrop-blur-md rounded-2xl border border-emerald-100/90 dark:border-border px-2.5 shadow-[0_6px_18px_-12px_rgba(18,104,44,0.16)] overflow-x-auto scrollbar-none print:hidden">
+      <ul className="m-0 p-0 list-none flex items-center gap-1.5 w-max">
         {sections.map((s, i) => {
           const active = current === i;
           return (
@@ -289,7 +289,11 @@ export function SectionChips({ sections }: { sections: Array<{ id: string; label
                 href={`#${s.id}`}
                 onClick={(e) => onChipClick(e, i, s.id)}
                 aria-current={active ? "true" : undefined}
-                className={active ? "sw-reports-chip-active outline-none cursor-pointer" : "sw-reports-chip-idle outline-none cursor-pointer"}
+                className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-semibold no-underline transition-all border outline-none cursor-pointer ${
+                  active
+                    ? "sw-brand-pill-active"
+                    : "bg-surface text-text-secondary border-border hover:bg-surface-muted hover:text-text shadow-2xs"
+                }`}
               >
                 <span className="shrink-0">{chipIcon(s.id)}</span>
                 <span>{s.label}</span>
