@@ -27,6 +27,22 @@ export default function LoginPage() {
 
     if (user) {
       if (profile) {
+        const params = new URLSearchParams(window.location.search);
+        const nextParam = params.get("next");
+        const safeNext =
+          nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") && !nextParam.startsWith("/login")
+            ? nextParam
+            : null;
+        if (safeNext) {
+          const isClient = profile.roles?.includes("client");
+          const isSuperadmin = profile.roles?.includes("superadmin");
+          if (safeNext.startsWith("/products") && isSuperadmin && !isClient) {
+            router.replace("/admin/products");
+          } else {
+            router.replace(safeNext);
+          }
+          return;
+        }
         // Return to the main landing page so the Navbar shows Dashboard + Logout
         router.replace("/");
       } else {

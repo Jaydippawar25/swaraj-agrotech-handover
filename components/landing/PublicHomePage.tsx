@@ -575,7 +575,7 @@ export function PublicHomePage() {
               </p>
             </div>
             <Link
-              href="/products"
+              href="/our-products"
               className="group inline-flex items-center gap-2 rounded-full bg-[#12682c] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-950/20 hover:bg-[#0d5021] hover:-translate-y-0.5 transition-all shrink-0"
             >
               Browse Full Catalogue
@@ -663,7 +663,7 @@ export function PublicHomePage() {
                         </div>
                       </div>
                       <Link
-                        href={`/products?id=${product.id}`}
+                        href="/our-products"
                         className="group/btn inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 px-4 py-2 text-xs font-bold text-emerald-800 group-hover:bg-[#12682c] group-hover:text-white group-hover:border-[#12682c] shadow-2xs transition-all duration-200"
                       >
                         View Details
