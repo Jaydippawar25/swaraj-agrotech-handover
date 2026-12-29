@@ -42,9 +42,12 @@ export default function AdminBlogsPage() {
   const [summary, setSummary] = useState("");
   const [content, setContent] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [blogUrl, setBlogUrl] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
+  const [bottomImageUrl, setBottomImageUrl] = useState("");
   const [published, setPublished] = useState(true);
   const [imageBusy, setImageBusy] = useState(false);
+  const [bottomImageBusy, setBottomImageBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -92,9 +95,12 @@ export default function AdminBlogsPage() {
     setSummary("");
     setContent("");
     setYoutubeUrl("");
+    setBlogUrl("");
     setThumbnailUrl("");
+    setBottomImageUrl("");
     setPublished(true);
     setImageBusy(false);
+    setBottomImageBusy(false);
     setFormError("");
     setModalOpen(true);
   };
@@ -107,19 +113,26 @@ export default function AdminBlogsPage() {
     setSummary(post.summary);
     setContent(post.content);
     setYoutubeUrl(post.youtubeUrl);
+    setBlogUrl(post.blogUrl ?? "");
     setThumbnailUrl(post.thumbnailUrl);
+    setBottomImageUrl(post.bottomImageUrl ?? "");
     setPublished(post.published);
     setImageBusy(false);
+    setBottomImageBusy(false);
     setFormError("");
     setModalOpen(true);
   };
 
   const parsedYouTubeId = useMemo(() => extractYouTubeId(youtubeUrl), [youtubeUrl]);
-  const previewThumb = thumbnailUrl.trim() || (parsedYouTubeId ? youtubeThumbnailUrl(parsedYouTubeId) : "");
+  const previewThumb =
+    type === "video"
+      ? thumbnailUrl.trim() || (parsedYouTubeId ? youtubeThumbnailUrl(parsedYouTubeId) : "")
+      : thumbnailUrl.trim();
+  const previewBottomImage = bottomImageUrl.trim();
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || saving || imageBusy) return;
+    if (!user || saving || imageBusy || bottomImageBusy) return;
 
     setSaving(true);
     setFormError("");
@@ -137,8 +150,10 @@ export default function AdminBlogsPage() {
           category,
           summary,
           content,
-          youtubeUrl,
+          youtubeUrl: type === "video" ? youtubeUrl : "",
+          blogUrl: type === "blog" ? blogUrl : "",
           thumbnailUrl,
+          bottomImageUrl: type === "blog" ? bottomImageUrl : "",
           published,
         }),
       });
@@ -452,50 +467,98 @@ export default function AdminBlogsPage() {
             </div>
           </div>
 
-          <Input
-            label={type === "video" ? "YouTube Video URL (required)" : "YouTube Video URL (optional embed)"}
-            placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
-            value={youtubeUrl}
-            onChange={(e) => setYoutubeUrl(e.target.value)}
-            required={type === "video"}
-            disabled={saving}
-            helperText={
-              youtubeUrl.trim()
-                ? parsedYouTubeId
-                  ? `YouTube Video ID detected: ${parsedYouTubeId}`
-                  : "Enter a valid YouTube link (youtube.com/watch?v=..., youtu.be/..., or /shorts/...)"
-                : "Paste any YouTube video or Shorts link."
-            }
-            error={Boolean(youtubeUrl.trim()) && !parsedYouTubeId}
-          />
+          {type === "video" ? (
+            <>
+              <Input
+                label="YouTube Video URL (required)"
+                placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                value={youtubeUrl}
+                onChange={(e) => setYoutubeUrl(e.target.value)}
+                required
+                disabled={saving}
+                helperText={
+                  youtubeUrl.trim()
+                    ? parsedYouTubeId
+                      ? `YouTube Video ID detected: ${parsedYouTubeId}`
+                      : "Enter a valid YouTube link (youtube.com/watch?v=..., youtu.be/..., or /shorts/...)"
+                    : "Paste any YouTube video or Shorts link."
+                }
+                error={Boolean(youtubeUrl.trim()) && !parsedYouTubeId}
+              />
 
-          {previewThumb && (
-            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-surface-muted border border-border">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={previewThumb} alt="Thumbnail preview" className="w-28 h-16 object-cover rounded-lg shrink-0" />
-              <span className="text-xs text-text-secondary">
-                Preview thumbnail ready for landing page and /blogs page.
-              </span>
-            </div>
-          )}
+              {previewThumb && (
+                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-surface-muted border border-border">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={previewThumb} alt="Thumbnail preview" className="w-28 h-16 object-cover rounded-lg shrink-0" />
+                  <span className="text-xs text-text-secondary">
+                    Preview thumbnail ready for landing page and /blogs page.
+                  </span>
+                </div>
+              )}
 
-          {imageUploadEnabled() ? (
-            <ImageField
-              kind="intro"
-              label="Cover photo (optional — auto-uses YouTube thumbnail if left blank)"
-              value={thumbnailUrl}
-              onChange={setThumbnailUrl}
-              disabled={saving}
-              onBusyChange={setImageBusy}
-            />
+              {imageUploadEnabled() ? (
+                <ImageField
+                  kind="intro"
+                  label="Cover photo (optional — auto-uses YouTube thumbnail if left blank)"
+                  value={thumbnailUrl}
+                  onChange={setThumbnailUrl}
+                  disabled={saving}
+                  onBusyChange={setImageBusy}
+                />
+              ) : (
+                <Input
+                  label="Cover image URL (optional — auto-uses YouTube thumbnail for videos)"
+                  placeholder="https://... or /images/..."
+                  value={thumbnailUrl}
+                  onChange={(e) => setThumbnailUrl(e.target.value)}
+                  disabled={saving}
+                />
+              )}
+            </>
           ) : (
-            <Input
-              label="Cover image URL (optional — auto-uses YouTube thumbnail for videos)"
-              placeholder="https://... or /images/..."
-              value={thumbnailUrl}
-              onChange={(e) => setThumbnailUrl(e.target.value)}
-              disabled={saving}
-            />
+            <>
+              {/* Upper-side Blog Photo */}
+              {imageUploadEnabled() ? (
+                <ImageField
+                  kind="intro"
+                  label="Top blog photo (optional)"
+                  value={thumbnailUrl}
+                  onChange={setThumbnailUrl}
+                  disabled={saving}
+                  onBusyChange={setImageBusy}
+                />
+              ) : (
+                <Input
+                  label="Top blog photo URL (optional)"
+                  placeholder="https://... or /images/..."
+                  value={thumbnailUrl}
+                  onChange={(e) => setThumbnailUrl(e.target.value)}
+                  disabled={saving}
+                  helperText="Shown at the top of the blog article and on blog cards."
+                />
+              )}
+
+              {previewThumb && (
+                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-surface-muted border border-border">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={previewThumb} alt="Top blog photo preview" className="w-28 h-16 object-cover rounded-lg shrink-0" />
+                  <span className="text-xs text-text-secondary">
+                    Top photo ready for blog card and article header.
+                  </span>
+                </div>
+              )}
+
+              {/* Blog Reference Link */}
+              <Input
+                label="Blog link (optional)"
+                placeholder="https://example.com/your-blog-article"
+                value={blogUrl}
+                onChange={(e) => setBlogUrl(e.target.value)}
+                disabled={saving}
+                helperText="Optional external/reference article link shown on the blog page."
+                error={Boolean(blogUrl.trim()) && !/^https?:\/\//i.test(blogUrl.trim())}
+              />
+            </>
           )}
 
           <Input
@@ -515,6 +578,41 @@ export default function AdminBlogsPage() {
             required={type === "blog"}
             disabled={saving}
           />
+
+          {/* Bottom-of-blog Photo (Blog Articles only) */}
+          {type === "blog" && (
+            <>
+              {imageUploadEnabled() ? (
+                <ImageField
+                  kind="intro"
+                  label="Bottom blog photo (optional)"
+                  value={bottomImageUrl}
+                  onChange={setBottomImageUrl}
+                  disabled={saving}
+                  onBusyChange={setBottomImageBusy}
+                />
+              ) : (
+                <Input
+                  label="Bottom blog photo URL (optional)"
+                  placeholder="https://... or /images/..."
+                  value={bottomImageUrl}
+                  onChange={(e) => setBottomImageUrl(e.target.value)}
+                  disabled={saving}
+                  helperText="Displayed at the bottom of the blog article."
+                />
+              )}
+
+              {previewBottomImage && (
+                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-surface-muted border border-border">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={previewBottomImage} alt="Bottom blog photo preview" className="w-28 h-16 object-cover rounded-lg shrink-0" />
+                  <span className="text-xs text-text-secondary">
+                    Bottom photo ready to display at the end of the article.
+                  </span>
+                </div>
+              )}
+            </>
+          )}
 
           <label className="flex items-center gap-2 text-label font-medium text-text cursor-pointer select-none">
             <input
@@ -537,7 +635,7 @@ export default function AdminBlogsPage() {
             <Button type="button" variant="ghost" onClick={() => setModalOpen(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" loading={saving} disabled={saving || imageBusy}>
+            <Button type="submit" variant="primary" loading={saving} disabled={saving || imageBusy || bottomImageBusy}>
               {saving ? "Saving..." : editing ? "Save changes" : "Upload & Save"}
             </Button>
           </div>

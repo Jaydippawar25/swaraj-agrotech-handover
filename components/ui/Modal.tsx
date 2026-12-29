@@ -64,6 +64,11 @@ export interface ModalProps {
    * Optional custom classes for the dialog container.
    */
   className?: string;
+  /**
+   * Optional: hide the default header bar when rendering a custom branded hero
+   * header inside children. Keeps aria-label wired to `title`.
+   */
+  hideHeader?: boolean;
 }
 
 const SIZE_CLASS: Record<NonNullable<ModalProps["size"]>, string> = {
@@ -86,6 +91,7 @@ export function Modal({
   size = "default",
   showCloseButton = true,
   className,
+  hideHeader = false,
 }: ModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -137,8 +143,9 @@ export function Modal({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descId : undefined}
+        aria-labelledby={hideHeader ? undefined : titleId}
+        aria-label={hideHeader ? title : undefined}
+        aria-describedby={!hideHeader && description ? descId : undefined}
         aria-busy={dismissible ? undefined : true}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
@@ -147,6 +154,7 @@ export function Modal({
         }`}
       >
         {/* Header: pinned at top with close button */}
+        {!hideHeader && (
         <div
           className={`flex items-start justify-between gap-3 px-5 sm:px-6 pt-5 sm:pt-6 pb-3.5 shrink-0 ${
             hasContent ? "border-b border-border/40 bg-surface/30" : ""
@@ -186,13 +194,14 @@ export function Modal({
             </button>
           )}
         </div>
+        )}
 
         {/* Body: vertical scroll area */}
         {hasContent && (
           <div
             ref={bodyRef}
-            className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden sw-scroll px-5 sm:px-6 py-4 overscroll-contain ${
-              actions ? "pb-4" : "pb-5 sm:pb-6"
+            className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden sw-scroll overscroll-contain ${
+              hideHeader ? "p-0" : `px-5 sm:px-6 py-4 ${actions ? "pb-4" : "pb-5 sm:pb-6"}`
             }`}
           >
             {children}

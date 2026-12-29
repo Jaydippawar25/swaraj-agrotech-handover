@@ -101,6 +101,15 @@ export const ADMIN_NAV: NavItem[] = [
     exact: true,
     roles: ["superadmin"],
   },
+  // Standalone internal Lead Source & Sales Record log (superadmin only)
+  {
+    href: "/admin/leads",
+    label: "Lead sources",
+    title: "Lead Source & Sales Record",
+    group: "Operations",
+    exact: true,
+    roles: ["superadmin"],
+  },
 
   { href: "/admin/products", label: "Products", title: "Products", group: "Catalog", exact: true },
   {
@@ -164,6 +173,15 @@ export const ADMIN_NAV: NavItem[] = [
     href: "/admin/settings/payment",
     label: "Payment gateway",
     title: "Payment gateway",
+    group: "Configuration",
+    exact: true,
+    roles: ["superadmin"],
+  },
+  // Standalone Sizes & Pricing reverse formula calculator (superadmin only; independent of Add Product)
+  {
+    href: "/admin/settings/pricing-calculator",
+    label: "Pricing calculator",
+    title: "Sizes & Pricing Reverse Calculator",
     group: "Configuration",
     exact: true,
     roles: ["superadmin"],

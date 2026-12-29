@@ -4,12 +4,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import type { BlogPostItem } from "@/lib/content/blogs-videos";
 import { BlogVideoCards } from "./BlogVideoCards";
 
-type FilterType = "all" | "blog" | "video";
+type FilterType = "blog" | "video";
 
 export function PublicBlogsPage() {
   const [posts, setPosts] = useState<BlogPostItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [typeFilter, setTypeFilter] = useState<FilterType>("all");
+  const [typeFilter, setTypeFilter] = useState<FilterType>("blog");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
 
@@ -45,7 +45,7 @@ export function PublicBlogsPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return posts.filter((p) => {
-      if (typeFilter !== "all" && p.type !== typeFilter) return false;
+      if (p.type !== typeFilter) return false;
       if (categoryFilter !== "all" && p.category !== categoryFilter) return false;
       if (q) {
         return (
@@ -83,7 +83,6 @@ export function PublicBlogsPage() {
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                { key: "all", label: `All (${posts.length})` },
                 { key: "blog", label: `Agro Blogs (${blogCount})` },
                 { key: "video", label: `YouTube Videos (${videoCount})` },
               ] as Array<{ key: FilterType; label: string }>

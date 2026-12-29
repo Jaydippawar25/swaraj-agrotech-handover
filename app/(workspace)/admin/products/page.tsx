@@ -753,101 +753,216 @@ export default function AdminProductsPage() {
           dismissible={!formLoading}
           title={editingProduct ? "Edit Product" : "Add Product"}
           size="2xl"
+          hideHeader
+          className="rounded-3xl! border border-emerald-200/80 dark:border-border bg-bg! shadow-[0_28px_80px_-20px_rgba(10,48,24,0.45)]!"
         >
-          <form onSubmit={handleSave} className="flex flex-col gap-4 mt-1">
-            {/* Row 1: Product Name & Category */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
-              <div className="sm:col-span-6">
-                <Input
-                  label="Product name"
-                  placeholder="e.g. Organic Crop Booster"
-                  value={name}
-                  onChange={(e) => { setName(e.target.value); if (formError) setFormError(""); }}
-                  required
-                  disabled={formLoading}
-                />
-              </div>
-              <div className="sm:col-span-6">
-                <CategoryDropdown
-                  label="Category"
-                  value={category}
-                  onChange={(next) => { setCategory(next); if (formError) setFormError(""); }}
-                  categories={categories}
-                  onAddCategory={handleAddCategory}
-                  onDeleteCategory={handleDeleteCategory}
-                  required
-                  disabled={formLoading}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center">
-              <label className="text-label font-medium text-text cursor-pointer flex items-center gap-2 select-none">
-                <input
-                  type="checkbox"
-                  checked={active}
-                  onChange={(e) => setActive(e.target.checked)}
-                  disabled={formLoading}
-                  className="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 cursor-pointer"
-                />
-                <span>Product is active</span>
-              </label>
-            </div>
-
-            {/* Row 2: Product photo (optional) - individual row */}
-            <div className="w-full">
-              <ImageField
-                kind="product"
-                label="Product photo (optional)"
-                value={imageUrl}
-                onChange={(url) => { setImageUrl(url); if (formError) setFormError(""); }}
-                disabled={formLoading}
-                onBusyChange={setImageBusy}
-              />
-            </div>
-
-            {/* Row 3: Sizes & Pricing (Full Width across the dialog) */}
-            <div className="w-full">
-              <SizesEditor
-                rows={sizeRows}
-                onChange={(next) => { setSizeRows(next); if (formError) setFormError(""); }}
-                disabled={formLoading || basesState !== "none"}
-                withBase={superadmin}
-                gst={gst}
-                onGstChange={(v) => { setGst(v); if (formError) setFormError(""); }}
-              />
-            </div>
-
-            {basesState === "failed" && (
-              <div role="alert" className="text-body text-danger mt-1 p-3 bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] rounded-sm">
-                Couldn&apos;t load the base prices. Close and try again.
-              </div>
-            )}
-
-            {formError && (
-              <div role="alert" className="text-body text-danger mt-1 p-3 bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] rounded-sm">
-                {formError}
-              </div>
-            )}
-
-            {imageBusy && (
-              <p id="sw-product-image-wait" className="m-0 text-meta text-text-secondary text-right">
-                Wait for the photo to finish uploading.
-              </p>
-            )}
-
-            <div className="flex justify-end gap-3 mt-2 pt-3 border-t border-border">
-              <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} disabled={formLoading}>
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={formLoading || imageBusy || basesState !== "none" || name.trim().length === 0 || !sizesCheck.ok || !gstCheck.ok || category.trim().length === 0}
-                aria-describedby={imageBusy ? "sw-product-image-wait" : undefined}
+          <form onSubmit={handleSave} className="flex flex-col">
+            {/* Branded Mini-Hero Header matching Swaraj Agrotech homepage & AdminHeroBanner */}
+            <div className="relative overflow-hidden border-b border-emerald-200/70 dark:border-border bg-surface px-6 py-6 sm:px-7 sm:py-7">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-[56%] sm:w-[48%] overflow-hidden"
               >
-                {formLoading ? "Saving..." : (editingProduct ? "Save changes" : "Add product")}
-              </Button>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/pillar-sprout.jpg"
+                  alt=""
+                  className="h-full w-full object-cover object-[right_42%] contrast-[1.04] saturate-[1.1] dark:brightness-[0.78]"
+                />
+                <div className="sw-admin-hero-fade absolute inset-0" />
+              </div>
+              <div aria-hidden="true" className="sw-admin-hero-glow pointer-events-none absolute inset-0" />
+
+              <div className="relative z-10 flex items-start justify-between gap-4">
+                <div className="min-w-0 max-w-lg">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-surface/95 px-3 py-1 text-[11px] font-bold text-[#146c2e] dark:text-emerald-400 shadow-2xs mb-2">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="#16a34a" stroke="#16a34a" strokeWidth="1.5" aria-hidden="true">
+                      <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                      <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" fill="none" stroke="#ffffff" />
+                    </svg>
+                    <span>{editingProduct ? "Catalog Editor" : "New Catalog Item"}</span>
+                  </div>
+
+                  <h2 className="m-0 text-2xl sm:text-[28px] font-extrabold tracking-tight text-text leading-tight">
+                    {editingProduct ? "Edit" : "Add New"}{" "}
+                    <span className="relative inline-block text-[#146c2e] dark:text-emerald-400">
+                      Product
+                      <svg viewBox="0 0 190 16" fill="none" aria-hidden="true" className="absolute -bottom-1.5 left-0 w-full h-2.5" preserveAspectRatio="none">
+                        <path d="M3 12 C 55 3, 135 3, 187 10" stroke="#f59e0b" strokeWidth="4.5" strokeLinecap="round" />
+                      </svg>
+                    </span>
+                  </h2>
+                  <p className="m-0 mt-2 text-xs sm:text-sm font-medium text-text-secondary">
+                    Configure product details, photo, pack sizes, and live margin pricing.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => { if (!formLoading) setIsModalOpen(false); }}
+                  disabled={formLoading}
+                  aria-label="Close dialog"
+                  className="shrink-0 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface/90 text-text-secondary shadow-sm backdrop-blur-sm hover:bg-surface hover:text-text hover:scale-105 disabled:opacity-40 transition-all cursor-pointer"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M18 6L6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Form Body */}
+            <div className="p-5 sm:p-6 flex flex-col gap-5">
+              {/* Section 01: Product Details */}
+              <div className="relative overflow-hidden rounded-2xl border border-emerald-200/75 dark:border-border bg-surface p-5 shadow-[0_10px_28px_-14px_rgba(18,104,44,0.14)] flex flex-col gap-4">
+                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#12682c] via-emerald-400 to-lime-400" aria-hidden="true" />
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#12682c] to-emerald-500 text-white text-xs font-extrabold shadow-sm shadow-emerald-900/20">
+                      01
+                    </span>
+                    <div>
+                      <h3 className="m-0 text-sm font-extrabold text-text leading-tight">Product Details</h3>
+                      <p className="m-0 text-xs text-text-secondary">Basic name, category, and storefront visibility</p>
+                    </div>
+                  </div>
+
+                  {/* Interactive Visibility Pill Toggle */}
+                  <label className={`inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 cursor-pointer select-none shadow-2xs transition-all ${
+                    active
+                      ? "border-emerald-300 dark:border-emerald-500/40 bg-primary-soft/80"
+                      : "border-border bg-surface-muted/70"
+                  }`}>
+                    <span className={`h-2 w-2 rounded-full ${active ? "bg-emerald-500 animate-pulse" : "bg-text-muted"}`} aria-hidden="true" />
+                    <span className={`text-xs font-bold ${active ? "text-primary" : "text-text-secondary"}`}>
+                      {active ? "Live in Store" : "Hidden Draft"}
+                    </span>
+                    <span className="relative inline-flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={active}
+                        onChange={(e) => setActive(e.target.checked)}
+                        disabled={formLoading}
+                        className="sr-only peer"
+                      />
+                      <span className="w-9 h-5 rounded-full bg-border peer-checked:bg-[#12682c] transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/30" />
+                      <span className="absolute left-0.5 top-0.5 w-4 h-4 rounded-full bg-white shadow-xs transition-transform duration-200 peer-checked:translate-x-4" />
+                    </span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+                  <div className="sm:col-span-6">
+                    <Input
+                      label="Product name"
+                      placeholder="e.g. Organic Crop Booster"
+                      value={name}
+                      onChange={(e) => { setName(e.target.value); if (formError) setFormError(""); }}
+                      required
+                      disabled={formLoading}
+                    />
+                  </div>
+                  <div className="sm:col-span-6">
+                    <CategoryDropdown
+                      label="Category"
+                      value={category}
+                      onChange={(next) => { setCategory(next); if (formError) setFormError(""); }}
+                      categories={categories}
+                      onAddCategory={handleAddCategory}
+                      onDeleteCategory={handleDeleteCategory}
+                      required
+                      disabled={formLoading}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 02: Product Photo */}
+              <div className="relative overflow-hidden rounded-2xl border border-sky-200/75 dark:border-border bg-surface p-5 shadow-[0_10px_28px_-14px_rgba(2,132,199,0.12)] flex flex-col gap-3.5">
+                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400" aria-hidden="true" />
+
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-600 to-cyan-500 text-white text-xs font-extrabold shadow-sm shadow-sky-900/20">
+                    02
+                  </span>
+                  <div>
+                    <h3 className="m-0 text-sm font-extrabold text-text leading-tight">Product Photo</h3>
+                    <p className="m-0 text-xs text-text-secondary">Optional JPG, PNG, or WebP image for the storefront</p>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-dashed border-sky-300/70 dark:border-border bg-sky-50/40 dark:bg-surface-muted/40 p-4">
+                  <ImageField
+                    kind="product"
+                    label="Product photo (optional)"
+                    value={imageUrl}
+                    onChange={(url) => { setImageUrl(url); if (formError) setFormError(""); }}
+                    disabled={formLoading}
+                    onBusyChange={setImageBusy}
+                  />
+                </div>
+              </div>
+
+              {/* Section 03: Sizes & Pricing */}
+              <div className="relative overflow-hidden rounded-2xl border border-amber-200/80 dark:border-border bg-surface p-5 shadow-[0_10px_28px_-14px_rgba(217,119,6,0.12)]">
+                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 via-orange-400 to-emerald-500" aria-hidden="true" />
+                <SizesEditor
+                  rows={sizeRows}
+                  onChange={(next) => { setSizeRows(next); if (formError) setFormError(""); }}
+                  disabled={formLoading || basesState !== "none"}
+                  withBase={superadmin}
+                  gst={gst}
+                  onGstChange={(v) => { setGst(v); if (formError) setFormError(""); }}
+                />
+              </div>
+
+              {basesState === "failed" && (
+                <div role="alert" className="text-body text-danger p-3.5 border border-danger/30 bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] rounded-xl">
+                  Couldn&apos;t load the base prices. Close and try again.
+                </div>
+              )}
+
+              {formError && (
+                <div role="alert" className="text-body text-danger p-3.5 border border-danger/30 bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] rounded-xl">
+                  {formError}
+                </div>
+              )}
+
+              {imageBusy && (
+                <p id="sw-product-image-wait" className="m-0 text-meta text-text-secondary text-right">
+                  Wait for the photo to finish uploading.
+                </p>
+              )}
+            </div>
+
+            {/* Pinned Styled Footer Bar */}
+            <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-border bg-surface/95 backdrop-blur-md">
+              <span className="text-xs text-text-secondary hidden sm:inline">
+                {sizesCheck.ok && gstCheck.ok && name.trim() && category.trim()
+                  ? "Ready to publish to catalog."
+                  : "Fill required fields to save this product."}
+              </span>
+              <div className="flex items-center gap-2.5 ml-auto">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsModalOpen(false)}
+                  disabled={formLoading}
+                  className="rounded-full! px-5!"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={formLoading || imageBusy || basesState !== "none" || name.trim().length === 0 || !sizesCheck.ok || !gstCheck.ok || category.trim().length === 0}
+                  aria-describedby={imageBusy ? "sw-product-image-wait" : undefined}
+                  className="rounded-full! px-7! bg-gradient-to-r! from-[#12682c]! to-emerald-600! hover:from-[#0d5022]! hover:to-emerald-700! text-white! font-bold! shadow-lg shadow-emerald-950/25"
+                >
+                  {formLoading ? "Saving..." : (editingProduct ? "Save changes" : "+ Add product")}
+                </Button>
+              </div>
             </div>
           </form>
         </Modal>

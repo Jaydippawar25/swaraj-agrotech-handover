@@ -192,6 +192,12 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" fill="currentColor" stroke="none" />
     </Icon>
   ),
+  "/admin/leads": (
+    <Icon>
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+      <path d="M14.5 2v4M12.5 4h4" />
+    </Icon>
+  ),
   "/admin/settings/intro": (
     <Icon>
       <path d="M8 5v14l11-7z" fill="currentColor" stroke="none" />
@@ -219,6 +225,20 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M5 10v7M9 10v7M15 10v7M19 10v7" />
       <path d="M2 20h20" />
       <path d="M12 3 2 8h20L12 3Z" />
+    </Icon>
+  ),
+  "/admin/settings/pricing-calculator": (
+    <Icon>
+      <rect x="4" y="2" width="16" height="20" rx="2" />
+      <line x1="8" y1="6" x2="16" y2="6" />
+      <line x1="8" y1="11" x2="8.01" y2="11" strokeWidth={2.4} />
+      <line x1="12" y1="11" x2="12.01" y2="11" strokeWidth={2.4} />
+      <line x1="16" y1="11" x2="16.01" y2="11" strokeWidth={2.4} />
+      <line x1="8" y1="15" x2="8.01" y2="15" strokeWidth={2.4} />
+      <line x1="12" y1="15" x2="12.01" y2="15" strokeWidth={2.4} />
+      <line x1="16" y1="15" x2="16.01" y2="15" strokeWidth={2.4} />
+      <line x1="8" y1="18.5" x2="12" y2="18.5" />
+      <line x1="16" y1="18.5" x2="16.01" y2="18.5" strokeWidth={2.4} />
     </Icon>
   ),
 };

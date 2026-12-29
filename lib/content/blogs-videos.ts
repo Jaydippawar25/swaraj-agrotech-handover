@@ -9,7 +9,9 @@ export interface BlogPostItem {
   content: string;
   youtubeUrl: string;
   youtubeId: string | null;
+  blogUrl: string;
   thumbnailUrl: string;
+  bottomImageUrl: string;
   published: boolean;
   createdByName: string;
   createdAtMs: number;
@@ -99,7 +101,9 @@ export interface ValidatedBlogPayload {
   content: string;
   youtubeUrl: string;
   youtubeId: string | null;
+  blogUrl: string;
   thumbnailUrl: string;
+  bottomImageUrl: string;
   published: boolean;
 }
 
@@ -140,19 +144,28 @@ export function validateBlogPayload(
     return { ok: false, error: `Article content must be ${BLOG_CONTENT_MAX} characters or fewer.` };
   }
 
-  const youtubeUrl = typeof obj.youtubeUrl === "string" ? obj.youtubeUrl.trim() : "";
+  const youtubeUrl = type === "video" && typeof obj.youtubeUrl === "string" ? obj.youtubeUrl.trim() : "";
   if (youtubeUrl.length > BLOG_URL_MAX) {
     return { ok: false, error: "YouTube URL is too long." };
   }
 
   let youtubeId: string | null = null;
-  if (youtubeUrl) {
+  if (type === "video") {
+    if (!youtubeUrl) {
+      return { ok: false, error: "A YouTube video URL is required for video posts." };
+    }
     youtubeId = extractYouTubeId(youtubeUrl);
     if (!youtubeId) {
       return { ok: false, error: "Enter a valid YouTube video URL (youtube.com or youtu.be)." };
     }
-  } else if (type === "video") {
-    return { ok: false, error: "A YouTube video URL is required for video posts." };
+  }
+
+  const blogUrl = type === "blog" && typeof obj.blogUrl === "string" ? obj.blogUrl.trim() : "";
+  if (blogUrl.length > 2048) {
+    return { ok: false, error: "Blog link URL is too long." };
+  }
+  if (blogUrl && !/^https?:\/\//i.test(blogUrl)) {
+    return { ok: false, error: "Blog link must start with https:// or http://." };
   }
 
   const customThumb = typeof obj.thumbnailUrl === "string" ? obj.thumbnailUrl.trim() : "";
@@ -161,6 +174,14 @@ export function validateBlogPayload(
   }
   if (customThumb && !/^https?:\/\/|^\/[^/]/i.test(customThumb)) {
     return { ok: false, error: "Cover image URL must start with https:// or /." };
+  }
+
+  const bottomImageUrl = type === "blog" && typeof obj.bottomImageUrl === "string" ? obj.bottomImageUrl.trim() : "";
+  if (bottomImageUrl.length > 2048) {
+    return { ok: false, error: "Bottom image URL is too long." };
+  }
+  if (bottomImageUrl && !/^https?:\/\/|^\/[^/]/i.test(bottomImageUrl)) {
+    return { ok: false, error: "Bottom image URL must start with https:// or /." };
   }
 
   const thumbnailUrl = customThumb || (youtubeId ? youtubeThumbnailUrl(youtubeId) : "");
@@ -176,7 +197,9 @@ export function validateBlogPayload(
       content,
       youtubeUrl: youtubeId ? youtubeWatchUrl(youtubeId) : "",
       youtubeId,
+      blogUrl,
       thumbnailUrl,
+      bottomImageUrl,
       published,
     },
   };
